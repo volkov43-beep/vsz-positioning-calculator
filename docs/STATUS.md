@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Дата последнего обновления — 26 ноября 2026 года.
+Дата последнего обновления — 1 декабря 2026 года.
 
 | Итерация | Фактическое состояние |
 | --- | --- |
@@ -20,9 +20,10 @@
 | DEMO-10 | Отдельная демонстрационная UX-итерация. [Части А, Б и В — оформление, интерактивная проверка и браузерная регрессия. 509/509 тестов, контроль T06 и 11 финальных снимков](iterations/demo-10-input-ux.md) вошли в main через [PR №12](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/12). |
 | MEETING-01А | [Нормативная ревизия](meeting-01/normative-audit.md) и [реестр решений](meeting-01/decision-register.md) вошли в main через [PR №13](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/13). База плотности, охват и критерии пригодности плана ожидают согласования. |
 | MEETING-01Б | [Численный контроль А.1](meeting-01/numerical-verification.md) и [контракт планировщика](meeting-01/position-planning-contract.md) вошли в main через [PR №13](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/13). 12/12 итогов ядра совпали с независимым RN64, четыре расхождения с печатью остаются открыты. |
-| MEETING-02А | [Независимый модуль планирования](iterations/meeting-02.md) в [Draft PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14). Проверены плотность, координаты, сетка, реверс и сохранность измерений. 583/583 теста. |
-| MEETING-02Б | Планировщик встроен в форму испытания. В Chrome пройдены [14 сценариев и проверка T06](meeting-02/browser-qa.md), 587/587 автоматических тестов. Обе части готовы к рассмотрению владельцем в [Draft PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14). |
-| MEETING-02В | [Защита ручного редактирования позиций](iterations/meeting-02.md#meeting-02в--защита-ручного-редактирования-позиций) закрывает прямой перенос и удаление измеренной цели. 8/8 сценариев, 612/612 тестов. [Draft PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14) готов к решению владельца. |
+| MEETING-02А | [Независимый модуль планирования](iterations/meeting-02.md) в [PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14). Проверены плотность, координаты, сетка, реверс и сохранность измерений. 583/583 теста. |
+| MEETING-02Б | Планировщик встроен в форму испытания. В Chrome пройдены [14 сценариев и проверка T06](meeting-02/browser-qa.md), 587/587 автоматических тестов. Обе части вошли в main через [PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14). |
+| MEETING-02В | [Защита ручного редактирования позиций](iterations/meeting-02.md#meeting-02в--защита-ручного-редактирования-позиций) закрывает прямой перенос и удаление измеренной цели. 8/8 сценариев, 612/612 тестов. [PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14) объединён. [Проверка публичного выпуска](meeting-03/metadata-qa.md). |
+| MEETING-03А | [Реквизиты и условия испытания](iterations/meeting-03.md), отдельная редакция записи, привязка предпросмотра. 630/630 тестов, [Draft PR №15](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/15). |
 
 ## Открытые инженерные вопросы
 
@@ -33,4 +34,4 @@
 
 ## Следующая итерация
 
-Владельцу предстоит рассмотреть общий PR MEETING-02. После объединения проверить опубликованную сборку по [чек-листу HTTPS](meeting-02/browser-qa.md#после-слияния-владельцем). Производственная итерация №07 заблокирована до решения метролога по методу s и бюджетам и принятия владельцем численного контракта. [Матрица условий перехода](validation/06-final-verification.md#14-условия-перехода-к-07).
+Следующая часть — MEETING-03Б, инженерные таблицы и графики в общем PR №15. [Контракт передачи](meeting-03/report-metadata-contract.md). Производственная итерация №07 заблокирована до решения метролога по методу s и бюджетам и принятия владельцем численного контракта. [Матрица условий перехода](validation/06-final-verification.md#14-условия-перехода-к-07).
