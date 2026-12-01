@@ -10,7 +10,7 @@ import { freshSession } from "../../src/web/planModel";
 
 describe("demo presentation", () => {
   it.each([
-    ["abc", "не подтверждён"], ["1e-400", "не подтверждён"], ["−1", "не подтверждён"],
+    ["abc", "не подтверждён"], ["1e-400", "не подтверждён"], ["−1", "−1 мм"],
     ["", "не указан"], ["1000,000", "1000,000 мм"],
   ])("renders full travel %j", (raw, label) => {
     expect(travelEntry(raw).label).toBe(label);

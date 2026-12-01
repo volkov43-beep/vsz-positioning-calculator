@@ -524,6 +524,10 @@ function App() {
                         <dd>vsz-num-0.2 · бюджет преобразования входов не утверждён</dd>
                       </div>
                     </dl>
+                    {assessment.reasons.length > 0 && <details>
+                      <summary>Основания оценки применимости</summary>
+                      <ul>{assessment.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                    </details>}
                   </section>
                 </>
               )}

@@ -1,0 +1,346 @@
+{
+  "baseline": "7123c34dcc6aed3a3765ebd9c3482c8d49b1771e",
+  "main": "6111c9533c6820e34ae8427b50b00bf19e107e33",
+  "browser": "Chromium 158.0.8127.0",
+  "profileCases": [
+    {
+      "case": "four",
+      "positions": 4,
+      "travelMm": "1000",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "outOfScope",
+        "issues": [
+          "PLAN_TOO_SHORT",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Вне поддерживаемого профиля",
+      "reasons": [
+        "В матрице менее пяти позиций.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "11a51af723bdf806d179e7a71e7fe79d7ff076410c4509a4b96917499ab4d02d",
+      "browserPrintSHA256": "67e7300dbed2ada17d12357072fedecade52f696a1316d9e4b5dce58bf744487"
+    },
+    {
+      "case": "five",
+      "positions": 5,
+      "travelMm": "1000",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "unconfirmed",
+        "issues": [
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Требует инженерного подтверждения",
+      "reasons": [
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "815ba20507c2520b59ee070b790b536d73a50898fd193e8d519279b943090d9d",
+      "browserPrintSHA256": "06add2db39c655ec528450868945279bef3c8d82f590edc6091bec86cdc3a61b"
+    },
+    {
+      "case": "unknown",
+      "positions": 5,
+      "travelMm": "",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "unconfirmed",
+        "issues": [
+          "TRAVEL_UNCONFIRMED",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Требует инженерного подтверждения",
+      "reasons": [
+        "Паспортный ход не указан.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "b3e29b5ca90f4a04b90be64b6a4ee67471501861235a0bce9b437075e597a4d0",
+      "browserPrintSHA256": "53e22dc7037308b1767f0cf7b8884c6510c7bad1e55f96cb537e11b34b4b1b46"
+    },
+    {
+      "case": "invalid",
+      "positions": 5,
+      "travelMm": "abc",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "unconfirmed",
+        "issues": [
+          "TRAVEL_UNCONFIRMED",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Некорректный параметр полного хода",
+      "reasons": [
+        "Не удалось прочитать полный ход. Проверьте числовую запись в мм.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "5035cefd5590a3b3e425e6c71ee4989e75cabc6c268a5fb88b9347d55dd5143a",
+      "browserPrintSHA256": "a1bcaaf2bc142cbbf3e2337b3cf179f9fd4e3c0b70782e6a4a8283dffbff8b8d"
+    },
+    {
+      "case": "zero",
+      "positions": 5,
+      "travelMm": "0",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "outOfScope",
+        "issues": [
+          "OUTSIDE_TRAVEL_PROFILE",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Вне поддерживаемого профиля",
+      "reasons": [
+        "Полный ход должен быть больше нуля.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "1f56eaf196205bde6de5845f5cae32d5bbfba826d3fe8d8dff8e4a4b455dec32",
+      "browserPrintSHA256": "8e6e2681bcf422ce514961dfdd34fee0eb7a160d74fda3ced73641321bde3e9b"
+    },
+    {
+      "case": "negative",
+      "positions": 5,
+      "travelMm": "-1",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "outOfScope",
+        "issues": [
+          "OUTSIDE_TRAVEL_PROFILE",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Вне поддерживаемого профиля",
+      "reasons": [
+        "Полный ход должен быть больше нуля.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "7c7596506bcb666ba6a563c3effaddc7187d1d46c1716144a389124eb4435b1a",
+      "browserPrintSHA256": "ea705be7f63990a48c34077f7281f320a0456787ee054686a0fd0aa147580034"
+    },
+    {
+      "case": "limit",
+      "positions": 5,
+      "travelMm": "2000",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "unconfirmed",
+        "issues": [
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Требует инженерного подтверждения",
+      "reasons": [
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "2969560cff58f8d172f7a72a9ccfe4b49d76b29011f9f872894339c90a0e4252",
+      "browserPrintSHA256": "c469366fe663c18bf614efc1f237693c5f27278ed2a3e2dec64d5b7481f902d0"
+    },
+    {
+      "case": "over",
+      "positions": 5,
+      "travelMm": "2000,0001",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты неполные · 0 из 39",
+      "core": {
+        "state": "outOfScope",
+        "issues": [
+          "OUTSIDE_TRAVEL_PROFILE",
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Вне поддерживаемого профиля",
+      "verifiedStatus": "Вне поддерживаемого профиля",
+      "reasons": [
+        "Полный ход превышает 2000 мм.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "5bb6618ed72a6adfbb076f5c7b5c46a81b51c3e80a0559f89c2925ab9373fb19",
+      "browserPrintSHA256": "8e3303a2f99b6c100ac0ea7ca6415fa288c660a34685f160364a6c6238886512"
+    },
+    {
+      "case": "complete",
+      "positions": 4,
+      "travelMm": "1000",
+      "loaded": false,
+      "recordCompleteness": "Реквизиты заполнены · 61 из 61",
+      "core": {
+        "state": "outOfScope",
+        "issues": [
+          "PLAN_TOO_SHORT"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Вне поддерживаемого профиля",
+      "reasons": [
+        "В матрице менее пяти позиций.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет"
+      ],
+      "pdfSHA256": "f5032f60940702f40b43ea2dc0b0cca1d197581e5ef8edc4ab8a2339b4c8a684",
+      "browserPrintSHA256": "0b9a8997db0eaaeef0b1e011b3c04d90386df2dace815d00bec90e54d4a29cd6"
+    },
+    {
+      "case": "loaded",
+      "positions": 5,
+      "travelMm": "1000",
+      "loaded": true,
+      "recordCompleteness": "Реквизиты неполные · 1 из 40",
+      "core": {
+        "state": "unconfirmed",
+        "issues": [
+          "CONDITIONS_UNCONFIRMED"
+        ]
+      },
+      "arithmetic": "research-computed",
+      "axisMetrics": 12,
+      "previousStatus": "Требует инженерного подтверждения",
+      "verifiedStatus": "Нарушены условия испытания",
+      "reasons": [
+        "Указана работа с нагрузкой.",
+        "Источник полного хода не подтверждён принятым планом.",
+        "Принятого плана нет",
+        "Сведения об установке и условиях неполны."
+      ],
+      "pdfSHA256": "2c15b6c5cc11d3d0265fe05bcd2c0b19883a95bbd7d48f7dbe51b7de1bb8a48d",
+      "browserPrintSHA256": "26c42ecea8fb5d8be98966b3636c12c92f8c81adbed812596b3248cb647a71fe"
+    }
+  ],
+  "pdfBoundaryCases": [
+    {
+      "case": "raw1000",
+      "pages": 12,
+      "bytes": 117841,
+      "downloadSeconds": 2.67,
+      "observations": 50,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 65,
+      "reportId": "eee395b3-93fd-4ac8-bd96-d42da4a522d5",
+      "sha256": "c9460cecf91692368932984cb3e9efc24b56e736a7f7af9e182e08f887fe3048",
+      "rawLength": 1000,
+      "rawSHA256": "4d08527663daae8af19bf19ee14b687649786809c190aa45a17cbae925c69510"
+    },
+    {
+      "case": "raw4096",
+      "pages": 17,
+      "bytes": 141654,
+      "downloadSeconds": 1.84,
+      "observations": 50,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 65,
+      "reportId": "4557bce7-4905-4c56-8aef-e48fcda8d268",
+      "sha256": "a04eb74b7259aa5a845ce1ad00cf8c412817684a88f762d7bf56f987c32d966a",
+      "rawLength": 4096,
+      "rawSHA256": "ffff8855776d1ab1375a13781c49699747e6720015aea5ab78c4a4cd384ebf2c"
+    },
+    {
+      "case": "multilineNotes",
+      "pages": 16,
+      "bytes": 125858,
+      "downloadSeconds": 1.53,
+      "observations": 50,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 65,
+      "reportId": "725492ac-d9ab-4bfb-afa7-8dec1b924f89",
+      "sha256": "007a28e1d813bfb0b0d276f134cb430f748c59698bb996c88af3ffb3e90715c1",
+      "distinctSourceLines": 240
+    },
+    {
+      "case": "multilineComponents",
+      "pages": 22,
+      "bytes": 133926,
+      "downloadSeconds": 1.32,
+      "observations": 50,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 65,
+      "reportId": "710f12e5-d948-413a-818e-2248a3f59c24",
+      "sha256": "769ee541b7c8154f657409ffdcd83d17b8dd7b838a256575d348dcb8b343c018",
+      "distinctSourceLines": 240
+    },
+    {
+      "case": "ties100",
+      "pages": 47,
+      "bytes": 330092,
+      "downloadSeconds": 3.0,
+      "observations": 1000,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 825,
+      "reportId": "8889ab4a-674f-4665-8a33-41f2e2937e45",
+      "sha256": "631c07606a82cb2e00e59efc0086a8a55de2bf746fd6736c3e7c211115d1d004",
+      "allTwelveZero": true,
+      "totalExtremumAddresses": 2200,
+      "largestExtremumList": 200
+    },
+    {
+      "case": "ties256",
+      "pages": 111,
+      "bytes": 709235,
+      "downloadSeconds": 5.88,
+      "observations": 2560,
+      "metrics": 12,
+      "tables": 7,
+      "dataRows": 2073,
+      "reportId": "2f6fa372-3073-4316-9d69-ff65b4e87247",
+      "sha256": "edc211dcfbb557435a5a28e9ad953bed47dc3fe380efa681cc9507da04d34094",
+      "allTwelveZero": true,
+      "totalExtremumAddresses": 5632,
+      "largestExtremumList": 512
+    }
+  ]
+}

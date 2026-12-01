@@ -61,6 +61,15 @@ describe("engineering report", () => {
       expect(doc.querySelector(".eng-raw")?.parentElement?.textContent).toMatch(/ мм$/);
     expect(chartData(snap, "up").rows).toHaveLength(result.positionCount);
   });
+  it("shows an established profile violation on the cover and in the method section", async () => {
+    const req = draft(true);
+    req.inputs.positions = req.inputs.positions.slice(0, 4);
+    const { snap } = await sample(req);
+    const doc = dom(snap);
+    const label = "Вне поддерживаемого профиля";
+    expect(doc.querySelector("article > section:first-child")?.textContent).toContain(label);
+    expect([...doc.querySelectorAll("dd")].filter(el => el.textContent === label)).toHaveLength(2);
+  });
   it("joins by stable ID and repeat with mixed raw units and a reversed source series", async () => {
     const req = draft(true),
       p = req.inputs.positions[2];

@@ -269,7 +269,7 @@ export function Editor({
               Полный ход, мм
               <input
                 id="fullTravelMm"
-                aria-invalid={travel.label === "не подтверждён"}
+                aria-invalid={travel.state === "invalid" || travel.state === "nonpositive"}
                 aria-describedby={travel.hint ? "travel-purpose travel-hint" : "travel-purpose"}
                 value={inputs.axis.fullTravelMm ?? ""}
                 onChange={(e) => change({ ...inputs, axis: { ...inputs.axis, fullTravelMm: e.target.value } })}
@@ -280,7 +280,7 @@ export function Editor({
         </div>
         {travel.hint && (
           <p className="hint" id="travel-hint">
-            {travel.label === "не подтверждён" && <><span aria-hidden="true">⚠ </span>{travel.hint} </>}
+            {travel.state !== "missing" && <span aria-hidden="true">⚠ </span>}{travel.hint}{" "}
             Предварительный расчёт доступен при полном наборе наблюдений.
           </p>
         )}

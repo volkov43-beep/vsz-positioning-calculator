@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { calculateAxis } from "../../src/core/axis";
 import { snapshotDigest } from "../../src/core/snapshot";
 import { exampleRows, validate } from "../../src/planning";
@@ -108,8 +108,12 @@ it("complete report fields do not certify the procedure or override travel limit
   r=updateRecord(r,req.inputs,{temperatures:[{id:"a",location:"Зона А",start:"20,00",end:"20,01"}]});
   const assessment=assessRecord(r,req.inputs,session);
   expect(assessment.missing).toEqual([]);
-  expect(assessment.applicability).toContain("инженерного подтверждения");
+  expect(assessment.applicability).toBe("Нарушены условия испытания");
   expect(assessment.reasons).toContain("Указана работа с нагрузкой.");
+  const short = assessRecord(r, { ...req.inputs, positions: req.inputs.positions.slice(0, 4) }, session);
+  expect(short.missing).toEqual([]);
+  expect(short.applicability).toBe("Вне поддерживаемого профиля");
+  expect(short.reasons).toContain("Указана работа с нагрузкой.");
   expect(assessRecord(r,{...req.inputs,axis:{...req.inputs.axis,fullTravelMm:"2000,0001"}},session).applicability).toContain("Вне");
 });
 
@@ -124,4 +128,44 @@ it("checks the humidity bound in exact decimal text and retains the original uni
   r=updateRecord(r,req.inputs,{key:"humidityStart",value:"0100,0000"});
   expect(assessRecord(r,req.inputs,s).missing.some(m=>m.key==="humidityStart")).toBe(false);
   expect(r.conditions.fields.humidityStart).toBe("0100,0000");
+});
+
+describe("applicability of a preliminary report", () => {
+  const outside = "Вне поддерживаемого профиля";
+  const unconfirmed = "Требует инженерного подтверждения";
+  it.each([
+    [4, "1000", "outOfScope", "PLAN_TOO_SHORT", outside],
+    [5, "1000", "unconfirmed", null, unconfirmed],
+    [5, null, "unconfirmed", "TRAVEL_UNCONFIRMED", unconfirmed],
+    [5, "abc", "unconfirmed", "TRAVEL_UNCONFIRMED", "Некорректный параметр полного хода"],
+    [5, "0", "outOfScope", "OUTSIDE_TRAVEL_PROFILE", outside],
+    [5, "-1", "outOfScope", "OUTSIDE_TRAVEL_PROFILE", outside],
+    [5, "2000", "unconfirmed", null, unconfirmed],
+    [5, "2000,0001", "outOfScope", "OUTSIDE_TRAVEL_PROFILE", outside],
+    [5, "2000.00000000000000001", "outOfScope", "OUTSIDE_TRAVEL_PROFILE", outside],
+  ] as const)("matches the core for %i positions and travel %s", async (count, travel, core, issue, display) => {
+    const request = draft(true);
+    request.inputs.positions = request.inputs.positions.slice(0, count);
+    request.inputs.axis.fullTravelMm = travel;
+    const record = newRecord(request.trialId), planning = freshSession();
+    const result = await calculateAxis(request);
+    if (result.state !== "research-computed") throw Error(result.state);
+    expect(result.applicability.state).toBe(core);
+    if (issue) expect(result.applicability.issues).toContain(issue);
+    expect(Object.keys(result.axis)).toHaveLength(12);
+    expect(assessRecord(record, request.inputs, planning).applicability).toBe(display);
+    expect(capturePreview(record, request, result, planning).assessment.applicability).toBe(display);
+  });
+
+  it("retains both established violations even when the travel entry is unreadable", () => {
+    const request = draft(true);
+    request.inputs.positions = request.inputs.positions.slice(0, 4);
+    request.inputs.axis.fullTravelMm = "abc";
+    const record = updateRecord(newRecord(request.trialId), request.inputs, { key: "unloaded", value: "no" });
+    const review = assessRecord(record, request.inputs, freshSession());
+    expect(review.applicability).toBe(outside);
+    expect(review.reasons).toEqual(expect.arrayContaining([
+      "В матрице менее пяти позиций.", "Указана работа с нагрузкой.", expect.stringContaining("Проверьте числовую запись"),
+    ]));
+  });
 });

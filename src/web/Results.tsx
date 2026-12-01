@@ -198,6 +198,10 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
             </dd>
           </div>
           <div>
+            <dt>Применимость</dt>
+            <dd>{s.assessment.applicability}</dd>
+          </div>
+          <div>
             <dt>Полнота реквизитов</dt>
             <dd>
               {s.assessment.completeness} · {s.assessment.filled} из {s.assessment.total}

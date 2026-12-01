@@ -19,6 +19,12 @@ const counts: Record<string, number> = {
   negativeX: 8,
   matrix64: 64,
   matrix100: 100,
+  raw1000: 5,
+  raw4096: 5,
+  multilineNotes: 5,
+  multilineComponents: 5,
+  ties100: 100,
+  ties256: 256,
 };
 function field(f: FieldDefinition) {
   if (f.key === "title") return "Учебная проверка линейной оси X";
@@ -50,12 +56,24 @@ async function main() {
       temperatures: [{ id: "t1", location: "Учебная станина", start: "20,0100", end: "20,0200" }],
     });
   }
+  if (name === "multilineNotes" || name === "multilineComponents") {
+    const key = name === "multilineNotes" ? "notes" : "components";
+    const value = Array.from({ length: 240 }, (_, i) =>
+      `Строка ${String(i + 1).padStart(3, "0")} · синтетическое описание ${key}`
+    ).join("\n");
+    record = updateRecord(record, req.inputs, { key, value });
+  }
   record = updateRecord(record, req.inputs, { view: "showObservations", enabled: true });
   record = updateRecord(record, req.inputs, { view: "showMeanBoth", enabled: true });
   req.inputs.positions = Array.from({ length: n }, (_, i) => {
-    const x = i * 15 + (i % 3) * 2 - (name === "negativeX" ? 51 : 0);
-    const values = (d: number) => Array.from({ length: 5 }, (_, j) => String((i * 10 + j + 1) * d));
+    const ties = name === "ties100" || name === "ties256";
+    const x = ties ? i : i * 15 + (i % 3) * 2 - (name === "negativeX" ? 51 : 0);
+    const values = (d: number) => Array.from({ length: 5 }, (_, j) => ties ? "0" : String((i * 10 + j + 1) * d));
     const row = editorPosition("p" + String(i + 1).padStart(3, "0"), String(x), values(-1), values(1));
+    if ((name === "raw1000" || name === "raw4096") && i === 1) {
+      const length = name === "raw1000" ? 1000 : 4096;
+      row.observations.up[2].raw = "12.5".padEnd(length, "0");
+    }
     if (name === "precision" && i === 1)
       Object.assign(row.observations.up[2], {
         raw: "−0,000000000000000000123456789012345678900000000000000000000000",

@@ -1,11 +1,9 @@
 import type { AxisInputs, AxisRequest } from "../core/axis";
-import { normalize } from "../core/input";
-import { Q } from "../core/rational";
 import { canonicalSnapshot } from "../core/snapshot";
 import { hasEnteredObservations } from "../planning/changes";
 import { fields, type FieldDefinition, type Group } from "./reportFields";
 import type { PlanSession } from "./planModel";
-import type { Success } from "./model";
+import { travelEntry, type Success } from "./model";
 
 type Values = Partial<Record<string, string>>;
 export interface Temperature { id: string; location: string; start: string; end: string }
@@ -125,16 +123,15 @@ export function assessRecord(record: TrialRecord, inputs: AxisInputs, planning: 
     }
   }
   const reasons: string[] = [];
-  let outside = false;
-  if (inputs.axis.fullTravelMm?.trim()) {
-    try {
-      const travel = normalize(inputs.axis.fullTravelMm, "mm", {field:"fullTravelMm"}, "mm").d;
-      outside = travel.n > 0n && travel.cmp(new Q(2000n)) > 0;
-      if (travel.n <= 0n) reasons.push("Паспортный ход требует уточнения.");
-    } catch { reasons.push("Паспортный ход требует уточнения."); }
-  } else reasons.push("Паспортный ход не указан.");
-  if (inputs.positions.length < 5) reasons.push("В матрице менее пяти позиций.");
-  if (record.conditions.fields.unloaded === "no") reasons.push("Указана работа с нагрузкой.");
+  const travel = travelEntry(inputs.axis.fullTravelMm);
+  const count = inputs.positions.length;
+  const shortPlan = count > 0 && count < 5;
+  const outside = shortPlan || travel.state === "nonpositive" || travel.state === "above-limit";
+  const loaded = record.conditions.fields.unloaded === "no";
+  if (travel.hint) reasons.push(travel.hint);
+  if (shortPlan) reasons.push("В матрице менее пяти позиций.");
+  if (!count) reasons.push("Позиции ещё не заданы.");
+  if (loaded) reasons.push("Указана работа с нагрузкой.");
   const plan = acceptedFor(record, inputs, planning);
   const planStatus = !plan ? "Принятого плана нет" : record.planBasisRevision !== record.basisRevision
     ? "Условия изменились после принятия плана · требуется повторная проверка" : "Принятый план";
@@ -144,7 +141,10 @@ export function assessRecord(record: TrialRecord, inputs: AxisInputs, planning: 
     reasons.push("Двусторонний подход требует проверки инженером.");
   if (missing.some(m => m.group !== "trial")) reasons.push("Сведения об установке и условиях неполны.");
   return { missing, total, filled: total - missing.length, completeness: missing.length ? "Реквизиты неполные" : "Реквизиты заполнены",
-    applicability: outside ? "Вне поддерживаемого профиля" : "Требует инженерного подтверждения",
+    applicability: outside ? "Вне поддерживаемого профиля"
+      : loaded ? "Нарушены условия испытания"
+      : travel.state === "invalid" ? "Некорректный параметр полного хода"
+      : "Требует инженерного подтверждения",
     reasons, planStatus, basisRevision: record.basisRevision };
 }
 export type RecordAssessment = ReturnType<typeof assessRecord>;

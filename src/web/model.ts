@@ -2,6 +2,7 @@ import { demoProfile, type AxisRequest, type AxisResult } from "../core/axis";
 import type { PositionInput } from "../core/contracts";
 import { CoreIssue, type Address, type Direction } from "../core/diagnostics";
 import { normalize } from "../core/input";
+import { Q } from "../core/rational";
 import sample from "./t06.json";
 
 export type Success = Extract<AxisResult, { state: "research-computed" }>;
@@ -56,14 +57,18 @@ export function fieldId(id: string, field: string, direction?: Direction, repeat
   return [id, field, direction, repeat].filter((x) => x !== undefined).join("-");
 }
 export function travelEntry(raw: string | null) {
-  if (!raw?.trim()) return { label: "не указан", hint: "Укажите полный ход для проверки области применения." };
+  if (!raw?.trim()) return { state: "missing" as const, label: "не указан", hint: "Паспортный ход не указан." };
   try {
     const { d } = normalize(raw, "mm", { field: "fullTravelMm" }, "mm");
-    if (d.n > 0n) return { label: raw + " мм", hint: "" };
+    const label = raw + " мм";
+    if (d.n <= 0n) return { state: "nonpositive" as const, label, hint: "Полный ход должен быть больше нуля." };
+    if (d.cmp(new Q(2000n)) > 0)
+      return { state: "above-limit" as const, label, hint: "Полный ход превышает 2000 мм." };
+    return { state: "in-range" as const, label, hint: "" };
   } catch (error) {
     if (!(error instanceof CoreIssue)) throw error;
+    return { state: "invalid" as const, label: "не подтверждён", hint: "Не удалось прочитать полный ход. Проверьте числовую запись в мм." };
   }
-  return { label: "не подтверждён", hint: "Полный ход не подтверждён. Введите положительное число в мм." };
 }
 
 export function diagnosticTarget({ positionId, field, direction, repeat }: Address) {
