@@ -9,6 +9,9 @@ import type { Success } from "./model";
 
 type Values = Partial<Record<string, string>>;
 export interface Temperature { id: string; location: string; start: string; end: string }
+export interface ViewOptions {
+  downFirst: boolean; showObservations: boolean; showMeanBoth: boolean;
+}
 export interface TrialRecord {
   trialId: string;
   recordRevision: string;
@@ -19,13 +22,13 @@ export interface TrialRecord {
   machine: Values;
   conditions: { fields: Values; temperatures: Temperature[] };
   reportMeta: Values;
-  presentation: { locale: "ru-RU"; coordinateUnit: "mm"; deviationUnit: "um"; formatterVersion: "demo-1"; displayStep: null };
+  presentation: ViewOptions & { locale: "ru-RU"; coordinateUnit: "mm"; deviationUnit: "um"; formatterVersion: "demo-1"; displayStep: null };
 }
 export function newRecord(trialId: string): TrialRecord {
   const now = new Date().toISOString(), revision = crypto.randomUUID();
   return { trialId, createdAt: now, updatedAt: now, recordRevision: revision, basisRevision: revision,
     planBasisRevision: null, machine: {}, conditions: { fields: {}, temperatures: [] }, reportMeta: {},
-    presentation: { locale: "ru-RU", coordinateUnit: "mm", deviationUnit: "um", formatterVersion: "demo-1", displayStep: null } };
+    presentation: { downFirst: true, showObservations: false, showMeanBoth: false, locale: "ru-RU", coordinateUnit: "mm", deviationUnit: "um", formatterVersion: "demo-1", displayStep: null } };
 }
 
 export function revise(record: TrialRecord, mode: "description" | "engineering" | "plan"): TrialRecord {
@@ -43,8 +46,13 @@ export function relevant(record: TrialRecord, f: FieldDefinition) {
 }
 export type MetadataChange =
   | { key: string; value: string; sameObject?: boolean }
-  | { temperatures: Temperature[] };
+  | { temperatures: Temperature[] }
+  | { view: keyof ViewOptions; enabled: boolean };
 export function updateRecord(record: TrialRecord, inputs: AxisInputs, change: MetadataChange): TrialRecord {
+  if ("view" in change) {
+    if (record.presentation[change.view] === change.enabled) return record;
+    return revise({ ...record, presentation: { ...record.presentation, [change.view]: change.enabled } }, "description");
+  }
   if ("temperatures" in change) {
     if (canonicalSnapshot(change.temperatures) === canonicalSnapshot(record.conditions.temperatures)) return record;
     return revise({ ...record, conditions: { ...record.conditions, temperatures: change.temperatures.map(p => ({ ...p })) } }, "engineering");

@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { calculateAxis } from "../../src/core/axis";
 import { diagnosticAddress, diagnosticTarget, draft, travelEntry } from "../../src/web/model";
-import { Plot, Report } from "../../src/web/Results";
+import { Report } from "../../src/web/Results";
+import { Plot } from "../../src/web/ReportPlot";
+import { prepareReport } from "../../src/reporting/snapshot";
+import { newRecord } from "../../src/web/reportRecord";
+import { freshSession } from "../../src/web/planModel";
 
 describe("demo presentation", () => {
   it.each([
@@ -32,7 +36,8 @@ describe("demo presentation", () => {
     request.inputs.positions[2].observations.up[4].raw = special;
     const r = await calculateAxis(request);
     if (r.state !== "research-computed") throw Error(r.state);
-    const svg = renderToStaticMarkup(<Plot positions={r.positions} selected="p03" select={() => {}} />);
+    const snapshot = await prepareReport(newRecord(request.trialId), request, r, freshSession(), () => true);
+    const svg = renderToStaticMarkup(<Plot snapshot={snapshot!} mode="both" selected="p03" select={() => {}} />);
     expect(svg.match(/<polyline/g)).toHaveLength(6);
     if (caption) expect(svg).toContain(caption);
     else expect(svg).not.toContain("Все шесть рядов совпадают");
@@ -43,7 +48,8 @@ describe("demo presentation", () => {
     req.inputs.axis.fullTravelMm = "abc";
     const r = await calculateAxis(req);
     if (r.state !== "research-computed") throw Error(r.state);
-    const report = renderToStaticMarkup(<Report result={r} req={req} generated={new Date(0)} />);
+    const snapshot = await prepareReport(newRecord(req.trialId), req, r, freshSession(), () => true);
+    const report = renderToStaticMarkup(<Report snapshot={snapshot!} />);
     expect(report).toContain("не подтверждён");
     expect(report).not.toContain("abc мм");
     expect(report.match(/data-metric=/g)).toHaveLength(12);

@@ -7,15 +7,19 @@ import {
   type AxisInputs,
   type AxisRequest,
 } from "../core/axis";
-import type { Address, CoreIssue } from "../core/diagnostics";
+import type { Address, CoreIssue, Direction } from "../core/diagnostics";
 import { prepareApply, type ActiveTrial, type Proposal } from "../planning";
 import { ReportMetadata } from "./ReportMetadata";
-import { capturePreview, type ReportPreview, assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
+import { assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
 import { Planner } from "./Planner";
 import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
-import { Plot, PositionDetails, RecordPreview, Totals, Method } from "./Results";
+import { prepareReport, type ReportSnapshot } from "../reporting/snapshot";
+import { Report, Method, ViewSettings } from "./Results";
+import { Totals, PositionTables } from "./EngineeringTables";
+import { Plot, SingleDirection } from "./ReportPlot";
+import "./report.css";
 import { diagnosticAddress, diagnosticTarget, draft, editorPosition, sampleData, warning, type Success } from "./model";
 import "./style.css";
 import "./planner.css";
@@ -120,7 +124,7 @@ function App() {
   const [page, setPage] = useState<Page>("Начало");
   const [req, setReq] = useState<AxisRequest | null>(null),
     active = useRef<AxisRequest | null>(null);
-  const [preview, setPreview] = useState<ReportPreview | null>(null);
+  const [preview, setPreview] = useState<ReportSnapshot | null>(null);
   const [record, setRecord] = useState<TrialRecord | null>(null);
   const recordRef = useRef<TrialRecord | null>(null);
   function storeRecord(next: TrialRecord) {
@@ -159,6 +163,7 @@ function App() {
   }
   const [selected, select] = useState("p01"),
     nextId = useRef(6);
+  const [chartDirection, setChartDirection] = useState<Direction>("up");
   const [current, setCurrent] = useState<Success | null>(null);
   const [stale, setStale] = useState(false),
     [busy, setBusy] = useState(false),
@@ -191,11 +196,6 @@ function App() {
     return () => window.removeEventListener("beforeunload", guard);
   }, [dirty]);
   function go(to: Page) {
-    const live = active.current, meta = recordRef.current;
-    if (to === "Отчёт" && live && current && meta &&
-        (preview?.record.recordRevision !== meta.recordRevision || preview.runKey.runId !== current.key.runId)) {
-      setPreview(capturePreview(meta, live, current, planningRef.current));
-    }
     setPage(to);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
@@ -209,6 +209,7 @@ function App() {
       const r = draft(synthetic);
       install(r);
       storeRecord(newRecord(r.trialId));
+      setChartDirection("up");
       installPlanning(freshSession());
       setPositionBlock(null);
       select(r.inputs.positions[0].positionId);
@@ -368,8 +369,22 @@ function App() {
   const removeTarget = confirm && typeof confirm === "object" ? confirm.positionId : null;
   const removeInput = req?.inputs.positions.find(row => row.positionId === removeTarget);
   const assessment = req && record ? assessRecord(record, req.inputs, planning) : null;
-  const chosen = current?.positions.find((p) => p.positionId === selected) ?? current?.positions[0];
-  const src = current?.inputSnapshot.positions.find((p) => p.positionId === chosen?.positionId);
+  const viewingOutput = page === "Результаты" || page === "Отчёт";
+  const snapshot = preview && preview.record.recordRevision === record?.recordRevision &&
+    preview.runKey.runId === current?.key.runId && preview.runKey.inputDigest === current?.key.inputDigest ? preview : null;
+  useEffect(() => {
+    if (!viewingOutput || !req || !record || !current || snapshot) return;
+    let cancelled = false;
+    const live = () => !cancelled && active.current === req && recordRef.current === record;
+    prepareReport(record, req, current, planningRef.current, live).then(next => {
+      if (!live()) return;
+      if (next) setPreview(next);
+      else setProblem("Текущий расчёт не удалось подтвердить. Проверьте измерения и повторите расчёт.");
+    }).catch(() => {
+      if (live()) setProblem("Не удалось связать исходные данные и результаты для отчёта.");
+    });
+    return () => { cancelled = true; };
+  }, [viewingOutput, req, record, current, snapshot]);
   return (
     <>
       <a className="skip" href="#main">
@@ -518,7 +533,7 @@ function App() {
                   <button onClick={() => go("Испытание")}>К измерениям</button>
                 </section>
               )}
-              {page === "Результаты" && current && chosen && src && (
+              {page === "Результаты" && current && (
                 <>
                   <div className="actions result-actions">
                     <span>
@@ -533,17 +548,22 @@ function App() {
                       <button onClick={() => go("Испытание")}>Изменить измерения</button>
                     )}
                   </div>
-                  <Totals result={current} />
-                  <Plot positions={current.positions} selected={selected} select={select} />
-                  <section className="panel">
-                    <h2>Подробности позиции</h2>
-                    <PositionDetails p={chosen} source={src} />
-                  </section>
-                  <Method result={current} assessment={assessment} />
+                  <ViewSettings record={record} change={(view, enabled) =>
+                    changeMetadata(record.trialId, { view, enabled })} />
+                  {snapshot && (
+                    <>
+                      <Totals snapshot={snapshot} />
+                      <Plot snapshot={snapshot} mode="both" selected={selected} select={select} />
+                      <SingleDirection snapshot={snapshot} mode={chartDirection} setMode={setChartDirection} />
+                      <PositionTables snapshot={snapshot} />
+                      <Method snapshot={snapshot} />
+                      <button onClick={() => go("Отчёт")}>Открыть предварительный отчёт</button>
+                    </>
+                  )}
                 </>
               )}
-              {page === "Отчёт" && current && preview && preview.record.recordRevision === record.recordRevision &&
-                preview.runKey.runId === current.key.runId && <RecordPreview preview={preview} req={req} result={current}/>}
+              {page === "Отчёт" && current && snapshot && <Report snapshot={snapshot}/>}
+              {viewingOutput && current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
             </>
           )
         )}
