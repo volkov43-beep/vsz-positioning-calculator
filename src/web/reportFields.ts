@@ -39,7 +39,7 @@ export const fields: readonly FieldDefinition[] = [
   {"key": "maker", "label": "Изготовитель измерительного прибора", "group": "instrument", "area": "conditions", "identity": true},
   {"key": "instrument", "label": "Тип и модель прибора", "group": "instrument", "area": "conditions", "identity": true},
   {"key": "instrumentId", "label": "Идентификационный номер прибора", "group": "instrument", "area": "conditions", "identity": true},
-  {"key": "components", "label": "Компоненты системы, типы и номера", "group": "instrument", "area": "conditions", "kind": "long"},
+  {"key": "components", "label": "Компоненты системы, типы и номера", "group": "instrument", "area": "conditions", "kind": "long", "identity": true},
   {"key": "placement", "label": "Положение прибора", "group": "instrument", "area": "conditions"},
   {"key": "line", "label": "Линия измерения", "group": "instrument", "area": "conditions"},
   {"key": "setup", "label": "Текстовое описание схемы установки", "group": "instrument", "area": "conditions", "kind": "long"},

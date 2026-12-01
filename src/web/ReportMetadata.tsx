@@ -13,13 +13,18 @@ function MetadataField({ f, record, measured, save }: { f: FieldDefinition; reco
   const [pending, setPending] = useState("");
   const bind = { id, value: raw, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     save({ key:f.key, value:e.target.value }) };
-  if (f.identity && measured) return <div className="meta-field">
-    <label htmlFor={id}>{f.label}</label>
-    {raw.trim() ? <input id={id} value={raw} readOnly aria-describedby="meta-identity-note" /> : <>
-      <input id={id} value={pending} aria-describedby="meta-identity-note" onChange={e => setPending(e.target.value)} />
-      <button disabled={!pending.trim()} onClick={() => save({key:f.key, value:pending, sameObject:true})}>Записать для этого же объекта</button>
-    </>}
-  </div>;
+  if (f.identity && measured) {
+    const bound = !!raw.trim();
+    const identityField = {
+      id, value: bound ? raw : pending, readOnly: bound, "aria-describedby": "meta-identity-note",
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPending(e.target.value),
+    };
+    return <div className="meta-field">
+      <label htmlFor={id}>{f.label}</label>
+      {f.kind === "long" ? <textarea {...identityField} rows={2} /> : <input {...identityField} />}
+      {!bound && <button disabled={!pending.trim()} onClick={() => save({key:f.key, value:pending, sameObject:true})}>Записать для этого же объекта</button>}
+    </div>;
+  }
   return <div className="meta-field">
     <label htmlFor={id}>{f.label}{f.optional && <small> · при наличии</small>}</label>
     {f.kind === "fact" ? <select {...bind}>{Object.entries(answers).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
@@ -58,7 +63,7 @@ export function ReportMetadata({ inputs, record, assessment, planning, save }: {
   return <details className="panel metadata"><summary><strong>Реквизиты и условия испытания</strong>
     <span>{assessment.filled} из {assessment.total} для отчёта</span></summary>
     <p>Заполняйте по документам и журналу испытания. Предварительный расчёт доступен при полном числовом вводе.</p>
-    {measured && <p className="field-note" id="meta-identity-note">Есть измерения. Недостающие идентификаторы можно привязать к этому же объекту. Для замены станка, оси, источника или знака начните новое испытание.</p>}
+    {measured && <p className="field-note" id="meta-identity-note">Есть измерения. Недостающие идентификаторы можно привязать к этому же объекту. Для замены станка, оси, прибора, компонентов системы, источника или знака начните новое испытание.</p>}
     {!!assessment.missing.length && <details className="meta-missing"><summary>Что заполнить или уточнить ({assessment.missing.length})</summary>
       <ul>{assessment.missing.map(m => <li key={m.key}><button className="plan-link" onClick={() => focusMissing(m.group,m.key)}>{m.label} — {m.reason}</button></li>)}</ul></details>}
     {Object.entries(groups).map(([group,title]) => <details id={"meta-group-" + group} className="meta-group" key={group}>

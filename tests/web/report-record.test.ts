@@ -50,7 +50,7 @@ it("keeps current arithmetic and historical qualification immutable after editin
     {...req,origin:{kind:"measurement" as const}},{...req,inputs:{...req.inputs,positions:[]}}])
     expect(()=>capturePreview(dated,stale,result,plan)).toThrow("актуальный");
 });
-it.each(["serial","inventory","model","source","sign","scale","maker","instrument","instrumentId"])("requires an explicit first binding and prevents replacing or erasing measured identity %s", key => {
+it.each(["serial","inventory","model","source","sign","scale","maker","instrument","instrumentId","components"])("requires an explicit first binding and prevents replacing or erasing measured identity %s", key => {
   const req = draft(false), r = newRecord(req.trialId);
   req.inputs.positions[0].observations.up[0].raw = "abc";
   expect(()=>updateRecord(r,req.inputs,{key,value:"Источник А"})).toThrow();
