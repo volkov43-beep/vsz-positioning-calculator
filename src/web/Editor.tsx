@@ -93,6 +93,7 @@ const coordinateLabel = { empty: "нет", editing: "ввод", "valid-numeric":
 
 interface Props {
   planner?: ReactNode;
+  bindMissingAxis?: (name: string) => void;
   inputs: AxisInputs;
   mobile: boolean;
   selected: string;
@@ -111,6 +112,7 @@ interface Props {
 }
 export function Editor({
   planner,
+  bindMissingAxis,
   inputs,
   mobile,
   selected,
@@ -128,6 +130,8 @@ export function Editor({
   busy,
 }: Props) {
   const rows = inputs.positions;
+  const [unboundName, setUnboundName] = useState("");
+  const axisBound = rows.some(hasEnteredObservations);
   const [editing, setEditing] = useState<string>();
   const [decimalKeys, setDecimalKeys] = useState(true);
   const [reviewed, setReviewed] = useState(false);
@@ -248,14 +252,18 @@ export function Editor({
             <input
               id="axis"
               aria-label="Ось"
+              readOnly={axisBound && !!inputs.axis.name.trim()}
               aria-required="true"
               aria-invalid={reviewed && fields.has("axis")}
-              aria-describedby={reviewed && fields.has("axis") ? "axis-note" : undefined}
-              value={inputs.axis.name}
-              onChange={(e) => change({ ...inputs, axis: { ...inputs.axis, name: e.target.value } })}
+              aria-describedby={axisBound ? "axis-bound" : reviewed && fields.has("axis") ? "axis-note" : undefined}
+              value={axisBound && !inputs.axis.name.trim() ? unboundName : inputs.axis.name}
+              onChange={(e) => axisBound ? setUnboundName(e.target.value) : change({ ...inputs, axis: { ...inputs.axis, name: e.target.value } })}
             />
+            {axisBound && <small id="axis-bound">{inputs.axis.name.trim() ? "Измерения закреплены за этой осью. Для смены оси начните новое испытание." : "Укажите обозначение той оси, на которой сняты эти измерения."}</small>}
             {reviewed && fields.has("axis") && <small id="axis-note">⚠ Укажите обозначение оси.</small>}
           </label>
+          {axisBound && !inputs.axis.name.trim() && <button disabled={!unboundName.trim()}
+            onClick={() => bindMissingAxis?.(unboundName)}>Связать измерения с этой осью</button>}
           <div className="travel-field">
             <label>
               Полный ход, мм

@@ -786,3 +786,24 @@ button {
 
 .protection-notice { margin-block: .5rem; overflow-wrap: anywhere; }
 .protection-notice p { margin: 0 0 .5rem; }
+
+.metadata > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem 1rem; }
+.metadata > summary::before { content: "▸"; color: var(--teal); }
+.metadata[open] > summary::before { content: "▾"; }
+.metadata > summary strong { font-size: 1.1rem; }
+.metadata > summary span, .meta-field small { color: var(--muted); font-weight: 400; }
+.metadata summary { cursor: pointer; overflow-wrap: anywhere; }
+.metadata summary:focus-visible { outline: 3px solid #2268c3; outline-offset: 2px; }
+.meta-group { border-top: 1px solid #ccd9d9; padding: .65rem 0; }
+.meta-group > summary { font-weight: 650; }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: .8rem 1rem; margin-block: .75rem; }
+.meta-grid > *, .meta-temperatures fieldset { min-width: 0; }
+.meta-field { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; }
+.meta-field input:read-only { background: #f2f5f5; }
+.meta-field textarea { font: inherit; width: 100%; resize: vertical; }
+.meta-field textarea:focus-visible { outline: 3px solid #2268c3; }
+.meta-missing { margin-block: .75rem; }
+.meta-missing li { margin-block: .2rem; }
+.meta-missing button { text-align: start; white-space: normal; }
+.meta-temperatures button, .meta-temperatures fieldset { margin-block: .4rem; }
+.meta-plan { overflow-wrap: anywhere; }

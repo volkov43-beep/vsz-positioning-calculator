@@ -50,7 +50,6 @@ export function draft(synthetic: boolean): AxisRequest {
         ? sample.positions.map((p) => editorPosition(p.id, p.targetMm, p.up, p.down))
         : Array.from({ length: 5 }, (_, i) => editorPosition("p0" + (i + 1))),
     },
-    missingReportFields: ["date", "operator", "instrument", "temperature", "warmup"],
   };
 }
 export function fieldId(id: string, field: string, direction?: Direction, repeat?: number) {

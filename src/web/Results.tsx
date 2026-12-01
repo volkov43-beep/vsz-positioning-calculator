@@ -1,3 +1,5 @@
+import type { ReportPreview, RecordAssessment } from "./reportRecord";
+import { PlanRecordInfo } from "./ReportMetadata";
 import type { AxisRequest } from "../core/axis";
 import type { PositionInput } from "../core/contracts";
 import {
@@ -262,7 +264,7 @@ export function PositionDetails({ p, source }: { p: LocalPosition; source: Posit
     </div>
   );
 }
-export function Method({ result }: { result: Success }) {
+export function Method({ result, assessment }: { result: Success; assessment?: RecordAssessment }) {
   return (
     <section className="panel">
       <h2>Метод и ограничения</h2>
@@ -288,23 +290,20 @@ export function Method({ result }: { result: Success }) {
         <div>
           <dt>Применимость процедуры</dt>
           <dd>
-            {result.applicability.state === "outOfScope" ? "Вне границ профиля" : "Не подтверждена"}
-            {result.applicability.issues.includes("TRAVEL_UNCONFIRMED") ? " · полный ход не подтверждён" : ""}
-            {result.applicability.issues.includes("PLAN_TOO_SHORT") ? " · менее пяти позиций" : ""}
-            {result.applicability.issues.includes("OUTSIDE_TRAVEL_PROFILE")
-              ? " · полный ход вне профиля"
-              : ""}
+            {assessment ? [assessment.applicability, ...assessment.reasons].join(" · ") :
+              result.applicability.state === "outOfScope" ? "Вне границ профиля" : "Не подтверждена"}
           </dd>
         </div>
         <div>
           <dt>Реквизиты отчёта</dt>
-          <dd>Неполные · дата измерения, исполнитель, прибор и условия</dd>
+          <dd>{assessment ? assessment.completeness + " · " + assessment.filled + " из " + assessment.total :
+            result.report.missingFields.length ? "Неполные · " + result.report.missingFields.join(", ") : "Полнота не оценена"}</dd>
         </div>
       </dl>
     </section>
   );
 }
-export function Report({ result, req, generated }: { result: Success; req: AxisRequest; generated: Date }) {
+export function Report({ result, generated, assessment }: { result: Success; req: AxisRequest; generated: Date; assessment?: RecordAssessment }) {
   return (
     <>
       <section className="panel">
@@ -313,13 +312,13 @@ export function Report({ result, req, generated }: { result: Success; req: AxisR
           <div>
             <dt>Испытание</dt>
             <dd>
-              {req.origin.kind === "synthetic" ? "T06 · Синтетические данные" : "Ручной ввод"} · {req.trialId}
+              {result.origin.kind === "synthetic" ? "T06 · Синтетические данные" : "Ручной ввод"} · {result.key.trialId}
             </dd>
           </div>
           <div>
             <dt>Ось / полный ход</dt>
             <dd>
-              {req.inputs.axis.name} / {travelEntry(req.inputs.axis.fullTravelMm).label}
+              {result.inputSnapshot.axis.name} / {travelEntry(result.inputSnapshot.axis.fullTravelMm).label}
             </dd>
           </div>
           <div>
@@ -342,7 +341,28 @@ export function Report({ result, req, generated }: { result: Success; req: AxisR
           <PositionDetails key={p.positionId} p={p} source={result.inputSnapshot.positions[i]} />
         ))}
       </section>
-      <Method result={result} />
+      <Method result={result} assessment={assessment} />
     </>
   );
+}
+
+export function RecordPreview({ preview, req, result }: { preview: ReportPreview; req: AxisRequest; result: Success }) {
+  const { reportMeta } = preview.record;
+  return <>
+    <section className="panel meta-plan"><h2>Реквизиты текущей записи</h2>
+      <p>{reportMeta.title || "Наименование испытания не указано"} · {reportMeta.number || "Номер не указан"}</p>
+      <dl className="facts">
+        <div><dt>Дата испытания</dt><dd>{reportMeta.date || "Не указана"}</dd></div>
+        <div><dt>Исполнитель</dt><dd>{reportMeta.operator || "Не указан"}</dd></div>
+        <div><dt>Станок</dt><dd>{preview.record.machine.name || "Не указан"}</dd></div>
+        <div><dt>Полнота реквизитов</dt><dd>{preview.assessment.completeness} · {preview.assessment.filled} из {preview.assessment.total}</dd></div>
+      </dl>
+      <details><summary>Версия предпросмотра</summary>
+        <p>ID отчёта <code>{preview.reportId}</code></p><p>Редакция записи <code>{preview.record.recordRevision}</code></p>
+        <p>Попытка расчёта <code>{preview.runKey.runId}</code></p>
+      </details>
+    </section>
+    <Report req={req} result={result} generated={new Date(preview.generatedAt)} assessment={preview.assessment}/>
+    <section className="panel"><h2>Принятый план позиций</h2><PlanRecordInfo plan={preview.acceptedPlan ?? undefined} status={preview.assessment.planStatus}/></section>
+  </>;
 }
