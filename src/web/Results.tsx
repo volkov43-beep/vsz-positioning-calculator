@@ -2,7 +2,7 @@ import type { ReportSnapshot } from "../reporting/snapshot";
 import { fields, groups, type Group } from "./reportFields";
 import { fieldValue, relevant, type TrialRecord, type ViewOptions } from "./reportRecord";
 import { PlanRecordInfo } from "./ReportMetadata";
-import { Totals, PositionTables } from "./EngineeringTables";
+import { Totals, PositionTables, PlanCoordinates } from "./EngineeringTables";
 import { Plot } from "./ReportPlot";
 import { travelEntry, warning } from "./model";
 
@@ -48,7 +48,7 @@ export function Method({ snapshot: s }: { snapshot: ReportSnapshot }) {
         <div>
           <dt>Единицы</dt>
           <dd>
-            Координаты в мм, отклонения и итоги в мкм, дисперсия в мкм². У каждого первичного наблюдения
+            Координаты в мм, отклонения и итоги в мкм, дисперсия в мкм². μ — среднее направления, ν — двустороннее среднее, границы μ ± 2s. У каждого первичного наблюдения
             указана его исходная единица.
           </dd>
         </div>
@@ -100,7 +100,7 @@ function RecordSections({ snapshot: s }: { snapshot: ReportSnapshot }) {
   const answers: Record<string, string> = {
     yes: "Да",
     no: "Нет",
-    unknown: "Неизвестно",
+    unknown: "Не подтверждено",
     na: "Не применяется",
   };
   return (
@@ -133,7 +133,7 @@ function RecordSections({ snapshot: s }: { snapshot: ReportSnapshot }) {
                         {i + 1}. {p.location || "Место не указано"}
                       </dt>
                       <dd>
-                        Начало {p.start || "—"} °C · конец {p.end || "—"} °C
+                        Начало {p.start ? p.start + " °C" : "не указано"} · конец {p.end ? p.end + " °C" : "не указано"}
                       </dd>
                     </div>
                   ))}
@@ -160,6 +160,7 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
       data-run={s.runKey.runId}
     >
       <section className="panel eng-panel">
+        <p className="paper-brand">ВСЗ · Вятский станкостроительный завод · ГОСТ 27843–2006</p>
         <h2>Предварительный расчётный отчёт</h2>
         <p className="eng-report-title">{record.reportMeta.title || "Испытание оси " + axis.name}</p>
         <dl className="facts">
@@ -189,6 +190,7 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
               {result.positionCount} позиций · {result.observationCount} наблюдений
             </dd>
           </div>
+          <div><dt>Сформирован, UTC</dt><dd>{s.generatedAt}</dd></div>
           <div>
             <dt>Происхождение</dt>
             <dd>
@@ -208,6 +210,8 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
       <section className="panel eng-panel">
         <h2>Принятый план позиций</h2>
         <PlanRecordInfo plan={s.acceptedPlan ?? undefined} status={s.assessment.planStatus} />
+        {!s.acceptedPlan && <p>Участок и условия реверса не подтверждены.</p>}
+        <PlanCoordinates snapshot={s} />
       </section>
       <Totals snapshot={s} />
       <Plot snapshot={s} mode="both" />

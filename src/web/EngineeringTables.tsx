@@ -230,12 +230,13 @@ export function PositionTables({ snapshot }: { snapshot: ReportSnapshot }) {
         <summary>Дисперсия, размах и ветви повторяемости</summary>
         <Table
           name="Дополнительные позиционные величины"
-          headers={["ID", "Подход", "Дисперсия, мкм²", "Размах серии, мкм", "Кандидат Cᵢ, мкм", "Ветви Rᵢ"]}
+          headers={["ID", "Координата, мм", "Подход", "Дисперсия, мкм²", "Размах серии, мкм", "Кандидат Cᵢ, мкм", "Ветви Rᵢ"]}
         >
-          {snapshot.rows.flatMap(({ stats }) =>
+          {snapshot.rows.flatMap(({ stats, targetRaw }) =>
             dirs.map((d) => (
               <tr key={stats.positionId + d}>
                 <th scope="row">{stats.positionId}</th>
+                <td>{targetRaw}</td>
                 <td>{direction[d]}</td>
                 <td>
                   <NumberValue value={stats[d].variance} squared />
@@ -257,4 +258,11 @@ export function PositionTables({ snapshot }: { snapshot: ReportSnapshot }) {
       <Extrema snapshot={snapshot} />
     </section>
   );
+}
+
+export function PlanCoordinates({ snapshot }: { snapshot: ReportSnapshot }) {
+  return <Table name="Фактический план измерений" headers={["№", "ID", "Координата, мм", "Шаг от предыдущей цели, мм"]}>
+    {snapshot.rows.map(row => <tr key={row.stats.positionId}><td>{row.order}</td><th scope="row">{row.stats.positionId}</th>
+      <td>{row.targetRaw}</td><td>{row.intervalMm ?? "Первая цель"}</td></tr>)}
+  </Table>;
 }

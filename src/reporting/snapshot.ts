@@ -1,5 +1,6 @@
 import { isCurrentAxisResult, type AxisRequest, type AxisResult } from "../core/axis";
 import type { AxisField, Extremum } from "../core/aggregate";
+import { decimalString } from "../planning/decimal";
 import { readPosition } from "../core/input";
 import { capturePreview, type TrialRecord } from "../web/reportRecord";
 import type { PlanSession } from "../web/planModel";
@@ -42,12 +43,15 @@ export function quantity(value: number, unit: "мкм" | "мкм²" | "мм" = "
 
 function reportRows(result: Success) {
   const positions = new Map(result.positions.map((p) => [p.positionId, p]));
+  let previous: ReturnType<typeof readPosition>["target"] | undefined;
   const rows = result.inputSnapshot.positions.map((source, index) => {
     const stats = positions.get(source.positionId);
     if (!stats) throw Error("Нарушена связь позиции с расчётом.");
     positions.delete(source.positionId);
     // The core parser verifies and sorts the five named repeats and performs the unit conversion.
-    const { traces } = readPosition(source);
+    const { traces, target } = readPosition(source);
+    const intervalMm = previous ? decimalString(target.d.sub(previous.d)) : null;
+    previous = target;
     const observations = (direction: "up" | "down") =>
       traces[direction].map((trace) => ({
         repeat: trace.address.repeat!,
@@ -59,6 +63,7 @@ function reportRows(result: Success) {
       order: index + 1,
       stats,
       targetRaw: source.targetMm,
+      intervalMm,
       up: observations("up"),
       down: observations("down"),
     };

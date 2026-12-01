@@ -1,0 +1,123 @@
+.paper-brand {
+  font-weight: 700;
+  color: var(--teal);
+}
+.paper-controls object {
+  display: block;
+  width: 100%;
+  height: 65vh;
+  margin-block: 0.75rem;
+}
+.paper-controls [role="status"]:empty {
+  margin: 0;
+}
+.pdf-notices {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media print {
+  @page vsz-report {
+    size: A4 landscape;
+    margin: 13mm 13mm 16mm;
+    @bottom-left {
+      content: "ВСЗ · Демонстрационный расчёт";
+      font: 8pt sans-serif;
+    }
+    @bottom-right {
+      content: counter(page) " / " counter(pages);
+      font: 8pt sans-serif;
+    }
+  }
+  body:has(.eng-report) {
+    page: vsz-report;
+    background: white;
+    color: #17363f;
+    font: 10pt/1.3 sans-serif;
+  }
+  body:has(.eng-report)
+    :is(
+      header,
+      nav,
+      footer,
+      dialog,
+      .skip,
+      .notice,
+      .page-heading,
+      .paper-controls,
+      .eng-scroll-hint,
+      .actions,
+      button
+    ) {
+    display: none !important;
+  }
+  body:has(.eng-report) main {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    max-width: none;
+    min-height: 0;
+  }
+  .eng-report .panel {
+    margin: 0 0 3mm;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .eng-report :is(.eng-scroll, .plot-window, .eng-table-block) {
+    overflow: visible;
+    max-width: none;
+    container-type: normal;
+  }
+  .eng-report .eng-table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 9pt;
+  }
+  .eng-report .eng-table :is(td, th),
+  .eng-report .eng-raw {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    padding: 1mm 1.5mm;
+  }
+  .eng-report .eng-table caption span {
+    max-width: none;
+  }
+  .eng-report thead {
+    display: table-header-group;
+  }
+  .eng-report tr,
+  .eng-report .eng-chart,
+  .eng-report .facts > div {
+    break-inside: avoid;
+  }
+  .eng-report :is(h2, h3, summary, caption) {
+    break-after: avoid;
+  }
+  .eng-report h2 {
+    font-size: 15pt;
+  }
+  .eng-report details {
+    padding: 1mm 0;
+  }
+  .eng-report details::details-content {
+    content-visibility: visible;
+  }
+  .eng-report summary {
+    list-style: none;
+  }
+  .eng-report .facts > div {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+    padding: 1mm 0;
+  }
+  .eng-report .plot {
+    min-width: 0;
+    width: 90%;
+    max-height: 72mm;
+    margin: 0 auto;
+  }
+  .eng-report .legend {
+    gap: 1mm 5mm;
+  }
+}

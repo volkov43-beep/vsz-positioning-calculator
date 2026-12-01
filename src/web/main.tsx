@@ -16,7 +16,8 @@ import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
 import { prepareReport, type ReportSnapshot } from "../reporting/snapshot";
-import { Report, Method, ViewSettings } from "./Results";
+import { ReportOutput } from "./ReportOutput";
+import { Method, ViewSettings } from "./Results";
 import { Totals, PositionTables } from "./EngineeringTables";
 import { Plot, SingleDirection } from "./ReportPlot";
 import "./report.css";
@@ -562,7 +563,9 @@ function App() {
                   )}
                 </>
               )}
-              {page === "Отчёт" && current && snapshot && <Report snapshot={snapshot}/>}
+              {page === "Отчёт" && current && snapshot && <ReportOutput key={snapshot.reportId} snapshot={snapshot}
+                isLive={() => active.current === req && recordRef.current === record}
+                validate={() => isCurrentAxisResult(snapshot.result, req)} />}
               {viewingOutput && current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
             </>
           )
