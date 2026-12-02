@@ -1,0 +1,89 @@
+import { useState } from "react";
+import type { AxisInputs } from "../core/axis";
+import { hasEnteredObservations } from "../planning/changes";
+import { fields, groups, type FieldDefinition, type Group } from "./reportFields";
+import { acceptedFor, fieldValue, relevant, type MetadataChange, type RecordAssessment, type TrialRecord } from "./reportRecord";
+import type { PlanSession } from "./planModel";
+
+const answers = { unknown:"Неизвестно", yes:"Да", no:"Нет", na:"Не применяется" };
+type Save = (change: MetadataChange) => void;
+
+function MetadataField({ f, record, measured, save }: { f: FieldDefinition; record: TrialRecord; measured: boolean; save: Save }) {
+  const raw = fieldValue(record,f), id = "meta-" + f.key;
+  const [pending, setPending] = useState("");
+  const bind = { id, value: raw, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    save({ key:f.key, value:e.target.value }) };
+  if (f.identity && measured) {
+    const bound = !!raw.trim();
+    const identityField = {
+      id, value: bound ? raw : pending, readOnly: bound, "aria-describedby": "meta-identity-note",
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPending(e.target.value),
+    };
+    return <div className="meta-field">
+      <label htmlFor={id}>{f.label}</label>
+      {f.kind === "long" ? <textarea {...identityField} rows={2} /> : <input {...identityField} />}
+      {!bound && <button disabled={!pending.trim()} onClick={() => save({key:f.key, value:pending, sameObject:true})}>Записать для этого же объекта</button>}
+    </div>;
+  }
+  return <div className="meta-field">
+    <label htmlFor={id}>{f.label}{f.optional && <small> · при наличии</small>}</label>
+    {f.kind === "fact" ? <select {...bind}>{Object.entries(answers).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
+      : f.kind === "unit" ? <select {...bind}><option value="">Выберите единицу</option><option>мм/мин</option><option>м/мин</option></select>
+      : f.kind === "long" ? <textarea {...bind} rows={2}/>
+      : <input {...bind} type={f.kind === "time" || f.kind === "date" ? f.kind : "text"}
+          inputMode={f.kind === "year" ? "numeric" : ["positive","nonnegative","percent"].includes(f.kind ?? "") ? "decimal" : undefined} />}
+  </div>;
+}
+
+export function PlanRecordInfo({ plan, status }: { plan: PlanSession["accepted"]; status: string }) {
+  if (!plan) return <p>Принятого плана нет. Действующие координаты берутся из матрицы. Предложение можно проверить и применить в планировщике.</p>;
+  const { passport, section, ends, grid, algorithmVersion } = plan.request;
+  return <div className="meta-plan">
+    <strong>{status}</strong>
+    <p>Ход {passport.fullTravelMm} мм · {passport.travelSource || "Источник не указан"} · {passport.travelConfirmed ? "сверен с источником" : "не подтверждён"}.</p>
+    <p>Система {passport.frame?.system || "не указана"} · положительное направление {passport.frame?.positiveDirection || "не указано"}.</p>
+    <p>Измерительный участок {section.startMm}…{section.endMm} мм. Крайние цели {ends.left.rawMm} и {ends.right.rawMm} мм. Основания — {ends.left.basis || "не указано"} / {ends.right.basis || "не указано"}.</p>
+    <p>{grid ? "Сетка · начало " + grid.originMm + " мм, шаг " + grid.stepMm + " мм" : "Сетка станка не указана"}. Алгоритм {algorithmVersion}, условия версии {plan.request.base.conditionsVersion}.</p>
+    <p>Реверс слева — {plan.reversal.left.message} Справа — {plan.reversal.right.message}</p>
+    <details><summary>Позиции и происхождение ({plan.count})</summary><ul>{plan.positions.map(p =>
+      <li key={p.positionId}>{p.positionId} · {p.executableMm ?? p.rawMm} мм · {{manual:"из матрицы",proposed:"предложена", "edited-proposal":"правка инженера"}[p.origin]}</li>)}</ul></details>
+  </div>;
+}
+export function ReportMetadata({ inputs, record, assessment, planning, save }: {
+  inputs: AxisInputs; record: TrialRecord; assessment: RecordAssessment; planning: PlanSession; save: Save;
+}) {
+  const plan = acceptedFor(record,inputs,planning);
+  const measured = inputs.positions.some(hasEnteredObservations);
+  const points = record.conditions.temperatures;
+  function focusMissing(group: Group, key: string) {
+    const section = document.getElementById("meta-group-" + group) as HTMLDetailsElement;
+    section.open = true;
+    document.getElementById("meta-" + key)?.focus();
+  }
+  return <details className="panel metadata"><summary><strong>Реквизиты и условия испытания</strong>
+    <span>{assessment.filled} из {assessment.total} для отчёта</span></summary>
+    <p>Заполняйте по документам и журналу испытания. Предварительный расчёт доступен при полном числовом вводе.</p>
+    {measured && <p className="field-note" id="meta-identity-note">Есть измерения. Недостающие идентификаторы можно привязать к этому же объекту. Для замены станка, оси, прибора, компонентов системы, источника или знака начните новое испытание.</p>}
+    {!!assessment.missing.length && <details className="meta-missing"><summary>Что заполнить или уточнить ({assessment.missing.length})</summary>
+      <ul>{assessment.missing.map(m => <li key={m.key}><button className="plan-link" onClick={() => focusMissing(m.group,m.key)}>{m.label} — {m.reason}</button></li>)}</ul></details>}
+    {Object.entries(groups).map(([group,title]) => <details id={"meta-group-" + group} className="meta-group" key={group}>
+      <summary>{title}</summary>
+      {group === "machine" && <><p>Проверяемая ось <b>{inputs.axis.name || "не указана"}</b> · полный ход {inputs.axis.fullTravelMm || "не указан"}{inputs.axis.fullTravelMm && " мм"}.</p>
+        <details><summary>Основания принятого плана</summary><PlanRecordInfo plan={plan} status={assessment.planStatus}/></details>
+        {plan && String(planning.serial) !== plan.request.base.conditionsVersion && <p className="hint">Параметры менялись после принятия. В отчёт входит только принятая версия плана.</p>}</>}
+      <div className="meta-grid">{fields.filter(f => f.group === group && relevant(record,f)).map(f =>
+        <MetadataField key={f.key} f={f} measured={measured} record={record} save={save}/>)}</div>
+      {group === "environment" && <div className="meta-temperatures"><h3>Точки измерения температуры</h3>
+        {points.map((p,i) => <fieldset key={p.id}><legend>Точка {i+1}</legend><div className="meta-grid">
+          {(["location","start","end"] as const).map(k => <label key={k}>{ {location:"Место измерения",start:"В начале, °C",end:"В конце, °C"}[k] }
+            <input id={"meta-"+p.id+"-"+k} inputMode={k === "location" ? "text" : "decimal"} value={p[k]}
+              onChange={e => save({ temperatures: points.map(t => t.id === p.id ? {...t,[k]:e.target.value} : t) })} /></label>)}
+        </div><button onClick={() => save({temperatures: points.filter(t => t.id !== p.id)})}>Удалить точку {i+1}</button></fieldset>)}
+        <button id="meta-temperature-add" onClick={() => {
+          const id = crypto.randomUUID();
+          save({temperatures:[...points,{id,location:"",start:"",end:""}]});
+          requestAnimationFrame(() => document.getElementById("meta-"+id+"-location")?.focus());
+        }}>Добавить точку температуры</button></div>}
+    </details>)}
+  </details>;
+}

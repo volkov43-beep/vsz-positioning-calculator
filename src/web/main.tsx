@@ -7,13 +7,20 @@ import {
   type AxisInputs,
   type AxisRequest,
 } from "../core/axis";
-import type { Address, CoreIssue } from "../core/diagnostics";
+import type { Address, CoreIssue, Direction } from "../core/diagnostics";
 import { prepareApply, type ActiveTrial, type Proposal } from "../planning";
+import { ReportMetadata } from "./ReportMetadata";
+import { assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
 import { Planner } from "./Planner";
 import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
-import { Plot, PositionDetails, Report, Totals, Method } from "./Results";
+import { prepareReport, type ReportSnapshot } from "../reporting/snapshot";
+import { ReportOutput } from "./ReportOutput";
+import { Method, ViewSettings } from "./Results";
+import { Totals, PositionTables } from "./EngineeringTables";
+import { Plot, SingleDirection } from "./ReportPlot";
+import "./report.css";
 import { diagnosticAddress, diagnosticTarget, draft, editorPosition, sampleData, warning, type Success } from "./model";
 import "./style.css";
 import "./planner.css";
@@ -118,6 +125,14 @@ function App() {
   const [page, setPage] = useState<Page>("Начало");
   const [req, setReq] = useState<AxisRequest | null>(null),
     active = useRef<AxisRequest | null>(null);
+  const [preview, setPreview] = useState<ReportSnapshot | null>(null);
+  const [record, setRecord] = useState<TrialRecord | null>(null);
+  const recordRef = useRef<TrialRecord | null>(null);
+  function storeRecord(next: TrialRecord) {
+    recordRef.current = next;
+    setRecord(next);
+    setPreview(null);
+  }
   const [planning, setPlanning] = useState<PlanSession>(freshSession);
   const planningRef = useRef(planning);
   function installPlanning(next: PlanSession) {
@@ -130,10 +145,27 @@ function App() {
     return installPlanning({ ...s, form, serial: s.serial + 1,
       manualForm: form.example ? (s.form.example ? s.manualForm : s.form) : undefined });
   }
+  function changeMetadata(trialId: string, change: MetadataChange) {
+    const previous = recordRef.current, live = active.current;
+    if (!previous || !live || previous.trialId !== live.trialId || live.trialId !== trialId) return;
+    try {
+      const next = updateRecord(previous, live.inputs, change);
+      if (previous === next) return;
+      storeRecord(next);
+      if (previous.basisRevision !== next.basisRevision) {
+        const session = planningRef.current;
+        installPlanning({ ...session, serial: session.serial + 1, receipt: undefined });
+      }
+      setDirty(true);
+      setProblem("");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Не удалось изменить запись.");
+    }
+  }
   const [selected, select] = useState("p01"),
     nextId = useRef(6);
-  const [current, setCurrent] = useState<Success | null>(null),
-    [when, setWhen] = useState(new Date());
+  const [chartDirection, setChartDirection] = useState<Direction>("up");
+  const [current, setCurrent] = useState<Success | null>(null);
   const [stale, setStale] = useState(false),
     [busy, setBusy] = useState(false),
     [dirty, setDirty] = useState(false);
@@ -177,6 +209,8 @@ function App() {
     try {
       const r = draft(synthetic);
       install(r);
+      storeRecord(newRecord(r.trialId));
+      setChartDirection("up");
       installPlanning(freshSession());
       setPositionBlock(null);
       select(r.inputs.positions[0].positionId);
@@ -197,12 +231,17 @@ function App() {
     if (dirty) setConfirm(synthetic ? "sample" : "new");
     else load(synthetic);
   }
-  function edit(inputs: AxisInputs, expected: AxisInputs, acceptedPlan?: PlanSession) {
+  function edit(inputs: AxisInputs, expected: AxisInputs, acceptedPlan?: PlanSession, bindMissingAxis = false) {
     const prev = active.current;
     if (!prev || prev.inputs !== expected) return false;
     const denied = blockedPositionEdit(prev.inputs, inputs);
     if (denied) {
       setPositionBlock(denied);
+      return false;
+    }
+    if (inputs.axis.name !== prev.inputs.axis.name && prev.inputs.positions.some(hasEnteredObservations) &&
+        !(bindMissingAxis && !prev.inputs.axis.name.trim() && inputs.axis.name.trim())) {
+      setProblem("Измерения закреплены за текущей осью. Для другой оси начните новое испытание.");
       return false;
     }
     setPositionBlock(null);
@@ -216,6 +255,8 @@ function App() {
       ...s, accepted: undefined, receipt: undefined, frame: axisChanged ? null : s.frame,
       serial: s.serial + 1, form: axisChanged || travelChanged ? { ...(s.form.example ? s.manualForm ?? freshSession().form : s.form), example: false, confirmed: false } : s.form,
     });
+    if (recordRef.current) storeRecord(revise(recordRef.current, acceptedPlan ? "plan" :
+      axisChanged || travelChanged || geometryChanged ? "engineering" : "description"));
     install({ ...prev, inputs, inputRevision: prev.inputRevision + 1, runId: "draft" });
     setDirty(true);
     setBusy(false);
@@ -242,7 +283,7 @@ function App() {
       select(op.inputs.positions.some(p => p.positionId === selected) ? selected : op.inputs.positions[0]?.positionId ?? "");
     } else {
       installPlanning(accepted);
-      if (current) setWhen(new Date());
+      if (recordRef.current) storeRecord(revise(recordRef.current, "plan"));
       setDirty(true);
     }
     return op.invalidateArithmetic ? "applied" : "conditions";
@@ -277,9 +318,11 @@ function App() {
     );
   }
   async function run() {
-    if (!active.current) return;
-    const submitted = { ...active.current, runId: crypto.randomUUID() };
+    if (!active.current || !recordRef.current) return;
+    const review = assessRecord(recordRef.current, active.current.inputs, planningRef.current);
+    const submitted = { ...active.current, runId: crypto.randomUUID(), missingReportFields: missingAtRun(review, recordRef.current) };
     install(submitted);
+    setPreview(null);
     setBusy(true);
     setIssue(null);
     setProblem("");
@@ -297,7 +340,6 @@ function App() {
         setInputState("Проверены");
         setStale(false);
         setCurrent(r);
-        setWhen(new Date());
         go("Результаты");
       } else {
         setIssue(r.errors[0]);
@@ -327,8 +369,23 @@ function App() {
   }
   const removeTarget = confirm && typeof confirm === "object" ? confirm.positionId : null;
   const removeInput = req?.inputs.positions.find(row => row.positionId === removeTarget);
-  const chosen = current?.positions.find((p) => p.positionId === selected) ?? current?.positions[0];
-  const src = current?.inputSnapshot.positions.find((p) => p.positionId === chosen?.positionId);
+  const assessment = req && record ? assessRecord(record, req.inputs, planning) : null;
+  const viewingOutput = page === "Результаты" || page === "Отчёт";
+  const snapshot = preview && preview.record.recordRevision === record?.recordRevision &&
+    preview.runKey.runId === current?.key.runId && preview.runKey.inputDigest === current?.key.inputDigest ? preview : null;
+  useEffect(() => {
+    if (!viewingOutput || !req || !record || !current || snapshot) return;
+    let cancelled = false;
+    const live = () => !cancelled && active.current === req && recordRef.current === record;
+    prepareReport(record, req, current, planningRef.current, live).then(next => {
+      if (!live()) return;
+      if (next) setPreview(next);
+      else setProblem("Текущий расчёт не удалось подтвердить. Проверьте измерения и повторите расчёт.");
+    }).catch(() => {
+      if (live()) setProblem("Не удалось связать исходные данные и результаты для отчёта.");
+    });
+    return () => { cancelled = true; };
+  }, [viewingOutput, req, record, current, snapshot]);
   return (
     <>
       <a className="skip" href="#main">
@@ -366,7 +423,7 @@ function App() {
         {page === "Начало" ? (
           <Home start={start} />
         ) : (
-          req && (
+          req && record && assessment && (
             <>
               <div className="page-heading">
                 <div>
@@ -392,12 +449,14 @@ function App() {
                 <>
                   <Editor
                     key={req.trialId}
-                    planner={<Planner req={req} session={planning} change={changePlanForm} commit={commitPlan}/>}
+                    planner={<><ReportMetadata inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
+                      <Planner req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
                     inputs={req.inputs}
                     mobile={mobile}
                     selected={selected}
                     select={select}
                     change={inputs => edit(inputs, req.inputs)}
+                    bindMissingAxis={name => edit({ ...req.inputs, axis: { ...req.inputs.axis, name } }, req.inputs, undefined, true)}
                     positionBlock={positionBlock}
                     add={add}
                     remove={requestRemoval}
@@ -453,18 +512,22 @@ function App() {
                       <div>
                         <dt>Применимость процедуры</dt>
                         <dd>
-                          {current?.applicability.state === "outOfScope" ? "Вне профиля" : "Не подтверждена"}
+                          {assessment.applicability}
                         </dd>
                       </div>
                       <div>
                         <dt>Оформление отчёта</dt>
-                        <dd>Реквизиты неполные</dd>
+                        <dd>{assessment.completeness} · {assessment.filled} из {assessment.total}</dd>
                       </div>
                       <div>
                         <dt>Численная политика</dt>
                         <dd>vsz-num-0.2 · бюджет преобразования входов не утверждён</dd>
                       </div>
                     </dl>
+                    {assessment.reasons.length > 0 && <details>
+                      <summary>Основания оценки применимости</summary>
+                      <ul>{assessment.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
+                    </details>}
                   </section>
                 </>
               )}
@@ -475,7 +538,7 @@ function App() {
                   <button onClick={() => go("Испытание")}>К измерениям</button>
                 </section>
               )}
-              {page === "Результаты" && current && chosen && src && (
+              {page === "Результаты" && current && (
                 <>
                   <div className="actions result-actions">
                     <span>
@@ -490,23 +553,24 @@ function App() {
                       <button onClick={() => go("Испытание")}>Изменить измерения</button>
                     )}
                   </div>
-                  <Totals result={current} />
-                  <Plot positions={current.positions} selected={selected} select={select} />
-                  <section className="panel">
-                    <h2>Подробности позиции</h2>
-                    <PositionDetails p={chosen} source={src} />
-                  </section>
-                  <Method result={current} />
+                  <ViewSettings record={record} change={(view, enabled) =>
+                    changeMetadata(record.trialId, { view, enabled })} />
+                  {snapshot && (
+                    <>
+                      <Totals snapshot={snapshot} />
+                      <Plot snapshot={snapshot} mode="both" selected={selected} select={select} />
+                      <SingleDirection snapshot={snapshot} mode={chartDirection} setMode={setChartDirection} />
+                      <PositionTables snapshot={snapshot} />
+                      <Method snapshot={snapshot} />
+                      <button onClick={() => go("Отчёт")}>Открыть предварительный отчёт</button>
+                    </>
+                  )}
                 </>
               )}
-              {page === "Отчёт" && current && <>
-                <Report req={req} result={current} generated={when} />
-                {planning.accepted && <section className="panel plan-report"><h2>Принятый план позиций</h2>
-                  <p>{planning.accepted.request.passport.travelSource} · {planning.accepted.count} позиций · участок {planning.accepted.sectionLengthMm} мм.</p>
-                  <p>Условия версии {planning.accepted.request.base.conditionsVersion}. {planning.accepted.engineering.message}</p>
-                  <p>Реверс слева: {planning.accepted.reversal.left.message} Справа: {planning.accepted.reversal.right.message}</p>
-                </section>}
-              </>}
+              {page === "Отчёт" && current && snapshot && <ReportOutput key={snapshot.reportId} snapshot={snapshot}
+                isLive={() => active.current === req && recordRef.current === record}
+                validate={() => isCurrentAxisResult(snapshot.result, req)} />}
+              {viewingOutput && current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
             </>
           )
         )}

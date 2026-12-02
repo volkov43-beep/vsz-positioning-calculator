@@ -114,3 +114,32 @@ it("keeps ordinary format validation and address navigation on unmeasured coordi
   expect(target.value).toBe("-2,500e2");
   expect(target.getAttribute("aria-invalid")).toBe("false");
 });
+
+it("requires explicit assignment of a missing axis and keeps it bound while observations exist", () => {
+  const axis = field("axis");
+  write(axis, "");
+  write(field("p03-raw-up-1"), "abc");
+  const old = revision();
+  write(axis, "Z");
+  expect(revision()).toBe(old);
+  click("Связать измерения с этой осью");
+  expect(axis.readOnly).toBe(true);
+  expect(axis.value).toBe("Z");
+  write(axis, "Y");
+  expect(field("axis").value).toBe("Z");
+  expect(field("p03-raw-up-1").value).toBe("abc");
+});
+
+it("retains report metadata through navigation and resets it for a new trial, including T06", () => {
+  const old = revision();
+  write(field("meta-operator"),"Учебный исполнитель");
+  write(field("meta-serial"),"СИН-01");
+  expect(revision()).toBe(old);
+  click("Начало"); click("Испытание");
+  expect(field("meta-operator").value).toBe("Учебный исполнитель");
+  click("Начало"); click("Загрузить пример T06"); click("Подтвердить");
+  expect(field("meta-operator").value).toBe("");
+  expect(field("meta-serial").value).toBe("");
+  expect(field("meta-date").value).toBe("");
+  expect(field("p03-raw-up-5").value).toBe("20");
+});
