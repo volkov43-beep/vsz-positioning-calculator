@@ -1,0 +1,155 @@
+{
+  "format": "vsz-trial",
+  "formatVersion": "1.0",
+  "integrity": {
+    "algorithm": "SHA-256",
+    "digest": "d8c5d4f03ce97eb3e0d520ca9b97f69c0b43db58369f200720fe2ce335b6e80f"
+  },
+  "payload": {
+    "reports": [],
+    "runs": [],
+    "trial": {
+      "basisRevision": "040a0000-0000-4000-8000-000000000002",
+      "conditions": {
+        "fields": {},
+        "temperatures": []
+      },
+      "createdAt": "2026-12-02T07:00:00.000Z",
+      "entryStatus": "draft",
+      "inputRevision": 1,
+      "inputs": {
+        "axis": {
+          "fullTravelMm": "",
+          "kind": "linear",
+          "name": "X"
+        },
+        "positions": [
+          {
+            "observations": {
+              "down": [
+                {
+                  "raw": "0",
+                  "repeat": 1,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": "0,",
+                  "repeat": 2,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": "1e-",
+                  "repeat": 3,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": "1e-12",
+                  "repeat": 4,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": "",
+                  "repeat": 5,
+                  "sourceUnit": "um"
+                }
+              ],
+              "up": [
+                {
+                  "raw": "−0,00100",
+                  "repeat": 1,
+                  "sourceUnit": "mm"
+                },
+                {
+                  "raw": "-0",
+                  "repeat": 2,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": "abc",
+                  "repeat": 3,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": null,
+                  "repeat": 4,
+                  "sourceUnit": "um"
+                },
+                {
+                  "raw": " ",
+                  "repeat": 5,
+                  "sourceUnit": "um"
+                }
+              ]
+            },
+            "positionId": "p01",
+            "targetMm": "−0,00"
+          }
+        ],
+        "profile": {
+          "executionPurpose": "research-demo",
+          "numericalPolicyVersion": "vsz-num-0.2",
+          "profileId": "gost-27843-2006-linear-axis-le-2000-v1",
+          "profileVersion": "1",
+          "sdMethod": "sample-n-minus-1"
+        }
+      },
+      "machine": {},
+      "origin": {
+        "kind": "synthetic",
+        "sourceId": "04a-storage-draft"
+      },
+      "planBasisRevision": null,
+      "planning": {
+        "form": {
+          "choice": "unknown",
+          "confirmed": false,
+          "constraint": "",
+          "count": "",
+          "end": "",
+          "example": false,
+          "gridOrigin": "",
+          "gridStep": "",
+          "left": "",
+          "leftApproach": {
+            "availableMm": null,
+            "basis": null,
+            "bothSides": "unknown",
+            "requiredMm": null
+          },
+          "max": "",
+          "min": "",
+          "places": "3",
+          "positive": "",
+          "right": "",
+          "rightApproach": {
+            "availableMm": null,
+            "basis": null,
+            "bothSides": "unknown",
+            "requiredMm": null
+          },
+          "source": "",
+          "start": "",
+          "system": ""
+        },
+        "frame": null,
+        "serial": 1
+      },
+      "presentation": {
+        "coordinateUnit": "mm",
+        "deviationUnit": "um",
+        "displayStep": null,
+        "downFirst": true,
+        "formatterVersion": "demo-1",
+        "locale": "ru-RU",
+        "showMeanBoth": false,
+        "showObservations": false
+      },
+      "recordRevision": "040a0000-0000-4000-8000-000000000002",
+      "reportMeta": {
+        "title": "Учебный черновик для проверки переноса"
+      },
+      "trialId": "040a0000-0000-4000-8000-000000000001",
+      "updatedAt": "2026-12-02T07:00:00.000Z"
+    }
+  }
+}

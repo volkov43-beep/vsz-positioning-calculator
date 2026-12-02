@@ -2,7 +2,7 @@ import { isCurrentAxisResult, type AxisRequest, type AxisResult } from "../core/
 import type { AxisField, Extremum } from "../core/aggregate";
 import { decimalString } from "../planning/decimal";
 import { readPosition } from "../core/input";
-import { capturePreview, type TrialRecord } from "../web/reportRecord";
+import { capturePreview, type ReportPreview, type TrialRecord } from "../web/reportRecord";
 import type { PlanSession } from "../web/planModel";
 import { displayNumber, type Success } from "../web/model";
 
@@ -81,6 +81,12 @@ function freezeTree<T>(value: T): T {
   return value;
 }
 
+/** Finalize an owned preview and a copy of its linked run, including the exact raw rows. */
+export function materializeReport(preview: ReportPreview, result: Success) {
+  const copy = structuredClone(result);
+  return freezeTree({ ...preview, result: copy, rows: reportRows(copy) });
+}
+
 /** Check the live document again after the asynchronous digest. A stale attempt publishes nothing. */
 export async function prepareReport(
   record: TrialRecord,
@@ -95,8 +101,6 @@ export async function prepareReport(
     !stillCurrent()
   )
     return null;
-  const preview = capturePreview(record, request, result, plan);
-  const copy = structuredClone(result);
-  return freezeTree({ ...preview, result: copy, rows: reportRows(copy) });
+  return materializeReport(capturePreview(record, request, result, plan), result);
 }
 export type ReportSnapshot = NonNullable<Awaited<ReturnType<typeof prepareReport>>>;
