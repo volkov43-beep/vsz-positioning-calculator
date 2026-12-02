@@ -1,0 +1,9 @@
+PASS real open/create/read; mixed units and reordered repeats; accepted plan; run/report history; three idempotent retries
+PASS stale second connection rejected; invalid source preserved; separate entry count and numerical readiness
+PASS checkpoint; independent copy; successful put followed by native abort; prior head, snapshot and receipts intact; retry succeeded
+PASS single corrupt snapshot rejected without clearing catalogue or neighbouring trial
+PASS delete + clear atomically remove related records; retries and old-tab resurrection checked
+PASS native blocked and versionchange; refused upgrade rolls back preserving every source; higher DB version rejected; unavailable factory
+PASS editor restores original unit, repeat address and null; editing one raw preserves wire order; save excludes measured coordinate buffer
+PASS real Chromium quota refusal: Браузер отказал в записи из-за нехватки свободного места.
+Chromium 159.0.8154.6

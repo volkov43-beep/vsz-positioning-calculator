@@ -3,6 +3,7 @@ import { Report } from "./Results";
 import { pdfBlob } from "../reporting/pdf/render";
 import { exportGate, pdfFilename } from "../reporting/pdf/export";
 import type { ReportSnapshot } from "../reporting/snapshot";
+import type { Issuance } from "../storage/reports";
 import notices from "../../docs/meeting-03/pdf-notices.txt?raw";
 import "./print.css";
 
@@ -10,10 +11,16 @@ export function ReportOutput({
   snapshot,
   isLive,
   validate,
+  fixed = false,
+  onFix,
+  onIssue,
 }: {
   snapshot: ReportSnapshot;
   isLive: () => boolean;
   validate: () => Promise<boolean>;
+  fixed?: boolean;
+  onFix?: (snapshot: ReportSnapshot) => void;
+  onIssue?: (snapshot: ReportSnapshot, action: Issuance["action"]) => void;
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -53,16 +60,16 @@ export function ReportOutput({
     [preview],
   );
 
-  async function act(action: "preview" | "download" | "print") {
+  async function act(action: "preview" | "download" | "print" | "fix") {
     const live = () => attached.current && isLive();
     if (busy) return;
-    setMessage(action === "print" ? "Подготовка печати…" : "Формирование PDF…");
+    setMessage(action === "print" ? "Подготовка печати…" : action === "fix" ? "Проверка снимка…" : "Формирование PDF…");
     try {
       await gate.current(
         validate,
         live,
         async () => {
-          if (action === "print") return null;
+          if (action === "print" || action === "fix") return null;
           if (
             typeof URL.createObjectURL !== "function" ||
             (action === "download" && !("download" in document.createElement("a")))
@@ -71,12 +78,18 @@ export function ReportOutput({
           return pdfBlob(snapshot);
         },
         (blob) => {
-          if (!blob) {
-            window.print();
+          if (action === "fix") {
+            onFix?.(snapshot);
             setMessage("");
             return;
           }
-          if (!blob.size)
+          if (action === "print") {
+            window.print();
+            onIssue?.(snapshot, "print-requested");
+            setMessage("");
+            return;
+          }
+          if (!blob?.size)
             throw Error("Браузер вернул пустой файл. Повторите действие или распечатайте отчёт.");
           const url = URL.createObjectURL(blob);
           if (action === "preview") {
@@ -90,6 +103,7 @@ export function ReportOutput({
             a.download = pdfFilename(snapshot);
             document.body.append(a);
             a.click();
+            onIssue?.(snapshot, "pdf-handed-to-browser");
             setMessage("PDF передан браузеру для скачивания.");
           } finally {
             a.remove();
@@ -115,6 +129,9 @@ export function ReportOutput({
         <style>{`@page vsz-report { @bottom-center { content: "${snapshot.reportId}"; font: 8pt sans-serif; } }`}</style>}
       <div className="paper-controls">
         <div className="actions" aria-label="Действия с отчётом">
+          {onFix && <button onClick={() => act("fix")} disabled={busy || fixed}>
+            {fixed ? "Снимок в истории испытания" : "Зафиксировать снимок отчёта"}
+          </button>}
           <button onClick={() => act("preview")} disabled={busy}>
             Предпросмотр отчёта
           </button>

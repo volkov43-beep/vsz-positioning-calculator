@@ -30,6 +30,7 @@
 | MEETING-03Д | [Адресная коррекция](meeting-03/final-acceptance.md#meeting-03д--адресная-коррекция) — оба замечания VERIFIED. 10 сценариев применимости, 6 предельных PDF, 662/662 теста. [PR №15](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/15) объединён в main, SHA `779024d5bb5e94dbc2306b5f22131034885004ac`. |
 | MEETING-03-RELEASE | [11 проверок опубликованной HTTPS-сборки](meeting-04/meeting-03-release.md) пройдены после объединения PR №15. |
 | MEETING-04А | [Архитектура, переносимый формат и история](iterations/meeting-04.md) подготовлены в общей ветке MEETING-04. |
+| MEETING-04Б | [Локальная запись и восстановление](meeting-04/indexeddb-implementation.md) в [Draft PR №16](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/16). 797/797 тестов, [А–Ж и реальные транзакции Chromium](meeting-04/storage-browser-qa.md). |
 
 ## Открытые инженерные вопросы
 
@@ -40,4 +41,4 @@
 
 ## Следующая итерация
 
-Следующий подэтап — [MEETING-04Б, транзакционное локальное сохранение и восстановление](meeting-04/meeting-04b-handoff.md). Производственная итерация №07 заблокирована до решения метролога по методу s и бюджетам и принятия владельцем численного контракта. [Матрица условий перехода](validation/06-final-verification.md#14-условия-перехода-к-07).
+Следующий подэтап — [MEETING-04В, импорт и выдача переносимых файлов испытания](meeting-04/meeting-04c-handoff.md). Производственная итерация №07 заблокирована до решения метролога по методу s и бюджетам и принятия владельцем численного контракта. [Матрица условий перехода](validation/06-final-verification.md#14-условия-перехода-к-07).

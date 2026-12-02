@@ -1,0 +1,60 @@
+{
+  "scheme": "file:",
+  "htmlSha256": "9496723581f1a66f559d361f0dadab2c10a52b63e9f0ef1f7a05132015f9671b",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+  "secureContext": true,
+  "initialMetrics": {
+    "B": "4",
+    "Bbar": "0.8",
+    "M": "2"
+  },
+  "pdf": {
+    "pages": 9,
+    "bytes": 98661,
+    "sha256": "78c0a1f14608a2965079aa66415f61bc96bd7694f79bc9548e2de36290950db2"
+  },
+  "savedAt": "2026-12-02T08:28:19.257Z",
+  "rawAfterRestart": "20",
+  "historicalRun": "e77a8844-1d84-4983-8afe-471b8e308cf3",
+  "historyLayout": [
+    {
+      "width": 390,
+      "textPercent": 100,
+      "documentWidth": 390
+    },
+    {
+      "width": 360,
+      "textPercent": 100,
+      "documentWidth": 360
+    },
+    {
+      "width": 320,
+      "textPercent": 100,
+      "documentWidth": 320
+    },
+    {
+      "width": 320,
+      "textPercent": 200,
+      "documentWidth": 320
+    }
+  ],
+  "recalculatedMetrics": {
+    "B": "4",
+    "Bbar": "0.8",
+    "M": "2"
+  },
+  "newRun": "3c65be80-1a56-4cfc-8b64-7838506db658",
+  "deniedMetrics": {
+    "B": "4",
+    "Bbar": "0.8",
+    "M": "2"
+  },
+  "onDeniedAccess": "Локальное хранилище недоступно",
+  "deniedPdf": {
+    "pages": 9,
+    "bytes": 98947,
+    "sha256": "c9bff568bb6322e5cb997ab4473ba5dea679290b02e434d4413fbae35afb95ca"
+  },
+  "pageErrors": [],
+  "httpRequests": []
+}

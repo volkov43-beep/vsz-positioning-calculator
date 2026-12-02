@@ -5,6 +5,7 @@ import { blockedPositionEdit } from "../web/planModel";
 import { fields } from "../web/reportFields";
 import { fieldValue } from "../web/reportRecord";
 import { validatePayload, type StoredPayload } from "./file";
+import { freezeReport, type Issuance, type StoredReport } from "./reports";
 
 export type SaveState = "disabled" | "dirty" | "saving" | "saved" | "conflict" | "error" | "unavailable";
 
@@ -69,6 +70,45 @@ export async function prepareWrite(op: WriteIntent): Promise<PreparedWrite> {
   const payloadDigest = payloadJson === null ? null : await digestCanonical(payloadJson);
   const fingerprint = await digestCanonical(canonicalSnapshot({ intent, payloadDigest }));
   return Object.freeze({ [prepared]: true as const, intent: Object.freeze(intent), payloadJson, fingerprint });
+}
+
+// A completed local action can precede manual persistence by many edits. Only an
+// in-memory receipt captured while the actual preview was live can archive that event.
+const acceptedActions = new WeakSet<ReportActionReceipt>();
+const archivalWrites = new WeakMap<PreparedWrite, ReportActionReceipt>();
+
+export interface ReportActionReceipt {
+  readonly snapshot: string;
+  readonly event: string | null;
+}
+
+export function captureReportAction(preview: ReportSnapshot, current: ReadCurrentReport,
+    event?: Issuance): ReportActionReceipt | null {
+  if (current() !== preview || event && event.source !== "current") return null;
+  const receipt = Object.freeze({
+    snapshot: canonicalSnapshot(freezeReport(preview)),
+    event: event ? canonicalSnapshot(event) : null,
+  });
+  acceptedActions.add(receipt);
+  return receipt;
+}
+
+export async function prepareArchivedReportWrite(op: WriteIntent, evidence: ReportActionReceipt) {
+  if (!acceptedActions.has(evidence) || op.kind !== (evidence.event === null ? "fix-report" : "record-issuance"))
+    throw new TypeError("Отсутствует подтверждение действия с отчётом в этой сессии.");
+  const prepared = await prepareWrite(op);
+  archivalWrites.set(prepared, evidence);
+  return prepared;
+}
+
+function archivedActionMatches(op: PreparedWrite, report: StoredReport, payload: StoredPayload) {
+  const proof = archivalWrites.get(op);
+  const latest = payload.runs.at(-1);
+  if (!proof || !latest || latest.state !== "research-computed" || latest.runId !== report.runId ||
+      latest.inputRevision !== payload.trial.inputRevision || report.recordRevision !== payload.trial.recordRevision)
+    return false;
+  return proof.snapshot === canonicalSnapshot({ ...report, issuances: [] }) &&
+    proof.event === (op.intent.kind === "record-issuance" ? canonicalSnapshot(report.issuances.at(-1)) : null);
 }
 
 /** Distinct identity, same physical objects. Proofs bound to the parent and its history stay with it. */
@@ -214,7 +254,7 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
       if (equalWire(old, report)) continue;
       if (report.issuances.length !== old.issuances.length + 1 ||
           !equalWire(old, { ...report, issuances: report.issuances.slice(0, -1) })) return invalid;
-      if (report.issuances.at(-1)!.source === "current" && !currentReportMatches(report, next, view)) return invalid;
+      if (report.issuances.at(-1)!.source === "current" && !currentReportMatches(report, next, view) && !archivedActionMatches(op, report, next)) return invalid;
       issued++;
     }
     return issued === 1 ? apply : invalid;
@@ -222,7 +262,7 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
   if (!sameRuns || next.reports.length !== previous.reports.length + 1 ||
       !equalWire(previous.reports, next.reports.slice(0, -1))) return invalid;
   const report = next.reports[next.reports.length - 1];
-  return report.issuances.length === 0 && currentReportMatches(report, next, view) ? apply : invalid;
+  return report.issuances.length === 0 && (currentReportMatches(report, next, view) || archivedActionMatches(op, report, next)) ? apply : invalid;
 }
 
 export interface CatalogueStamp {
