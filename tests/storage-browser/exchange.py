@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import fitz
 from playwright.sync_api import expect, sync_playwright
 from scenarios import (Browser, button, calculate, db, expand, historical, label, metadata, nav,
-                       new_page, open_record, raw_field, save, snap, static_site)
+                       new_page, open_record, raw_field, save, snap, static_site, stores)
 
 ROOT = Path(__file__).resolve().parents[2]
 SUFFIX = '.vsz-trial.json'
@@ -327,6 +327,9 @@ def invalid_files(browser, work, urls, files, evidence):
     run_id, report_id, _ = fix_pdf(p, work/'before-refusals.pdf')
     save(p)
     old = db(p,'Текущее испытание для отказов')
+    initial_stores = stores(p)
+    requests = []
+    p.on("request", lambda req: requests.append(req.url) if req.url.startswith(("http:", "https:")) else None)
     cases = make_negative_cases(files/('t06-history'+SUFFIX))
     negative = files/'negative'
     negative.mkdir(exist_ok=True)
@@ -344,6 +347,7 @@ def invalid_files(browser, work, urls, files, evidence):
         expect(live).to_have_attribute('data-report-id',report_id)
         assert live.get_attribute('data-run') == run_id
         assert db(p,'Текущее испытание для отказов') == old
+        assert stores(p) == initial_stores and not requests
         results[path.name.split('.')[0]] = code
     for key,(data,code) in cases.items():
         path = (negative if key in {'altered-result-rehashed','changed-raw-old-hash','future-version','duplicate-escaped-key'} else work)/(key+SUFFIX)

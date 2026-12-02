@@ -44,6 +44,8 @@ export interface PreparedWrite {
   /** Validated, detached wire data. A pending write cannot observe later UI edits. */
   readonly payloadJson: string | null;
   readonly fingerprint: string;
+  /** Logical transitions of one atomic save of an existing trial, in acceptance order. */
+  readonly transitions?: readonly PreparedWrite[];
 }
 
 /** Called before opening the IndexedDB transaction. */
@@ -99,6 +101,23 @@ export async function prepareArchivedReportWrite(op: WriteIntent, evidence: Repo
   const prepared = await prepareWrite(op);
   archivalWrites.set(prepared, evidence);
   return prepared;
+}
+
+/** Only the final aggregate is persisted. Keep intermediate transitions to check the same
+ * measurement and history rules against the version actually held by the write transaction. */
+export async function groupUpdates(updates: readonly PreparedWrite[]): Promise<PreparedWrite> {
+  const last = updates.at(-1);
+  if (!last) throw new TypeError("Пустая очередь записи.");
+  if (updates.length === 1) return last;
+  const { trialId, operationId, generation, expectedStorageVersion } = last.intent;
+  if (!expectedStorageVersion || updates.some(step => !step[prepared] || step.transitions ||
+      !["save", "append-run", "fix-report", "record-issuance"].includes(step.intent.kind) ||
+      step.intent.trialId !== trialId || step.intent.operationId !== operationId ||
+      step.intent.generation !== generation || step.intent.expectedStorageVersion !== expectedStorageVersion))
+    throw new TypeError("Шаги записи относятся к разным операциям или редакциям.");
+  const transitions = Object.freeze([...updates]);
+  const fingerprint = await digestCanonical(canonicalSnapshot(transitions.map(step => step.fingerprint)));
+  return Object.freeze({ ...last, transitions, fingerprint });
 }
 
 function archivedActionMatches(op: PreparedWrite, report: StoredReport, payload: StoredPayload) {
@@ -195,6 +214,16 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
   if (target?.head.deleted || (target?.head.storageVersion ?? null) !== intent.expectedStorageVersion) return conflict;
   if (intent.kind === "delete") return target ? apply : conflict;
   if (op.payloadJson === null) return invalid;
+  if (op.transitions) {
+    if (!target?.payload) return conflict;
+    let current = target;
+    for (const step of op.transitions) {
+      const decision = decideWrite(step, { ...view, target: current, priorReceipt: null });
+      if (decision.state !== "apply") return decision;
+      current = { head: target.head, payload: JSON.parse(step.payloadJson!) };
+    }
+    return apply;
+  }
   const next: StoredPayload = JSON.parse(op.payloadJson);
   if (intent.kind === "create") return target === null ? apply : conflict;
   if (intent.kind === "copy") {

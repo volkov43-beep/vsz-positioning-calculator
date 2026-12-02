@@ -103,6 +103,20 @@ def db(p, title):
     }""", title)
 
 
+def stores(p):
+    return p.evaluate("""async () => {
+      const open=indexedDB.open('vsz-positioning-calculator.trials');
+      const db=await new Promise((ok,no)=>{open.onsuccess=()=>ok(open.result);open.onerror=()=>no(open.error)});
+      try {
+        const names=Array.from(db.objectStoreNames), tx=db.transaction(names,'readonly');
+        const all=await Promise.all(names.map(n=>new Promise((ok,no)=>{
+          const request=tx.objectStore(n).getAll();request.onsuccess=()=>ok(request.result);request.onerror=()=>no(request.error);
+        })));
+        return Object.fromEntries(names.map((n,i)=>[n,all[i]]));
+      } finally {db.close()}
+    }""")
+
+
 class Browser:
     def __init__(self, playwright, args):
         self.pw = playwright

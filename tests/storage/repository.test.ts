@@ -5,7 +5,7 @@ import { freezeReport, issueReport } from "../../src/storage/reports";
 import { captureRun } from "../../src/storage/runs";
 import { captureTrial } from "../../src/storage/trial";
 import { type StoredPayload } from "../../src/storage/file";
-import { decideClear, decideWrite, prepareWrite, separateCopy, stateAfterWrite,
+import { decideClear, decideWrite, groupUpdates, prepareWrite, separateCopy, stateAfterWrite,
   type CommitReceipt, type PreparedWrite, type TransactionView } from "../../src/storage/repository";
 import { draft } from "../../src/web/model";
 import { freshSession } from "../../src/web/planModel";
@@ -39,6 +39,34 @@ const conflict = { state: "refused", code: "SAVE_CONFLICT" };
 const invalid = { state: "refused", code: "INVALID_TRANSITION" };
 
 describe("storage transaction contract", () => {
+  it("checks every accepted transition even when the final payload matches the original", async () => {
+    const original = await data();
+    const changed = structuredClone(original);
+    changed.trial.inputs.positions[2].targetMm = "711";
+    changed.trial.inputRevision++;
+    changed.trial.recordRevision = crypto.randomUUID();
+    const base = { ...key(original), expectedStorageVersion: "v1", kind: "save" as const };
+    const first = await prepareWrite({ ...base, candidate: changed });
+    const last = await prepareWrite({ ...base, candidate: original });
+    const group = await groupUpdates([first, last]);
+    expect(decideWrite(group, view(original))).toEqual({ state: "refused", code: "INVALID_TRANSITION" });
+    expect(group.fingerprint).not.toBe(last.fingerprint);
+  });
+
+  it("requires the same CAS token and operation for a group and replays only its full fingerprint", async () => {
+    const original = await data();
+    const base = { ...key(original), expectedStorageVersion: "v1", kind: "save" as const, candidate: original };
+    const first = await prepareWrite(base);
+    const next = await prepareWrite({ ...base, candidate: structuredClone(original) });
+    const group = await groupUpdates([first, next]);
+    expect(decideWrite(group, view(original)).state).toBe("apply");
+    expect(decideWrite(group, view(original, "changed")).state).toBe("refused");
+    const accepted = receipt(group, "v2");
+    expect(decideWrite(group, { ...view(original, "v2"), priorReceipt: accepted })).toEqual({ state: "replayed", receipt: accepted });
+    expect(decideWrite(first, { ...view(original, "v2"), priorReceipt: accepted }).state).toBe("refused");
+    await expect(groupUpdates([first, await prepareWrite({ ...base, expectedStorageVersion: "v2" })])).rejects.toThrow();
+    await expect(groupUpdates([first, await prepareWrite({ ...base, operationId: "another" })])).rejects.toThrow();
+  });
   it("detaches the immutable candidate before await and uses CAS for competing writes", async () => {
     const p = await data(), source = structuredClone(p);
     const preparing = prepareWrite({ ...key(p), expectedStorageVersion: "v1", candidate: p, kind: "save" });

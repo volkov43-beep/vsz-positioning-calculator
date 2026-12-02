@@ -119,7 +119,9 @@ describe("очередь сохранения локального испыта�
     live = null;
     expect(session.issued(report, "pdf-handed-to-browser")).toBe(false);
     expect(await session.save()).toBe(true);
-    expect(db.calls.map(c => c.intent.kind)).toEqual(["create", "append-run", "fix-report", "record-issuance", "save"]);
+    expect(db.calls).toHaveLength(2);
+    expect(db.calls.flatMap(c => (c.transitions ?? [c]).map(step => step.intent.kind)))
+      .toEqual(["create", "append-run", "fix-report", "record-issuance", "save"]);
     const p = db.entries.get(s.request.trialId)!.payload;
     expect(p.runs).toHaveLength(1);
     expect(p.reports[0].issuances.map(e => e.action)).toEqual(["print-requested"]);
@@ -184,8 +186,9 @@ describe("очередь сохранения локального испыта�
     next.request.inputs.positions = next.request.inputs.positions.filter((_, i) => i !== 2);
     session.changed(next);
     expect(await session.save()).toBe(true);
-    expect(db.calls.map(c => c.intent.kind)).toEqual(["create", "save", "save"]);
-    const intermediary = JSON.parse(db.calls[1].payloadJson!);
+    expect(db.calls).toHaveLength(2);
+    expect(db.calls.flatMap(c => (c.transitions ?? [c]).map(step => step.intent.kind))).toEqual(["create", "save", "save"]);
+    const intermediary = JSON.parse(db.calls[1].transitions![0].payloadJson!);
     expect(intermediary.trial.inputs.positions[2].observations.up[4].raw).toBe("");
     expect(db.entries.get(s.request.trialId)!.payload.trial.inputs.positions).toHaveLength(4);
   });

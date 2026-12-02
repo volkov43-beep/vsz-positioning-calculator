@@ -4,7 +4,7 @@ import type { ReportSnapshot } from "../reporting/snapshot";
 import type { ExportScope, FileSources } from "../storage/exchange";
 import type { StoredPayload } from "../storage/file";
 import type { LocalConfirmedTrial, IndexedTrialRepository } from "../storage/indexedDb";
-import { captureReportAction, prepareArchivedReportWrite, prepareWrite, separateCopy, stateAfterWrite,
+import { captureReportAction, groupUpdates, prepareArchivedReportWrite, prepareWrite, separateCopy, stateAfterWrite,
   type PreparedWrite, type ReadCurrentReport, type ReportActionReceipt, type SaveState, type TrialHistory } from "../storage/repository";
 import { freezeReport, issueReport, type Issuance } from "../storage/reports";
 import { captureRun, type StoredRun } from "../storage/runs";
@@ -268,9 +268,8 @@ export class LocalSession {
     try {
       while (this.steps.length && epoch === this.epoch) {
         const create = this.view.storageVersion === null;
-        // One atomic first save captures the whole draft, including earlier fixed revisions.
-        // Subsequent writes observe every accepted history barrier in order.
-        const step = this.locked ?? (create ? this.steps.at(-1)! : this.steps[0]);
+        // Capture the queue boundary before awaiting. Changes arriving later form the next save.
+        const step = this.locked ?? this.steps.at(-1)!;
         this.locked = step;
         if (!this.generation) {
           const list = await this.db.list();
@@ -279,14 +278,20 @@ export class LocalSession {
           this.generation = list.value.stamp.generation;
         }
         if (!step.prepared) {
-          const candidate = await this.candidate(step);
-          if (epoch !== this.epoch) return false;
           step.operationId ??= crypto.randomUUID();
-          const base = { trialId: candidate.trial.trialId, generation: this.generation,
-            operationId: step.operationId, candidate };
-          const op = create ? { ...base, kind: "create" as const, expectedStorageVersion: null } :
-            { ...base, kind: step.kind, expectedStorageVersion: this.view.storageVersion! };
-          step.prepared = step.proof && !create ? await prepareArchivedReportWrite(op, step.proof) : await prepareWrite(op);
+          const boundary = create ? [step] : this.steps.slice(0, this.steps.indexOf(step) + 1);
+          const updates: PreparedWrite[] = [];
+          for (const accepted of boundary) {
+            const candidate = await this.candidate(accepted);
+            if (epoch !== this.epoch) return false;
+            const base = { trialId: candidate.trial.trialId, generation: this.generation,
+              operationId: step.operationId, candidate };
+            const op = create ? { ...base, kind: "create" as const, expectedStorageVersion: null } :
+              { ...base, kind: accepted.kind, expectedStorageVersion: this.view.storageVersion! };
+            updates.push(accepted.proof && !create
+              ? await prepareArchivedReportWrite(op, accepted.proof) : await prepareWrite(op));
+          }
+          step.prepared = await groupUpdates(updates);
         }
         if (epoch !== this.epoch) return false;
         const op = step.prepared;
