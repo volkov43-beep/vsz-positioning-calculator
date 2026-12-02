@@ -231,3 +231,26 @@ describe("storage transaction contract", () => {
   });
 
 });
+
+it("rejects rebinding an explicitly cleared historical row inside a single atomic command", async () => {
+  const original = await data(true);
+  const cleared = structuredClone(original);
+  cleared.trial.inputRevision++;
+  cleared.trial.recordRevision = crypto.randomUUID();
+  const row = cleared.trial.inputs.positions[2];
+  for (const field of [...row.observations.up, ...row.observations.down]) field.raw = "";
+  const base = { ...key(original), kind: "save" as const, expectedStorageVersion: "v1" };
+  const clear = await prepareWrite({ ...base, candidate: cleared });
+  expect(decideWrite(clear, view(original))).toEqual(yes);
+  const next = structuredClone(cleared);
+  next.trial.inputRevision++;
+  next.trial.recordRevision = crypto.randomUUID();
+  next.trial.inputs.positions[2].targetMm = "600";
+  const transfer = await prepareWrite({ ...base, candidate: next });
+  expect(decideWrite(transfer, view(cleared))).toEqual(invalid);
+  expect(decideWrite(await groupUpdates([clear, transfer]), view(original))).toEqual(invalid);
+  next.trial.inputs.positions[2].targetMm = "500.00";
+  expect(decideWrite(await prepareWrite({ ...base, candidate: next }), view(cleared))).toEqual(yes);
+  expect(next.runs).toEqual(original.runs);
+  expect(next.reports).toEqual(original.reports);
+});

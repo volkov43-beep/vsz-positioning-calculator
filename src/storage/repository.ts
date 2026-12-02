@@ -4,6 +4,7 @@ import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit } from "../web/planModel";
 import { fields } from "../web/reportFields";
 import { fieldValue } from "../web/reportRecord";
+import { rememberPositionIds } from "./positionHistory";
 import { validatePayload, type StoredPayload } from "./file";
 import { freezeReport, type Issuance, type StoredReport } from "./reports";
 
@@ -179,6 +180,8 @@ export interface TransactionView {
   generation: string;
   target: CurrentEntry | null;
   priorReceipt: CommitReceipt | null;
+  /** Trial-scoped bindings from verified checkpoints or earlier steps of this atomic write. */
+  historicalPositionIds?: Iterable<string>;
   /** Required only to create a copy. Read inside the same transaction as its target. */
   source?: CurrentEntry | null;
   /** Volatile session evidence, supplied independently of the stored or importable bytes. */
@@ -217,8 +220,10 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
   if (op.transitions) {
     if (!target?.payload) return conflict;
     let current = target;
+    const historicalIds = new Set(view.historicalPositionIds);
     for (const step of op.transitions) {
-      const decision = decideWrite(step, { ...view, target: current, priorReceipt: null });
+      rememberPositionIds(historicalIds, current.payload!, "history");
+      const decision = decideWrite(step, { ...view, target: current, priorReceipt: null, historicalPositionIds: historicalIds });
       if (decision.state !== "apply") return decision;
       current = { head: target.head, payload: JSON.parse(step.payloadJson!) };
     }
@@ -248,7 +253,9 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
     if (newPlan.serial < oldPlan.serial || (newPlan.serial === oldPlan.serial &&
         (!equalWire(oldPlan.form, newPlan.form) || !equalWire(oldPlan.manualForm ?? null, newPlan.manualForm ?? null))))
       return invalid;
-    if (blockedPositionEdit(before.inputs, after.inputs)) return invalid;
+    const historicalIds = new Set(view.historicalPositionIds);
+    rememberPositionIds(historicalIds, previous, "history");
+    if (blockedPositionEdit(before.inputs, after.inputs, historicalIds)) return invalid;
     if (before.inputs.positions.some(hasEnteredObservations)) {
       if ((before.inputs.axis.name.trim() && before.inputs.axis.name !== after.inputs.axis.name) ||
           !equalWire(before.planning.frame, after.planning.frame)) return invalid;

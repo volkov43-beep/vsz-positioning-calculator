@@ -9,7 +9,7 @@ interface Props {
   reservedIds?: ReadonlySet<string>;
   req: AxisRequest;
   session: PlanSession;
-  change: (form: PlanForm) => PlanSession;
+  change: (form: PlanForm) => PlanSession | null;
   commit: CommitPlan;
 }
 export function Planner({ req, session, change, commit, reservedIds = new Set<string>() }: Props) {
@@ -32,16 +32,22 @@ export function Planner({ req, session, change, commit, reservedIds = new Set<st
   const unchecked = edited || (!!base && base.conditionsVersion !== active.conditionsVersion);
   useEffect(() => () => { ticket.current++; }, []);
   function invalidate() { ticket.current++; setPending(false); setMessage(""); }
-  function settings(next: PlanForm) { invalidate(); change(next); }
+  function settings(next: PlanForm) {
+    if (!change(next)) return false;
+    invalidate();
+    return true;
+  }
   async function inspect(mode: "generate" | "example" | "matrix" | "check") {
-    const id = ++ticket.current;
-    setMessage(""); setPending(true);
     let source = form, current: ActiveTrial = active;
     if (mode === "example") {
-      if (!form.example) beforeExample.current = form;
       source = teachingForm();
-      current = activeTrial(req, change(source), reservedIds);
+      const next = change(source);
+      if (!next) return;
+      if (!form.example) beforeExample.current = form;
+      current = activeTrial(req, next, reservedIds);
     }
+    const id = ++ticket.current;
+    setMessage(""); setPending(true);
     try {
       const request = await planRequest(current, source);
       const result = mode === "generate" ? await propose(request, reservedIds) : await proposeRows(request,
@@ -106,13 +112,14 @@ export function Planner({ req, session, change, commit, reservedIds = new Set<st
       <button id="plan-propose" className="primary" disabled={pending} onClick={() => inspect("generate")}>Предложить координаты</button>
       <button disabled={pending} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
       <button className="plan-link" disabled={pending} onClick={() => inspect("example")}>Учебный план 40–960 мм</button>
-      {form.example && <button className="plan-link" onClick={() => { settings(beforeExample.current ?? session.manualForm ?? emptyPlanForm());
+      {form.example && <button className="plan-link" onClick={() => { if (!settings(beforeExample.current ?? session.manualForm ?? emptyPlanForm())) return;
         beforeExample.current = null; dismiss("Открыты параметры текущего испытания."); }}>К параметрам испытания</button>}
     </div>
     {message && <p className="plan-message" role="status">{message}</p>}
     {plan && <PlanPreview plan={plan} teaching={form.example} active={active} rows={rows} edits={unchecked} stale={stale} pending={pending}
       edit={edit} undo={undo} check={() => inspect("check")} apply={apply} cancel={() => {
-        if (beforeExample.current) { change(beforeExample.current); beforeExample.current = null; }
+        if (beforeExample.current && !change(beforeExample.current)) return;
+        beforeExample.current = null;
         dismiss("Предложение отменено. Матрица измерений сохранена.");
         requestAnimationFrame(() => document.getElementById("plan-propose")?.focus());
       }}/>}

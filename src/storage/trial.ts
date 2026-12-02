@@ -1,3 +1,4 @@
+import { nextRevision } from "../planning/revision";
 import type { AxisInputs, AxisRequest } from "../core/axis";
 import { demoProfile, type Observation } from "../core/contracts";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
@@ -216,14 +217,14 @@ async function checkPlan(trial: StoredTrial) {
       fail(path + ".receipt", "Нет квитанции действующего основания.");
     return; // Engineering edits expire the receipt but retain the accepted proposal as historical evidence.
   }
+  const advanced = receipt.inputRevision !== base.inputRevision;
   if (
     receipt.trialId !== trial.trialId ||
     receipt.proposalVersion !== accepted.version ||
     receipt.conditionsVersion !== base.conditionsVersion ||
     receipt.inputRevision > trial.inputRevision ||
-    !(receipt.inputRevision === base.inputRevision || receipt.inputRevision === base.inputRevision + 1) ||
-    (receipt.inputRevision === base.inputRevision && receipt.inputDigest !== base.inputDigest) ||
-    (receipt.inputRevision === base.inputRevision + 1 && receipt.inputDigest === base.inputDigest) ||
+    (advanced && receipt.inputRevision !== nextRevision(base.inputRevision)) ||
+    (advanced ? receipt.inputDigest === base.inputDigest : receipt.inputDigest !== base.inputDigest) ||
     (receipt.inputRevision === trial.inputRevision && receipt.inputDigest !== (await snapshotDigest(inputs)))
   )
     fail(path + ".receipt", "Квитанция не соответствует принятому плану и редакции его применения.");

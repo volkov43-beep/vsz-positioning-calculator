@@ -140,3 +140,15 @@ describe("vsz-trial 1.0 · граница файла", () => {
     expect(request.inputs.positions.at(-1)?.observations.down[4].raw).toHaveLength(4096);
   }, 30000);
 });
+
+it.each(["input-revision-max", "planning-serial-max"])("opens and re-exports the exact supported boundary file %s", async name => {
+  const url = new URL("../../docs/meeting-04/targeted-correction/" + name + ".vsz-trial.json", import.meta.url);
+  const original = await readFile(url);
+  const payload = await deserializeTrialFile(original);
+  expect(payload.runs).toEqual([]);
+  expect(payload.reports).toEqual([]);
+  const t = payload.trial;
+  expect([t.inputRevision, t.planning.serial]).toEqual(name === "input-revision-max"
+    ? [Number.MAX_SAFE_INTEGER, 1] : [1, Number.MAX_SAFE_INTEGER]);
+  expect(Buffer.from(await serializeTrialFile(payload))).toEqual(original);
+});

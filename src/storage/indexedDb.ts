@@ -33,6 +33,7 @@ export interface LocalConfirmedTrial extends ConfirmedTrial {
   contentDigest?: string;
   /** Runtime-only reservations from this trial's validated immutable checkpoints. */
   checkpointPositionIds?: string[];
+  checkpointTargetIds?: string[];
   generation: string;
   savedAt: string;
   runDates: Record<string,string>;
@@ -271,16 +272,18 @@ export class IndexedTrialRepository implements TrialRepository {
     const current = await unpack(info.row, { trialId, storageVersion: info.live.storageVersion }, info.stamp.generation);
     if (!info.keys.length) return current;
     const ids = new Set<string>();
+    const targets = new Set<string>();
     // The keys belong to the same read snapshot as the head. Validate one immutable checkpoint at a time.
     for (const key of info.keys) {
       const row: LocalSnapshot | undefined = await transaction(db, ["checkpoints"], "readonly", tx => request(tx.objectStore("checkpoints").get(key)));
       if (!row) throw conflict();
       const checkpoint = await unpack(row, { trialId, storageVersion: row.storageVersion }, current.generation);
       rememberPositionIds(ids, checkpoint.payload);
+      rememberPositionIds(targets, checkpoint.payload, "checkpoint");
     }
     const live = await transaction(db, ["heads"], "readonly", async tx => head(await request(tx.objectStore("heads").get(trialId)), trialId));
     if (live?.storageVersion !== current.storageVersion || live.deleted) throw conflict();
-    return { ...current, checkpointPositionIds: [...ids] };
+    return { ...current, checkpointPositionIds: [...ids], checkpointTargetIds: [...targets] };
   }
   read(trialId: string) { return reply(async () => this.confirmed(await this.database(), trialId, undefined, true)); }
   readHistory(trialId: string) {
@@ -309,7 +312,7 @@ export class IndexedTrialRepository implements TrialRepository {
     return reply(async () => {
       const db = await this.database(), { intent } = op;
       const previous = intent.expectedStorageVersion && intent.kind !== "delete"
-        ? await this.confirmed(db, intent.trialId, intent.expectedStorageVersion) : null;
+        ? await this.confirmed(db, intent.trialId, intent.expectedStorageVersion, intent.kind === "save" || !!op.transitions) : null;
       const source = intent.kind === "copy" ? await this.confirmed(db, intent.source.trialId, intent.source.storageVersion) : null;
       const candidate: StoredPayload | null = op.payloadJson === null ? null : JSON.parse(op.payloadJson);
       const summary = candidate && listing(candidate);
@@ -329,7 +332,7 @@ export class IndexedTrialRepository implements TrialRepository {
         const sourceHead = intent.kind === "copy" ? head(rawSource,intent.source.trialId) : null;
         const decision = decideWrite(op, {
           generation: stamp.generation,
-          priorReceipt: prior ?? null, readCurrentReport,
+          priorReceipt: prior ?? null, readCurrentReport, historicalPositionIds: previous?.checkpointTargetIds,
           target: targetHead && { head: targetHead, payload: targetHead.storageVersion === previous?.storageVersion ? previous.payload : null },
           source: sourceHead && { head: sourceHead, payload: sourceHead.storageVersion === source?.storageVersion ? source.payload : null },
         });

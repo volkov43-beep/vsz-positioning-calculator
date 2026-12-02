@@ -90,9 +90,12 @@ function ProtectionNotice({ block }: { block: PositionEditBlock }) {
     <p role="alert" id="position-block-message"><strong>{block.positionId}.</strong>{" "}
       {block.reason === "remove"
         ? "Позиция содержит введённые измерения. Удаление заблокировано, поскольку восстановление исходной версии пока не поддерживается."
-        : "Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике."}
+        : block.reason === "historical"
+          ? "Эта цель уже есть в истории испытания. Для другой координаты удалите пустую строку и добавьте новую позицию. Ей будет присвоен новый ID."
+          : "Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике."}
     </p>
-    <button onClick={() => document.getElementById("plan-propose")?.focus()}>К планировщику позиций</button>
+    {block.reason !== "historical" &&
+      <button onClick={() => document.getElementById("plan-propose")?.focus()}>К планировщику позиций</button>}
   </div>;
 }
 
@@ -109,6 +112,7 @@ interface Props {
   add: () => void;
   remove: (positionId: string) => void;
   positionBlock?: PositionEditBlock | null;
+  historicalIds?: ReadonlySet<string>;
   issue?: Diagnostic | null;
   focusInput: (address: Address) => void;
   blocked: () => void;
@@ -128,6 +132,7 @@ export function Editor({
   add,
   remove,
   positionBlock,
+  historicalIds,
   issue,
   focusInput,
   blocked,
@@ -174,19 +179,19 @@ export function Editor({
     change({ ...inputs, positions: rows.map((row) => (row.positionId === id ? transform(row) : row)) });
   }
   function coordinateNotice(row: PositionInput) {
-    return positionBlock?.reason === "target" && positionBlock.positionId === row.positionId;
+    return positionBlock?.positionId === row.positionId && positionBlock.reason !== "remove";
   }
   function coordinate(row: PositionInput) {
     const id = fieldId(row.positionId, "targetMm");
-    const measured = hasEnteredObservations(row);
+    const protectedTarget = hasEnteredObservations(row) || historicalIds?.has(row.positionId);
     return (
       <MeasurementCell
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
         status={fields.get(id)!}
         reveal={reviewed}
         setEditing={setEditing}
-        bufferCoordinate={measured}
-        aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : measured ? "coordinate-protection" : undefined}
+        bufferCoordinate={protectedTarget}
+        aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : protectedTarget ? "coordinate-protection" : undefined}
         aria-label={row.positionId + " координата, мм"}
         value={row.targetMm}
         placeholder="мм"
@@ -308,7 +313,7 @@ export function Editor({
         <p className="entry-guide">Укажите координату каждой позиции в мм и по пять измеренных отклонений для каждого направления {hasMmObservations ? "в единицах, указанных у ячейки" : "в мкм"}.
           Допускаются положительные и отрицательные значения, запятая или точка. Ноль является измерением, пустая ячейка — пропуском.</p>
         <p className="hint">Допустима научная запись, например <code>1e-12</code> (10<sup>−12</sup>).</p>
-        <p className="hint" id="coordinate-protection">Сначала укажите координату. Если в позиции есть измерения, можно исправить только написание той же координаты. Enter или переход в другое поле завершает правку. Escape отменяет правку. Сохранение использует последнюю принятую координату. Удаление такой позиции заблокировано.</p>
+        <p className="hint" id="coordinate-protection">Сначала укажите координату. Для измеренной или исторической позиции можно исправить написание той же координаты. Enter или переход в другое поле завершает правку. Escape отменяет правку. Сохранение использует последнюю принятую координату. Для замены исторической цели удалите строку после очистки измерений и добавьте новую позицию.</p>
         <ul className="field-key" aria-label="Обозначения полей">
           <li><b className="key-required" aria-hidden="true">*</b> Обязательно для расчёта</li>
           <li><b className="key-service" aria-hidden="true">ID</b> Служебные данные</li>

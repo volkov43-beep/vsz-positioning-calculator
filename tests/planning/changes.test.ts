@@ -175,3 +175,25 @@ it("the existing current-result gate rejects an older successful run after a pre
   expect(await isCurrentAxisResult(original, { ...attempt, inputs: op.inputs, inputRevision: op.receipt.inputRevision })).toBe(false);
   expect(await isCurrentAxisResult(original, attempt)).toBe(true);
 });
+
+it.each([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER])("checks the receipt before accepting a new target at revision %s", async revision => {
+  const { r, active } = await trial();
+  active.inputRevision = r.base.inputRevision = revision;
+  const plan = await propose(r);
+  const result = await prepareApply(active, plan, plan.version);
+  if (revision === Number.MAX_SAFE_INTEGER) {
+    expect(result.state).toBe("revision-limit");
+    expect(result).not.toHaveProperty("receipt");
+  } else {
+    expect(result).toMatchObject({ state: "ready", receipt: { inputRevision: Number.MAX_SAFE_INTEGER } });
+  }
+  expect(active.inputRevision).toBe(revision);
+});
+
+it("can accept a plan with unchanged arithmetic at the last valid input revision", async () => {
+  const { r, active } = await trial(exampleRows.map(row => editorPosition(row.positionId, row.rawMm)));
+  active.inputRevision = r.base.inputRevision = Number.MAX_SAFE_INTEGER;
+  const plan = await validate(r, exampleRows);
+  const result = await prepareApply(active, plan, plan.version);
+  expect(result).toMatchObject({ state: "unchanged-inputs", receipt: { inputRevision: Number.MAX_SAFE_INTEGER } });
+});

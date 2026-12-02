@@ -1,6 +1,7 @@
 import type { AxisInputs } from "../core/axis";
 import type { Observation, PositionInput } from "../core/contracts";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
+import { nextRevision } from "./revision";
 import { readMm } from "./decimal";
 import { validate, type Proposal } from "./planner";
 import { issue, sourceRow, type ExecutableRow, type Frame, type PlanBase } from "./types";
@@ -129,7 +130,9 @@ export async function prepareApply(current: ActiveTrial, proposal: Proposal, exp
   const inputs = { ...active.inputs, axis: { ...active.inputs.axis, fullTravelMm: plan.request.passport.fullTravelMm }, positions };
   const digest = await snapshotDigest(inputs);
   const changed = digest !== guard.inputDigest;
-  const next: Receipt = { ...receipt, inputDigest: digest, inputRevision: guard.inputRevision + (changed ? 1 : 0) };
+  const inputRevision = changed ? nextRevision(guard.inputRevision) : guard.inputRevision;
+  if (inputRevision === null) return { state: "revision-limit" as const, guard };
+  const next: Receipt = { ...receipt, inputDigest: digest, inputRevision };
   return { state: changed ? "ready" as const : "unchanged-inputs" as const, guard, changes, fullTravel, inputs,
     receipt: next, invalidateArithmetic: changed, reassessReport: true as const };
 }

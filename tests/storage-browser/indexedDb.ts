@@ -29,8 +29,9 @@ function equal(actual: unknown, expected: unknown, message: string) {
   assert(canonicalSnapshot(actual) === canonicalSnapshot(expected), message);
 }
 
-async function example() {
+async function example(previousTargetMm?: string) {
   const source = draft(false);
+  if (previousTargetMm) source.inputs.positions[0].targetMm = previousTargetMm;
   source.origin = { kind: "synthetic", sourceId: "04b-idb" };
   const form = teachingForm(), planning = { ...freshSession(), form };
   const active = activeTrial(source, planning);
@@ -190,6 +191,12 @@ export async function verifyCheckpointReservations() {
   const first = { trial: await captureTrial(input, record, planning), runs: [], reports: [] };
   const saved = ok(await repo.commit(await prepare(first, generation, null, "create")));
   const checked = ok(await repo.commit(await prepare(first, generation, saved.storageVersion, "checkpoint")));
+  const moved = structuredClone(first);
+  moved.trial.inputRevision++;
+  moved.trial.recordRevision = crypto.randomUUID();
+  moved.trial.inputs.positions.at(-1)!.targetMm = "701";
+  rejected(await repo.commit(await prepare(moved, generation, checked.storageVersion, "save")), "INVALID_TRANSITION");
+  equal(ok(await repo.read(input.trialId))!.payload, first, "direct checkpoint-only move mutated original");
   const next = { ...input, inputRevision: input.inputRevision + 1, inputs: {
     ...input.inputs, positions: input.inputs.positions.filter(row => row.positionId !== "checkpoint-only"),
   } };
@@ -198,12 +205,18 @@ export async function verifyCheckpointReservations() {
   repo.close();
   const reopened = ok(await repo.read(input.trialId))!;
   assert(reopened.checkpointPositionIds?.includes("checkpoint-only"), "ID present only in an older checkpoint was released");
+  assert(reopened.checkpointTargetIds?.includes("checkpoint-only"), "physical checkpoint target not bound");
+  assert(!reopened.checkpointTargetIds?.includes("p01"), "blank draft row has no physical checkpoint coordinate");
+  moved.trial.inputRevision = last.trial.inputRevision + 1;
+  moved.trial.recordRevision = crypto.randomUUID();
+  rejected(await repo.commit(await prepare(moved, generation, reopened.storageVersion, "save")), "INVALID_TRANSITION");
+  equal(ok(await repo.read(input.trialId))!.storageVersion, reopened.storageVersion, "reinsert changed the token");
   equal(reopened.payload, last, "ID reservation must not add a position to the matrix");
   const unrelated = draft(false);
   const other = { trial: await captureTrial(unrelated, newRecord(unrelated.trialId), planning), runs: [], reports: [] };
   ok(await repo.commit(await prepare(other, generation, null, "create")));
   assert(!ok(await repo.read(unrelated.trialId))!.checkpointPositionIds?.includes("checkpoint-only"), "foreign checkpoint leaked IDs");
-  const { payload } = await example();
+  const { payload } = await example("321");
   payload.trial = { ...payload.trial, ...revise(payload.trial, "engineering"), planning: freshSession() };
   const historyId = payload.reports[0].reportSnapshot.acceptedPlan!.request.previousTargets!.positions[0].positionId;
   assert(!payload.trial.inputs.positions.some(row => row.positionId === historyId) &&
@@ -213,6 +226,12 @@ export async function verifyCheckpointReservations() {
   const ids = new Set<string>();
   rememberPositionIds(ids, reportOnly.payload);
   assert(ids.has(historyId), "old report's previousTargets must reserve the ID");
+  const fromReport = structuredClone(payload);
+  fromReport.trial.inputRevision++;
+  fromReport.trial.recordRevision = crypto.randomUUID();
+  fromReport.trial.inputs.positions = [...fromReport.trial.inputs.positions, editorPosition(historyId, "654")];
+  rejected(await repo.commit(await prepare(fromReport, generation, reportOnly.storageVersion, "save")), "INVALID_TRANSITION");
+  equal(ok(await repo.read(payload.trial.trialId))!.storageVersion, reportOnly.storageVersion, "report-only binding lost");
   repo.close();
   return ["checkpoint-only historical ID after reopening; original matrix and neighbouring trial isolated",
     "report-only ID in the stored historical proposal with no live plan or matching run position"];

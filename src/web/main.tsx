@@ -5,6 +5,7 @@ import {
   checkAxisInputs,
   isCurrentAxisResult,
   type AxisInputs,
+  type AxisResult,
   type AxisRequest,
 } from "../core/axis";
 import type { Address, CoreIssue, Direction } from "../core/diagnostics";
@@ -12,6 +13,7 @@ import { prepareApply, type ActiveTrial, type Proposal } from "../planning";
 import { ReportMetadata } from "./ReportMetadata";
 import { assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
 import { Planner } from "./Planner";
+import { nextRevision, revisionLimitMessage } from "../planning/revision";
 import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
@@ -30,7 +32,7 @@ import { restoreTrial } from "../storage/trial";
 import { LocalSession, type LocalSources } from "./localSession";
 import { LocalTrialList, SaveControls, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
 import { countEntered } from "../storage/trial";
-import { rememberPositionIds } from "../storage/positionHistory";
+import { rememberInputTargets, rememberPlanTargets, rememberPositionIds } from "../storage/positionHistory";
 import { TrialExchange, type FileOpening } from "./TrialExchange";
 import { TrialHistory } from "./TrialHistory";
 import { useTrialCatalogue, valueOf } from "./trialCatalogue";
@@ -154,9 +156,15 @@ function App() {
   }
   function changePlanForm(form: PlanForm) {
     const s = planningRef.current;
-    const next = installPlanning({ ...s, form, serial: s.serial + 1,
+    const serial = nextRevision(s.serial);
+    if (serial === null) {
+      setProblem(revisionLimitMessage);
+      return null;
+    }
+    const next = installPlanning({ ...s, form, serial,
       manualForm: form.example ? (s.form.example ? s.manualForm : s.form) : undefined });
     changed();
+    setProblem("");
     return next;
   }
   function changeMetadata(trialId: string, change: MetadataChange) {
@@ -165,11 +173,16 @@ function App() {
     try {
       const next = updateRecord(previous, live.inputs, change);
       if (previous === next) return;
-      storeRecord(next);
       if (previous.basisRevision !== next.basisRevision) {
         const session = planningRef.current;
-        installPlanning({ ...session, serial: session.serial + 1, receipt: undefined });
+        const serial = nextRevision(session.serial);
+        if (serial === null) {
+          setProblem(revisionLimitMessage);
+          return;
+        }
+        installPlanning({ ...session, serial, receipt: undefined });
       }
+      storeRecord(next);
       changed();
       setProblem("");
     } catch (e) {
@@ -177,6 +190,7 @@ function App() {
     }
   }
   const usedIds = useRef(new Set<string>());
+  const historicalIds = useRef(new Set<string>());
   const [selected, select] = useState("p01"),
     nextId = useRef(6);
   const [chartDirection, setChartDirection] = useState<Direction>("up");
@@ -247,7 +261,11 @@ function App() {
     nextId.current = 6;
     usedIds.current = new Set(request.inputs.positions.map(p => p.positionId));
     const payload = stored?.payload ?? file?.payload;
-    if (payload) rememberPositionIds(usedIds.current, payload);
+    historicalIds.current = new Set(stored?.checkpointTargetIds);
+    if (payload) {
+      rememberPositionIds(usedIds.current, payload);
+      rememberPositionIds(historicalIds.current, payload, "history");
+    }
     for (const id of stored?.checkpointPositionIds ?? []) usedIds.current.add(id);
     if (stored) local.open(stored);
     else if (file) local.openFile(sources, file.payload, file.generation);
@@ -372,7 +390,7 @@ function App() {
   function edit(inputs: AxisInputs, expected: AxisInputs, acceptedPlan?: PlanSession, bindMissingAxis = false) {
     const prev = active.current;
     if (!prev || prev.inputs !== expected) return false;
-    const denied = blockedPositionEdit(prev.inputs, inputs);
+    const denied = blockedPositionEdit(prev.inputs, inputs, historicalIds.current);
     if (denied) {
       setPositionBlock(denied);
       return false;
@@ -382,21 +400,28 @@ function App() {
       setProblem("Измерения закреплены за текущей осью. Для другой оси начните новое испытание.");
       return false;
     }
-    setPositionBlock(null);
     const s = planningRef.current;
     const axisChanged = prev.inputs.axis.name !== inputs.axis.name;
     const travelChanged = prev.inputs.axis.fullTravelMm !== inputs.axis.fullTravelMm;
     const geometryChanged = prev.inputs.positions.length !== inputs.positions.length || inputs.positions.some((p, i) =>
       p.positionId !== prev.inputs.positions[i].positionId || p.targetMm !== prev.inputs.positions[i].targetMm);
+    const conditionsChanged = !acceptedPlan && (axisChanged || travelChanged || geometryChanged);
+    const inputRevision = nextRevision(prev.inputRevision);
+    const serial = conditionsChanged ? nextRevision(s.serial) : s.serial;
+    if (inputRevision === null || serial === null) {
+      setProblem(revisionLimitMessage);
+      return false;
+    }
+    setPositionBlock(null);
     if (geometryChanged) for (const row of inputs.positions) usedIds.current.add(row.positionId);
     if (acceptedPlan) installPlanning(acceptedPlan);
-    else if (axisChanged || travelChanged || geometryChanged) installPlanning({
+    else if (conditionsChanged) installPlanning({
       ...s, accepted: undefined, receipt: undefined, frame: axisChanged ? null : s.frame,
-      serial: s.serial + 1, form: axisChanged || travelChanged ? { ...(s.form.example ? s.manualForm ?? freshSession().form : s.form), example: false, confirmed: false } : s.form,
+      serial, form: axisChanged || travelChanged ? { ...(s.form.example ? s.manualForm ?? freshSession().form : s.form), example: false, confirmed: false } : s.form,
     });
     if (recordRef.current) storeRecord(revise(recordRef.current, acceptedPlan ? "plan" :
       axisChanged || travelChanged || geometryChanged ? "engineering" : "description"));
-    install({ ...prev, inputs, inputRevision: prev.inputRevision + 1, runId: "draft" });
+    install({ ...prev, inputs, inputRevision, runId: "draft" });
     changed();
     setBusy(false);
     setStale(stale || !!current || busy);
@@ -413,6 +438,10 @@ function App() {
     // No await between this identity/version check and committing the entire candidate.
     if (!wanted() || !guardCurrent(live, s, base, op.guard)) return "conflict";
     if (teachingAxisMismatch(base.inputs.axis, plan, s.form.example)) return "blocked";
+    if (op.state === "revision-limit") {
+      setProblem(revisionLimitMessage);
+      return "blocked";
+    }
     if (op.state === "requires-preservation") return "protected";
     if (op.state === "already-applied") return "already";
     if (op.state !== "ready" && op.state !== "unchanged-inputs") return op.state === "conflict" ? "conflict" : "blocked";
@@ -425,14 +454,18 @@ function App() {
       if (recordRef.current) storeRecord(revise(recordRef.current, "plan"));
       changed();
     }
+    rememberPlanTargets(historicalIds.current, base.trialId, plan);
     return op.invalidateArithmetic ? "applied" : "conditions";
   };
   function add() {
     if (!req) return;
-    let id: string;
-    do { id = "p" + String(nextId.current++).padStart(2, "0"); }
+    let id: string, available = nextId.current;
+    do { id = "p" + String(available++).padStart(2, "0"); }
     while (usedIds.current.has(id) || req.inputs.positions.some(row => row.positionId === id));
-    if (edit({ ...req.inputs, positions: [...req.inputs.positions, editorPosition(id)] }, req.inputs)) select(id);
+    if (edit({ ...req.inputs, positions: [...req.inputs.positions, editorPosition(id)] }, req.inputs)) {
+      nextId.current = available;
+      select(id);
+    }
   }
   function requestRemoval(positionId: string) {
     const row = active.current?.inputs.positions.find(p => p.positionId === positionId);
@@ -456,6 +489,9 @@ function App() {
       v.valid ? "Проверены" : v.issue.stage === "parse" ? "Ошибка ввода" : "Проверка остановлена",
     );
   }
+  function acceptRun(result: AxisResult) {
+    if (local.completed(result)) rememberInputTargets(historicalIds.current, result.inputSnapshot.positions);
+  }
   async function run() {
     if (!active.current || !recordRef.current) return;
     const review = assessRecord(recordRef.current, active.current.inputs, planningRef.current);
@@ -477,13 +513,13 @@ function App() {
           setStale(true);
           return;
         }
-        local.completed(r);
+        acceptRun(r);
         setInputState("Проверены");
         setStale(false);
         setCurrent(r);
         go("Результаты");
       } else {
-        local.completed(r);
+        acceptRun(r);
         setIssue(r.errors[0]);
         setInputState(
           r.inputStatus === "valid"
@@ -628,6 +664,7 @@ function App() {
                     change={inputs => edit(inputs, req.inputs)}
                     bindMissingAxis={name => edit({ ...req.inputs, axis: { ...req.inputs.axis, name } }, req.inputs, undefined, true)}
                     positionBlock={positionBlock}
+                    historicalIds={historicalIds.current}
                     add={add}
                     remove={requestRemoval}
                     issue={issue}
