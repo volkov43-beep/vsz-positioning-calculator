@@ -35,9 +35,9 @@ export function passport(axis: AxisRequest["inputs"]["axis"], f: PlanForm): Pass
     frame: { system: f.system, positiveDirection: f.positive },
     limits: f.min || f.max ? { minMm: f.min || null, maxMm: f.max || null } : null };
 }
-export function activeTrial(req: AxisRequest, session: PlanSession): ActiveTrial {
+export function activeTrial(req: AxisRequest, session: PlanSession, reservedPositionIds?: ReadonlySet<string>): ActiveTrial {
   return { trialId: req.trialId, inputs: req.inputs, inputRevision: req.inputRevision, conditionsVersion: String(session.serial),
-    frame: session.frame, ...(session.receipt && { lastApplied: session.receipt }) };
+    frame: session.frame, reservedPositionIds, ...(session.receipt && { lastApplied: session.receipt }) };
 }
 export async function planRequest(active: ActiveTrial, f: PlanForm): Promise<PlanRequest> {
   const end = (rawMm: string) => ({ rawMm: rawMm || null, status: "preliminary" as const,

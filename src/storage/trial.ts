@@ -15,6 +15,13 @@ export interface StoredTrial extends TrialRecord {
   planning: PlanSession;
 }
 
+export function countEntered(inputs: AxisInputs) {
+  let count = 0;
+  for (const row of inputs.positions) for (const series of [row.observations.up, row.observations.down])
+    for (const obs of series) if (obs.raw !== null && obs.raw !== "") count++;
+  return count;
+}
+
 export function readInstant(value: unknown, path: string) {
   const s = string(value, path);
   const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,3}))?Z$/.exec(s);

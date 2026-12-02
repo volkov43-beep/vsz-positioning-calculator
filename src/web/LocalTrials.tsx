@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { TrialListing } from "../storage/indexedDb";
 import type { CatalogueStamp, SaveState } from "../storage/repository";
+import type { HistoryCounts } from "./localSession";
 import "./storage.css";
 
 const localNotice = "Испытание сохраняется локально в этом браузере. Данные не отправляются на сервер. Очистка данных сайта, смена браузера или потеря устройства могут привести к утрате локальной копии.";
@@ -28,7 +29,14 @@ function PrivacyDetails() {
   </details>;
 }
 
+function historySummary(counts: HistoryCounts) {
+  return "расчётов: " + counts.runs + ", отчётных снимков: " + counts.reports + ", событий выдачи: " + counts.issuances;
+}
+
 export interface SaveControlsProps {
+  pendingHistory?: HistoryCounts;
+  enteredCount?: number;
+  hasHistory?: boolean;
   state: SaveState;
   savedAt: string | null;
   auto: boolean;
@@ -40,7 +48,7 @@ export interface SaveControlsProps {
   onStay(): void;
 }
 
-export function SaveControls({ state, savedAt, auto, message, onSave, onAuto, onLatest, onFork, onStay }: SaveControlsProps) {
+export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, pendingHistory, hasHistory, onSave, onAuto, onLatest, onFork, onStay }: SaveControlsProps) {
   const noticeId = useId();
   const [showChoices, setShowChoices] = useState(true);
   const firstChoice = useRef<HTMLButtonElement>(null);
@@ -70,6 +78,9 @@ export function SaveControls({ state, savedAt, auto, message, onSave, onAuto, on
     {state === "conflict" && (showChoices
       ? <div className="local-conflict">
           <p>Сохранённая версия изменилась или была удалена. Ваши правки остаются в этой вкладке.</p>
+          <p>Наблюдений в копии: {enteredCount}. В отдельное испытание войдут исходные строки, условия и реквизиты. История новой копии начнётся с первого расчёта.</p>
+          {pendingHistory && <p>В исходной вкладке осталось сохранить {historySummary(pendingHistory)}.</p>}
+          <p>{hasHistory ? "После создания копии исходная история останется открытой здесь. Несохранённая история доступна до закрытия этой вкладки или вашего отказа от неё." : "После сохранения откроется самостоятельная копия исходников."}</p>
           <div className="local-actions">
             <button type="button" ref={firstChoice} onClick={onLatest}>Открыть последнюю сохранённую версию</button>
             <button type="button" onClick={onFork}>Создать копию моих правок</button>
@@ -107,17 +118,18 @@ function LocalDialog({ title, children, onCancel, busy = false }: {
   </dialog>;
 }
 
-export function LeaveTrialDialog({ busy, onSave, onDiscard, onStay, firstSave = true, error }: {
-  busy: boolean; onSave(): void; onDiscard(): void; onStay(): void; firstSave?: boolean; error?: string;
+export function LeaveTrialDialog({ busy, onSave, onDiscard, onStay, firstSave = true, error, pendingHistory }: {
+  busy: boolean; onSave(): void; onDiscard(): void; onStay(): void; firstSave?: boolean; error?: string; pendingHistory?: HistoryCounts;
 }) {
   return <LocalDialog title="Сохранить изменения перед переходом?" onCancel={onStay} busy={busy}>
-    <p>В текущем испытании есть несохранённые правки. При отказе от них последняя подтверждённая запись останется в браузере.</p>
+    <p>В текущем испытании есть несохранённые правки. При отказе вы потеряете их в этой вкладке. Ранее записанные правки останутся в тех испытаниях, которые сохранены в каталоге.</p>
+    {pendingHistory && <p>При переходе будут потеряны несохранённые объекты истории — {historySummary(pendingHistory)}. Эта история принадлежит исходному испытанию. Копия исходников её не содержит.</p>}
     {firstSave && <p>{localNotice}</p>}
     {error && <p role="alert" className="local-problem">{error}</p>}
     <div className="local-actions">
       <button type="button" autoFocus onClick={onStay} disabled={busy}>Остаться в испытании</button>
       <button type="button" className="primary" onClick={onSave} disabled={busy}>Сохранить и продолжить</button>
-      <button type="button" onClick={onDiscard} disabled={busy}>Отказаться от несохранённых правок</button>
+      <button type="button" onClick={onDiscard} disabled={busy}>{pendingHistory ? "Отказаться от правок и указанной истории" : "Отказаться от несохранённых правок"}</button>
     </div>
   </LocalDialog>;
 }

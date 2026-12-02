@@ -15,6 +15,7 @@ export interface ActiveTrial {
   inputs: AxisInputs;
   frame: Frame | null;
   lastApplied?: Receipt;
+  reservedPositionIds?: ReadonlySet<string>;
 }
 type ChangeKind = "added" | "removed" | "moved" | "reformatted" | "reordered" | "kept" | "frame-changed";
 interface Change {
@@ -115,6 +116,9 @@ export async function prepareApply(current: ActiveTrial, proposal: Proposal, exp
   const { positions: changes, fullTravel } = previewChanges(active, plan);
   if (changes.some(c => c.requiresPreservation))
     return { state: "requires-preservation" as const, guard, changes, fullTravel };
+  if (changes.some(c => (c.kind === "added" || c.kind === "moved" || c.kind === "frame-changed") &&
+      active.reservedPositionIds?.has(c.positionId)))
+    return conflict("Идентификатор новой цели уже использовался в этом испытании. Обновите предложение.", "positions");
   const positions = plan.positions.map((row, i) => {
     const targetMm = row.executableMm ?? row.rawMm;
     const source = old.get(row.positionId);

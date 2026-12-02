@@ -223,6 +223,52 @@ describe("очередь сохранения локального испыта�
     expect(db.entries.get(s.request.trialId)!.payload.trial.inputs.positions[2].observations.up[4].raw).toBe("800");
     expect(db.entries.size).toBe(2);
   });
+  it.each(["изменён", "удалён"])("копия сохраняет исходники, исходная история остаётся в сессии, оригинал %s", async mode => {
+    const db = new Memory(), source = sources();
+    const writer = new LocalSession(db, () => null);
+    writer.start(source);
+    await writer.save();
+    const next = edit(source, "−0,00700"), { run, report } = await result(next);
+    const session = new LocalSession(db, () => report);
+    session.open(db.entries.get(source.request.trialId)!);
+    writer.changed(edit(source, "1,50"));
+    await writer.save();
+    if (mode === "удалён") db.entries.delete(source.request.trialId);
+    session.changed(next);
+    session.completed(run);
+    session.issued(report, "pdf-handed-to-browser");
+    expect(await session.save()).toBe(false);
+    const preserved = structuredClone(session.getSnapshot().history);
+    expect(session.pendingHistory()).toEqual({ runs: 1, reports: 1, issuances: 1 });
+    expect(await session.fork()).toBeNull();
+    expect(session.getSnapshot()).toMatchObject({ state: "conflict", dirty: true, history: preserved });
+    const copy = [...db.entries.values()].find(r => r.trialId !== source.request.trialId)!;
+    expect(copy.payload.trial.inputs).toEqual(next.request.inputs);
+    expect(copy.payload).toMatchObject({ runs: [], reports: [] });
+    expect(preserved.reports[0]).toMatchObject({ reportId: report.reportId, runId: run.key.runId,
+      issuances: [{ action: "pdf-handed-to-browser" }] });
+  });
+
+  it("отдельно считает новую выдачу ранее подтверждённого отчёта", async () => {
+    const db = new Memory(), source = sources(), { run, report } = await result(source);
+    const session = new LocalSession(db, () => report);
+    session.start(source);
+    session.completed(run);
+    session.issued(report, "print-requested");
+    await session.save();
+    expect(session.pendingHistory()).toEqual({ runs: 0, reports: 0, issuances: 0 });
+    session.issued(report, "pdf-handed-to-browser");
+    const writer = new LocalSession(db, () => null);
+    writer.open(db.entries.get(source.request.trialId)!);
+    writer.changed(edit(source, "7"));
+    await writer.save();
+    expect(await session.save()).toBe(false);
+    expect(session.pendingHistory()).toEqual({ runs: 0, reports: 0, issuances: 1 });
+    expect(await session.fork()).toBeNull();
+    expect(session.getSnapshot().history.reports[0].issuances.map(e => e.action))
+      .toEqual(["print-requested", "pdf-handed-to-browser"]);
+  });
+
   it("после смены испытания поздний ответ не переносит статус и историю в новую запись", async () => {
     const db = new Memory(), s = sources(), session = new LocalSession(db, () => null);
     const started = deferred(), finish = deferred();

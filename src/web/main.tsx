@@ -29,6 +29,8 @@ import { IndexedTrialRepository, type LocalTrial, type TrialListing } from "../s
 import { restoreTrial } from "../storage/trial";
 import { LocalSession, type LocalSources } from "./localSession";
 import { LocalTrialList, SaveControls, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
+import { countEntered } from "../storage/trial";
+import { rememberPositionIds } from "../storage/positionHistory";
 import { TrialHistory } from "./TrialHistory";
 import { useTrialCatalogue, valueOf } from "./trialCatalogue";
 
@@ -194,6 +196,7 @@ function App() {
     setProblem("Версия локальной базы изменилась. Открытые правки остались в этой вкладке. Обновите список перед сохранением.") }));
   const [local] = useState(() => new LocalSession(database, () => previewRef.current));
   const saved = useSyncExternalStore(local.subscribe, local.getSnapshot);
+  const pendingHistory = saved.state === "conflict" || leave ? local.pendingHistory() : undefined;
   const catalogue = useTrialCatalogue(database, page === "Начало" || page === "Мои испытания", saved.savedAt);
   function changed() {
     if (active.current && recordRef.current)
@@ -241,11 +244,11 @@ function App() {
     setConfirm(null);
     select(request.inputs.positions[0]?.positionId ?? "");
     nextId.current = 6;
-    const history = stored?.payload.runs ?? [];
-    usedIds.current = new Set([
-      ...request.inputs.positions.map(p => p.positionId),
-      ...history.flatMap(run => run.inputSnapshot.positions.map(p => p.positionId)),
-    ]);
+    usedIds.current = new Set(request.inputs.positions.map(p => p.positionId));
+    if (stored) {
+      rememberPositionIds(usedIds.current, stored.payload);
+      for (const id of stored.checkpointPositionIds ?? []) usedIds.current.add(id);
+    }
     if (stored) local.open(stored);
     else local.start(sources);
     setStale(false);
@@ -403,7 +406,7 @@ function App() {
     return true;
   }
   const commitPlan: CommitPlan = async (base: ActiveTrial, plan: Proposal, wanted) => {
-    const op = await prepareApply(base, plan, plan.version);
+    const op = await prepareApply({ ...base, reservedPositionIds: usedIds.current }, plan, plan.version);
     const live = active.current, s = planningRef.current;
     // prepareApply hashed base.inputs. Every editor write replaces this immutable object.
     // No await between this identity/version check and committing the entire candidate.
@@ -596,6 +599,9 @@ function App() {
               </div>
               <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
                 onSave={() => { void saveCurrent(); }} onAuto={enabled => { local.setAuto(enabled); }}
+                pendingHistory={pendingHistory}
+                enteredCount={saved.state === "conflict" ? countEntered(req.inputs) : undefined}
+                hasHistory={saved.history.runs.length > 0 || !!pendingHistory?.runs}
                 onLatest={() => openSaved(req.trialId)} onStay={() => {}}
                 onFork={() => { void operate(async () => {
                   const copy = await local.fork();
@@ -611,7 +617,7 @@ function App() {
                   <Editor
                     key={opening}
                     planner={<><ReportMetadata inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
-                      <Planner req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
+                      <Planner reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
                     inputs={req.inputs}
                     mobile={mobile}
                     selected={selected}
@@ -749,6 +755,7 @@ function App() {
         <span>Измерения обрабатываются в этой вкладке</span>
       </footer>
       {leave && <LeaveTrialDialog busy={operationBusy || saved.state === "saving"} error={saved.error}
+        pendingHistory={pendingHistory && Object.values(pendingHistory).some(Boolean) ? pendingHistory : undefined}
         firstSave={!saved.savedAt} onSave={() => { void saveAndLeave(); }} onStay={() => setLeave(null)}
         onDiscard={() => { setLeave(null); leave.proceed("discard"); }}/>}
       <dialog ref={dialog} aria-labelledby="dialog-title" aria-describedby="dialog-message" onCancel={() => setConfirm(null)}>

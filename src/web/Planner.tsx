@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { AxisRequest } from "../core/axis";
-import { editCoordinate, exampleRows, propose, recommendCount, sourceRow, validate, type ActiveTrial, type PlanRow, type Proposal } from "../planning";
+import { editCoordinate, exampleRows, propose, proposeRows, recommendCount, sourceRow, type ActiveTrial, type PlanRow, type Proposal } from "../planning";
 import { activeTrial, emptyPlanForm, passport, planRequest, protectionMessage, teachingForm, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { MethodHelp, PlanSettings } from "./PlanSettings";
 import { PlanPreview } from "./PlanPreview";
 
 interface Props {
+  reservedIds?: ReadonlySet<string>;
   req: AxisRequest;
   session: PlanSession;
   change: (form: PlanForm) => PlanSession;
   commit: CommitPlan;
 }
-export function Planner({ req, session, change, commit }: Props) {
+export function Planner({ req, session, change, commit, reservedIds = new Set<string>() }: Props) {
   const [plan, setPlan] = useState<Proposal | null>(null);
   const [rows,setRows] = useState<PlanRow[]>([]);
   const [edited,setEdited] = useState(false);
@@ -21,7 +22,7 @@ export function Planner({ req, session, change, commit }: Props) {
   const original = useRef<PlanRow[]>([]);
   const beforeExample = useRef<PlanForm | null>(null);
   const form = session.form;
-  const active = activeTrial(req, session);
+  const active = activeTrial(req, session, reservedIds);
   const pass = passport(req.inputs.axis,form);
   const recommendation = recommendCount(pass);
   const conditional = !pass.travelConfirmed && pass.fullTravelMm?.trim() && recommendation.profile.state === "undetermined"
@@ -39,14 +40,14 @@ export function Planner({ req, session, change, commit }: Props) {
     if (mode === "example") {
       if (!form.example) beforeExample.current = form;
       source = teachingForm();
-      current = activeTrial(req, change(source));
+      current = activeTrial(req, change(source), reservedIds);
     }
     try {
       const request = await planRequest(current, source);
-      const result = mode === "generate" ? await propose(request) : await validate(request,
+      const result = mode === "generate" ? await propose(request, reservedIds) : await proposeRows(request,
         mode === "check" ? rows : mode === "example" ? exampleRows : req.inputs.positions.map(p => ({
           positionId: p.positionId, rawMm: p.targetMm, origin: "manual" as const,
-        })));
+        })), reservedIds);
       if (id !== ticket.current) return;
       const nextRows = result.positions.map(sourceRow);
       if (mode !== "check") original.current = nextRows;

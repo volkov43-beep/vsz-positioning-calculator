@@ -1,3 +1,5 @@
+import { rememberPositionIds } from "./positionHistory";
+import { countEntered } from "./trial";
 import { checkAxisInputs } from "../core/axis";
 import { digestCanonical } from "../core/snapshot";
 import { validatePayload, type StoredPayload } from "./file";
@@ -27,6 +29,8 @@ export interface TrialListing extends ReadVersion {
   corrupted?: boolean;
 }
 export interface LocalConfirmedTrial extends ConfirmedTrial {
+  /** Runtime-only reservations from this trial's validated immutable checkpoints. */
+  checkpointPositionIds?: string[];
   generation: string;
   savedAt: string;
   runDates: Record<string,string>;
@@ -121,13 +125,10 @@ function supportedSchema(db: IDBDatabase) {
 
 function listing(payload: StoredPayload) {
   const { inputs, machine, reportMeta, origin } = payload.trial;
-  let enteredCount = 0;
-  for (const pos of inputs.positions) for (const series of [pos.observations.up, pos.observations.down])
-    for (const o of series) if (o.raw !== null && o.raw !== "") enteredCount++;
   return {
     title: reportMeta.title || reportMeta.number || "", machine: machine.inventory || machine.serial || machine.model || machine.name || "",
     axis: inputs.axis.name, measuredOn: reportMeta.date || "", synthetic: origin.kind === "synthetic",
-    positionCount: inputs.positions.length, enteredCount, ready: checkAxisInputs(inputs).valid,
+    positionCount: inputs.positions.length, enteredCount: countEntered(inputs), ready: checkAxisInputs(inputs).valid,
     runCount: payload.runs.length, reportCount: payload.reports.length,
   };
 }
@@ -245,20 +246,35 @@ export class IndexedTrialRepository implements TrialRepository {
     return reply(async () => transaction(await this.database(), ["heads"], "readonly", async tx =>
       head(await request(tx.objectStore("heads").get(trialId)), trialId)));
   }
-  private async confirmed(db: IDBDatabase, trialId: string, expectedVersion?: string) {
-    const info = await transaction(db, ["meta","heads","snapshots"], "readonly", async tx => {
-      const [stamp, rawHead, row] = await Promise.all([readStamp(tx), request(tx.objectStore("heads").get(trialId)),
-        request(tx.objectStore("snapshots").get(trialId))]);
-      return { stamp, live: head(rawHead,trialId), row };
+  private async confirmed(db: IDBDatabase, trialId: string, expectedVersion?: string, includeCheckpoints = false) {
+    const names = ["meta", "heads", "snapshots"];
+    if (includeCheckpoints) names.push("checkpoints");
+    const info = await transaction(db, names, "readonly", async tx => {
+      const [stamp, rawHead, row, keys] = await Promise.all([readStamp(tx), request(tx.objectStore("heads").get(trialId)),
+        request(tx.objectStore("snapshots").get(trialId)), includeCheckpoints
+          ? request(tx.objectStore("checkpoints").getAllKeys(IDBKeyRange.bound([trialId], [trialId, []]))) : []]);
+      return { stamp, live: head(rawHead,trialId), row, keys };
     });
     if (!info.live || info.live.deleted) {
       if (info.row !== undefined) throw corrupt();
       return null;
     }
     if (expectedVersion !== undefined && expectedVersion !== info.live.storageVersion) return null;
-    return unpack(info.row, { trialId, storageVersion: info.live.storageVersion }, info.stamp.generation);
+    const current = await unpack(info.row, { trialId, storageVersion: info.live.storageVersion }, info.stamp.generation);
+    if (!info.keys.length) return current;
+    const ids = new Set<string>();
+    // The keys belong to the same read snapshot as the head. Validate one immutable checkpoint at a time.
+    for (const key of info.keys) {
+      const row: LocalSnapshot | undefined = await transaction(db, ["checkpoints"], "readonly", tx => request(tx.objectStore("checkpoints").get(key)));
+      if (!row) throw conflict();
+      const checkpoint = await unpack(row, { trialId, storageVersion: row.storageVersion }, current.generation);
+      rememberPositionIds(ids, checkpoint.payload);
+    }
+    const live = await transaction(db, ["heads"], "readonly", async tx => head(await request(tx.objectStore("heads").get(trialId)), trialId));
+    if (live?.storageVersion !== current.storageVersion || live.deleted) throw conflict();
+    return { ...current, checkpointPositionIds: [...ids] };
   }
-  read(trialId: string) { return reply(async () => this.confirmed(await this.database(), trialId)); }
+  read(trialId: string) { return reply(async () => this.confirmed(await this.database(), trialId, undefined, true)); }
   readHistory(trialId: string) {
     return reply(async () => {
       const data = await this.confirmed(await this.database(), trialId);

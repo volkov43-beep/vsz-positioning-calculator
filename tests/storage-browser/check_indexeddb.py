@@ -83,7 +83,7 @@ def main():
         try:
             page = browser.new_page()
             page.goto(url)
-            for check in ("verifyNativeRepository", "verifyOpening"):
+            for check in ("verifyNativeRepository", "verifyOpening", "verifyCheckpointReservations"):
                 messages = page.evaluate("async ([path, name]) => (await import(path))[name]()", [MODULE, check])
                 for message in messages:
                     print("PASS", message)

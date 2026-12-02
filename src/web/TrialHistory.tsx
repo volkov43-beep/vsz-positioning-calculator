@@ -71,7 +71,7 @@ function SavedReport({ report, run }: { report: StoredReport; run: StoredRun }) 
       <p><strong>{report.reportSnapshot.record.reportMeta.number || "Расчётный отчёт"}</strong> · <When at={report.generatedAt}/></p>
       <p>ID снимка · <code>{report.reportId}</code></p>
       {report.issuances.length > 0 && <details><summary>Выдачи ({report.issuances.length})</summary>
-        <ul>{report.issuances.map(issue => <li key={issue.eventId}>
+        <ul>{report.issuances.map(issue => <li key={issue.eventId} data-event-id={issue.eventId}>
           <When at={issue.at}/> · {issue.action === "pdf-handed-to-browser" ? "PDF передан браузеру" : "Запрошена печать"}
           {issue.source === "historical" && " · из истории"}
         </li>)}</ul>

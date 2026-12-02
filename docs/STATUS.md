@@ -31,6 +31,7 @@
 | MEETING-03-RELEASE | [11 проверок опубликованной HTTPS-сборки](meeting-04/meeting-03-release.md) пройдены после объединения PR №15. |
 | MEETING-04А | [Архитектура, переносимый формат и история](iterations/meeting-04.md) подготовлены в общей ветке MEETING-04. |
 | MEETING-04Б | [Локальная запись и восстановление](meeting-04/indexeddb-implementation.md) в [Draft PR №16](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/16). 797/797 тестов, [А–Ж и реальные транзакции Chromium](meeting-04/storage-browser-qa.md). |
+| MEETING-04Б.1 | [Оба замечания независимой приёмки](meeting-04/issue-register.md) — VERIFIED. 803/803 тестов. В двух вкладках проверены сохранность истории и независимая копия. После восстановления проверено распределение ID. 04В ожидает решения владельца. |
 
 ## Открытые инженерные вопросы
 

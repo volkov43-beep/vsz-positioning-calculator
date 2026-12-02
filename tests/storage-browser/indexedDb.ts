@@ -4,11 +4,12 @@ import { prepareApply, propose } from "../../src/planning";
 import { prepareReport } from "../../src/reporting/snapshot";
 import type { StoredPayload } from "../../src/storage/file";
 import { IndexedTrialRepository, trialDbVersion, type LocalReply } from "../../src/storage/indexedDb";
+import { rememberPositionIds } from "../../src/storage/positionHistory";
 import { freezeReport } from "../../src/storage/reports";
 import { prepareWrite, separateCopy } from "../../src/storage/repository";
 import { captureRun } from "../../src/storage/runs";
 import { captureTrial } from "../../src/storage/trial";
-import { draft } from "../../src/web/model";
+import { draft, editorPosition } from "../../src/web/model";
 import { activeTrial, freshSession, planRequest, teachingForm } from "../../src/web/planModel";
 import { newRecord, revise } from "../../src/web/reportRecord";
 
@@ -179,6 +180,44 @@ export async function verifyNativeRepository() {
 
 // The physical v1 schema is the first supported version. Route an open to v2 only in this test,
 // allowing native blocked/upgradeneeded/versionchange events to exercise migration policy.
+export async function verifyCheckpointReservations() {
+  const repo = new IndexedTrialRepository({ name: testName() });
+  const { generation } = ok(await repo.list()).stamp;
+  const source = draft(false);
+  const input = { ...source, inputs: { ...source.inputs, positions: [...source.inputs.positions, editorPosition("checkpoint-only", "700")] } };
+  const record = newRecord(input.trialId);
+  const planning = freshSession();
+  const first = { trial: await captureTrial(input, record, planning), runs: [], reports: [] };
+  const saved = ok(await repo.commit(await prepare(first, generation, null, "create")));
+  const checked = ok(await repo.commit(await prepare(first, generation, saved.storageVersion, "checkpoint")));
+  const next = { ...input, inputRevision: input.inputRevision + 1, inputs: {
+    ...input.inputs, positions: input.inputs.positions.filter(row => row.positionId !== "checkpoint-only"),
+  } };
+  const last = { ...first, trial: await captureTrial(next, revise(record, "description"), planning) };
+  ok(await repo.commit(await prepare(last, generation, checked.storageVersion, "save")));
+  repo.close();
+  const reopened = ok(await repo.read(input.trialId))!;
+  assert(reopened.checkpointPositionIds?.includes("checkpoint-only"), "ID present only in an older checkpoint was released");
+  equal(reopened.payload, last, "ID reservation must not add a position to the matrix");
+  const unrelated = draft(false);
+  const other = { trial: await captureTrial(unrelated, newRecord(unrelated.trialId), planning), runs: [], reports: [] };
+  ok(await repo.commit(await prepare(other, generation, null, "create")));
+  assert(!ok(await repo.read(unrelated.trialId))!.checkpointPositionIds?.includes("checkpoint-only"), "foreign checkpoint leaked IDs");
+  const { payload } = await example();
+  payload.trial = { ...payload.trial, ...revise(payload.trial, "engineering"), planning: freshSession() };
+  const historyId = payload.reports[0].reportSnapshot.acceptedPlan!.request.previousTargets!.positions[0].positionId;
+  assert(!payload.trial.inputs.positions.some(row => row.positionId === historyId) &&
+    !payload.runs.some(run => run.inputSnapshot.positions.some(row => row.positionId === historyId)), "expected report-only ID");
+  ok(await repo.commit(await prepare(payload, generation, null, "create")));
+  const reportOnly = ok(await repo.read(payload.trial.trialId))!;
+  const ids = new Set<string>();
+  rememberPositionIds(ids, reportOnly.payload);
+  assert(ids.has(historyId), "old report's previousTargets must reserve the ID");
+  repo.close();
+  return ["checkpoint-only historical ID after reopening; original matrix and neighbouring trial isolated",
+    "report-only ID in the stored historical proposal with no live plan or matching run position"];
+}
+
 export async function verifyOpening() {
   const name = testName();
   const { payload } = await example();

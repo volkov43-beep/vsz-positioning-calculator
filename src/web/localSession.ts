@@ -18,6 +18,10 @@ export interface LocalSources {
   planning: PlanSession;
   entryStatus?: StoredTrial["entryStatus"];
 }
+export interface HistoryCounts { runs: number; reports: number; issuances: number }
+function historyCounts(runs: readonly unknown[], reports: StoredPayload["reports"]): HistoryCounts {
+  return { runs: runs.length, reports: reports.length, issuances: reports.reduce((n, r) => n + r.issuances.length, 0) };
+}
 export interface LocalSaveView {
   state: SaveState;
   auto: boolean;
@@ -57,6 +61,14 @@ function failureText(f: Failure) {
  * the inputs. A keystroke only replaces references; capture/hash happens at a save boundary. */
 export class LocalSession {
   private view = blank();
+  private confirmedHistory = historyCounts([], []);
+
+  pendingHistory(): HistoryCounts {
+    const total = historyCounts(this.runs, this.reports);
+    return { runs: total.runs - this.confirmedHistory.runs, reports: total.reports - this.confirmedHistory.reports,
+      issuances: total.issuances - this.confirmedHistory.issuances };
+  }
+
   private listeners = new Set<() => void>();
   private sources: LocalSources | null = null;
   private runs: RunEntry[] = [];
@@ -97,6 +109,7 @@ export class LocalSession {
   private reset() {
     this.stopTimer();
     this.epoch++;
+    this.confirmedHistory = historyCounts([], []);
     this.runs = [];
     this.reports = [];
     this.steps = [];
@@ -121,6 +134,7 @@ export class LocalSession {
     this.sources = restoreTrial(confirmed.payload.trial);
     this.runs = confirmed.payload.runs.map(r => ({ id: r.runId, value: r, ready: Promise.resolve(r) }));
     this.reports = confirmed.payload.reports;
+    this.confirmedHistory = historyCounts(this.runs, this.reports);
     this.publish({ ...blank(), storageVersion: confirmed.storageVersion, savedAt: confirmed.savedAt,
       state: "saved", history: this.history(), runDates: { ...confirmed.runDates } });
   }
@@ -247,14 +261,26 @@ export class LocalSession {
         const op = step.prepared;
         const reply = await this.db.commit(op, this.readCurrentReport, this.view.runDates);
         if (epoch !== this.epoch) return false;
-        if (!reply.ok) return this.failed(reply);
+        if (!reply.ok) {
+          if (reply.code === "SAVE_CONFLICT") {
+            const head = await this.db.readHead(op.intent.trialId);
+            if (epoch !== this.epoch) return false;
+            if (!head.ok || !head.value || head.value.deleted) this.confirmedHistory = historyCounts([], []);
+          }
+          return this.failed(reply);
+        }
         const head = await this.db.readHead(op.intent.trialId);
         if (epoch !== this.epoch) return false;
         if (!head.ok) return this.failed(head);
         const state = stateAfterWrite(op, op.intent.operationId, true, reply, head.value);
-        if (state !== "saved") return this.failed({ code: state === "conflict" ? "SAVE_CONFLICT" : "SAVE_FAILED" });
+        if (state !== "saved") {
+          if (state === "conflict") this.confirmedHistory = head.value && !head.value.deleted ?
+            historyCounts(step.runs, step.reports) : historyCounts([], []);
+          return this.failed({ code: state === "conflict" ? "SAVE_CONFLICT" : "SAVE_FAILED" });
+        }
         this.steps.splice(0, this.steps.indexOf(step) + 1);
         this.locked = null;
+        this.confirmedHistory = historyCounts(step.runs, step.reports);
         const dirty = this.steps.length > 0;
         const keepSaving = this.view.auto || this.manualDrain;
         this.publish({ state: dirty ? (keepSaving ? "saving" : "dirty") : "saved", dirty, savedAt: reply.value.savedAt,
@@ -298,7 +324,12 @@ export class LocalSession {
             error: "Копия создана. Новые правки оставлены в текущей вкладке." });
           return null;
         }
-        // The original remains dirty/conflicted until the caller installs the independent copy.
+        // A copy has a new trialId. Only the original session can show its runs and issuance receipts.
+        if (this.runs.length || this.reports.length) {
+          this.publish({ state: "conflict", error: "Копия исходных данных сохранена в разделе «Мои испытания». Исходное испытание и его история остаются открыты в этой вкладке." });
+          return null;
+        }
+        // A source-only draft can switch directly to its independent copy.
         this.publish({ state: priorState });
         return { trialId: work.payload.trial.trialId, generation: work.op.intent.generation, payload: work.payload,
           savedAt: saved.value.savedAt, storageVersion: saved.value.storageVersion, runDates: {} };
