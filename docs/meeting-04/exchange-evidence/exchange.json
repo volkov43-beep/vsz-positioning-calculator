@@ -1,0 +1,193 @@
+{
+  "drafts": {
+    "roundTrip": [
+      "-0,00100",
+      "0",
+      "-0",
+      "abc",
+      "1e-",
+      "",
+      " ",
+      "1e-12",
+      null
+    ],
+    "rawLength": 4096,
+    "sourceUnits": [
+      "mm",
+      "um"
+    ],
+    "rawOrderAndUnitsEqual": true,
+    "passiveMarkup": true
+  },
+  "source": {
+    "sourceRun": "7816c6e4-b1b4-49df-8a0c-41ac3ded5370",
+    "sourceReport": "c709b6c3-36fe-4ff5-a862-7d117863d2ab",
+    "sourcePages": 9,
+    "initialMetrics": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    }
+  },
+  "transfer": {
+    "profiles": "independent Chromium user-data directories",
+    "directions": [
+      "normal → Pages prefix",
+      "Pages prefix → file URL",
+      "file URL → normal"
+    ],
+    "observationsCompared": 50,
+    "historicalReportNumber": "УЧ-Ф-01",
+    "currentReportNumber": "УЧ-Ф-02",
+    "freshRun": "dd070daa-5335-46a9-9198-071ffb1d2074",
+    "freshReport": "96efa14f-89aa-4089-bc96-7865892d4d80",
+    "freshPages": 9,
+    "metrics": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "zeros": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    },
+    "httpRequestsDuringFileExchangeCalculationPdf": [],
+    "withoutIndexedDB": true,
+    "measuredPositionEditAndDeletionBlocked": true
+  },
+  "invalid": {
+    "object-observation": "FILE_STRUCTURE",
+    "number-observation": "FILE_STRUCTURE",
+    "duplicate-position": "FILE_STRUCTURE",
+    "duplicate-repeat": "FILE_STRUCTURE",
+    "sixth-repeat": "FILE_STRUCTURE",
+    "unknown-direction": "FILE_STRUCTURE",
+    "unknown-unit": "FILE_STRUCTURE",
+    "negative-revision": "FILE_STRUCTURE",
+    "unsafe-revision": "FILE_STRUCTURE",
+    "missing-run-id": "FILE_STRUCTURE",
+    "foreign-report": "FILE_STRUCTURE",
+    "foreign-report-key": "FILE_STRUCTURE",
+    "repeated-report": "FILE_STRUCTURE",
+    "unknown-profile": "FILE_STRUCTURE",
+    "unknown-approval-field": "FILE_STRUCTURE",
+    "reserved-member": "FILE_STRUCTURE",
+    "wrong-input-digest": "FILE_STRUCTURE",
+    "wrong-extremum": "FILE_STRUCTURE",
+    "altered-result-rehashed": "FILE_STRUCTURE",
+    "changed-raw-old-hash": "FILE_INTEGRITY",
+    "future-version": "FILE_VERSION",
+    "invalid-json": "FILE_STRUCTURE",
+    "invalid-encoding": "FILE_STRUCTURE",
+    "duplicate-escaped-key": "FILE_STRUCTURE",
+    "depth-65": "FILE_RESOURCE_LIMIT",
+    "long-string": "FILE_RESOURCE_LIMIT",
+    "size-128MiB-plus-one": "FILE_RESOURCE_LIMIT"
+  },
+  "conflicts": {
+    "sourcesAgainstFull": "conflict",
+    "sameRevisionDifferentRaw": "independent copy",
+    "stalePreview": "new decision required",
+    "deletedOriginal": "only new copy",
+    "originalHistoryKept": true,
+    "copyHistoryEmpty": true
+  },
+  "unsaved": {
+    "invalidFileBeforeDecision": true,
+    "stayed": true,
+    "fullWorkingFileDownloaded": true,
+    "nativeAbortPreservedOriginal": true,
+    "retrySavedSourcesAndHistory": true,
+    "explicitDiscard": true
+  },
+  "late": {
+    "staleExportDownloads": 0,
+    "freshRetryDownloads": 1,
+    "rawEditDuringPreparationKept": true,
+    "latePreviousRunIgnored": true,
+    "importedGraphMatchedAfterLateResponse": true
+  },
+  "conflictingSession": {
+    "runId": "cfbaa5cb-1284-47f9-a42f-63ab09eb03d9",
+    "reportId": "e1fcd816-28ef-42f5-950b-bb4d690ecab7",
+    "eventId": "1870fbda-5097-4e00-9710-d9e5e0f4f9a1",
+    "originalTrialId": "74cb84df-295e-4558-9e98-7ee10114b368",
+    "restoredFullConflictingSession": true,
+    "winningTabIsolated": true
+  },
+  "plan": {
+    "acceptedVersion": "7e55d99f24af5a32541f28fc51a406ef7a7d650886d60b6520013107ec45ad61",
+    "originalReceiptRoundTrip": true,
+    "expiredReceiptStayedAbsent": true,
+    "acceptedAndWorkingFormEqualAfterTransfer": true,
+    "temperatureStart": "20,50"
+  },
+  "historicalTargets": {
+    "historical": "plan-2",
+    "historicalMm": "211.00",
+    "proposed": "plan-6",
+    "proposedMm": "207.273",
+    "manuallyAdded": "p07",
+    "editedMm": "222.0000",
+    "retainedHistoryAfterNewPlan": true,
+    "historicalRun": "28fdba9d-e51d-4532-9f68-4735f3bd0b58",
+    "historicalReport": "e0dadc1a-86ef-42a6-95ff-8d03a7c98169"
+  },
+  "narrowPreview": [
+    {
+      "width": 390,
+      "textPercent": 100,
+      "dialogWidth": 356
+    },
+    {
+      "width": 360,
+      "textPercent": 100,
+      "dialogWidth": 326
+    },
+    {
+      "width": 320,
+      "textPercent": 100,
+      "dialogWidth": 286
+    },
+    {
+      "width": 320,
+      "textPercent": 200,
+      "dialogWidth": 254
+    }
+  ],
+  "network": {
+    "httpAssetRequests": 80,
+    "externalRequests": 0,
+    "measurementRequests": 0,
+    "pageErrors": []
+  },
+  "browser": "159.0.8154.6"
+}

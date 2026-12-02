@@ -128,7 +128,7 @@ def remove(p, pid):
     expect(p.locator(f'#{pid}-targetMm')).to_have_count(0)
 
 
-def positions(browser, profile, url, baseline, evidence):
+def positions(browser, profile, url, baseline, evidence, transfer=None):
     title = 'Учебные исторические цели'
     c = browser.start(profile)
     p = new_page(c, url)
@@ -170,10 +170,13 @@ def positions(browser, profile, url, baseline, evidence):
     archived = db(p, title)['value']
     assert archived['runs'][:-1] == original['runs'] and archived['reports'] == original['reports']
     assert any(r['positionId'] == 'plan-2' for r in archived['runs'][-1]['inputSnapshot']['positions'])
-    c.close()
-    c = browser.start(profile)
-    p = new_page(c, url)
-    open_record(p, title)
+    if transfer:
+        c, p, profile, url = transfer(c, p)
+    else:
+        c.close()
+        c = browser.start(profile)
+        p = new_page(c, url)
+        open_record(p, title)
     button(p, 'Добавить позицию').click()
     expect(p.locator('#p07-targetMm')).to_be_visible()
     remove(p, 'p07')

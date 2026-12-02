@@ -4,6 +4,8 @@ import { prepareReport, type ReportSnapshot } from "../../src/reporting/snapshot
 import type { LocalConfirmedTrial, LocalReceipt, LocalReply } from "../../src/storage/indexedDb";
 import { decideWrite, type PreparedWrite, type ReadCurrentReport } from "../../src/storage/repository";
 import { LocalSession, type LocalSources } from "../../src/web/localSession";
+import { restoreTrial } from "../../src/storage/trial";
+import { readExchangeFile, writeExchangeFile } from "../../src/storage/exchange";
 import { draft } from "../../src/web/model";
 import { freshSession } from "../../src/web/planModel";
 import { newRecord, revise } from "../../src/web/reportRecord";
@@ -267,6 +269,41 @@ describe("очередь сохранения локального испыта�
     expect(await session.fork()).toBeNull();
     expect(session.getSnapshot().history.reports[0].issuances.map(e => e.action))
       .toEqual(["print-requested", "pdf-handed-to-browser"]);
+  });
+
+  it("захватывает несохранённые расчёты, отчёты и выдачи для полного файла в обход недоступной записи", async () => {
+    const db = new Memory(), s = sources(), { run, report } = await result(s);
+    const session = new LocalSession(db, () => report);
+    session.start(s);
+    session.completed(run);
+    session.issued(report, "pdf-handed-to-browser");
+    const version = session.fileVersion;
+    const bare = await session.fileSources("sources", version);
+    const full = await session.fileSources("history", version);
+    expect(bare).toMatchObject({ runs: [], reports: [] });
+    expect(full.runs.map(r => r.runId)).toEqual([run.key.runId]);
+    expect(full.reports[0]).toMatchObject({ reportId: report.reportId, issuances: [{ action: "pdf-handed-to-browser" }] });
+    expect(db.calls).toHaveLength(0);
+    expect(session.getSnapshot().dirty).toBe(true);
+    session.changed(edit(s, "0"));
+    await expect(session.fileSources("history", version)).rejects.toThrow("Редакция");
+  });
+
+  it("восстанавливает файл в памяти, явная первая запись сохраняет тот же граф одной операцией", async () => {
+    const db = new Memory(), s = sources(), { run, report } = await result(s);
+    const session = new LocalSession(db, () => report);
+    session.start(s);
+    session.completed(run);
+    session.issued(report, "pdf-handed-to-browser");
+    const { payload } = await readExchangeFile(await writeExchangeFile(await session.fileSources("history", session.fileVersion)));
+    const reopened = new LocalSession(db, () => null);
+    reopened.openFile(restoreTrial(payload.trial), payload, version);
+    expect(reopened.getSnapshot()).toMatchObject({ state: "dirty", auto: false, storageVersion: null, savedAt: null, dirty: true });
+    expect(reopened.getSnapshot().history).toEqual({ reports: payload.reports, runs: payload.runs });
+    expect(db.calls).toHaveLength(0);
+    expect(await reopened.save()).toBe(true);
+    expect(db.calls.map(op => op.intent.kind)).toEqual(["create"]);
+    expect(db.entries.get(s.request.trialId)?.payload).toEqual(payload);
   });
 
   it("после смены испытания поздний ответ не переносит статус и историю в новую запись", async () => {

@@ -108,3 +108,5 @@ JS
 Для показа директору используйте [проверенный автономный запуск и инструкции для PowerShell](../docs/demo-readiness/runbook.md). В распакованном комплекте достаточно Node.js 24. [Сценарий на 6 минут](../docs/demo-readiness/director-demo-script.md).
 
 Отдельный режим для GitHub Pages собирается командой `npm run build -- --mode pages`. Для локального просмотра этой версии используйте `npm run preview -- --mode pages` и откройте путь /vsz-positioning-calculator/. [Настройка публикации и проверка по HTTPS](../docs/demo-readiness/github-pages-deployment.md).
+
+В MEETING-04В действия «Скачать файл испытания» и «Открыть файл испытания» переносят редактируемые исходники между сборками. Полный файл дополнительно включает проверенную историю. [Руководство](../docs/demo-readiness/runbook.md#перенос-испытания-в-другой-браузер) · [Границы проверки](../docs/meeting-04/import-security.md).

@@ -5,7 +5,7 @@ import type { HistoryCounts } from "./localSession";
 import "./storage.css";
 
 const localNotice = "Испытание сохраняется локально в этом браузере. Данные не отправляются на сервер. Очистка данных сайта, смена браузера или потеря устройства могут привести к утрате локальной копии.";
-const stateLabel: Record<SaveState, string> = {
+export const stateLabel: Record<SaveState, string> = {
   disabled: "Не сохранено",
   dirty: "Есть несохранённые изменения",
   saving: "Сохранение…",
@@ -92,7 +92,7 @@ export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, 
   </section>;
 }
 
-function LocalDialog({ title, children, onCancel, busy = false }: {
+export function LocalDialog({ title, children, onCancel, busy = false }: {
   title: string; children: ReactNode; onCancel(): void; busy?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);

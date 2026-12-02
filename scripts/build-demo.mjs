@@ -29,7 +29,7 @@ if (
 )
   throw new Error("Expected one self-contained script and stylesheet");
 const html = (await readFile("index.html", "utf8"))
-  .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src blob:; frame-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">`)
+  .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; object-src blob:; frame-src blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">`)
   .replace("</head>", () => "<style>" + css[0].source + "</style></head>")
   .replace(
     '<script type="module" src="./src/web/main.tsx"></script>',

@@ -27,8 +27,8 @@ function checkKey(key: string) {
   if (forbiddenKeys.has(key)) fail("$", "служебное имя ключа запрещено");
 }
 
-function checkSize(bytes: number) {
-  if (bytes > FILE_LIMITS.bytes) resource("превышен предел размера файла");
+export function checkFileSize(bytes: number) {
+  if (bytes > FILE_LIMITS.bytes) resource("размер файла превышает " + FILE_LIMITS.bytes / (1024 * 1024) + " МиБ");
 }
 
 function budget() {
@@ -59,7 +59,7 @@ function readInteger(token: string, path: string): number {
 
 /** Decode to plain DTOs. Detect duplicate decoded member names before storing a member. */
 export function parseJsonBytes(bytes: Uint8Array): unknown {
-  checkSize(bytes.byteLength);
+  checkFileSize(bytes.byteLength);
   let source: string;
   try {
     source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -162,7 +162,7 @@ export function canonicalFileJson(root: unknown): string {
 
   function add(count: number) {
     bytes += count;
-    checkSize(bytes);
+    checkFileSize(bytes);
   }
   function addString(s: string) {
     checkString(s);

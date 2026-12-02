@@ -1,6 +1,7 @@
 import type { AxisRequest, AxisResult } from "../core/axis";
 import { hasEnteredObservations } from "../planning/changes";
 import type { ReportSnapshot } from "../reporting/snapshot";
+import type { ExportScope, FileSources } from "../storage/exchange";
 import type { StoredPayload } from "../storage/file";
 import type { LocalConfirmedTrial, IndexedTrialRepository } from "../storage/indexedDb";
 import { captureReportAction, prepareArchivedReportWrite, prepareWrite, separateCopy, stateAfterWrite,
@@ -61,6 +62,23 @@ function failureText(f: Failure) {
  * the inputs. A keystroke only replaces references; capture/hash happens at a save boundary. */
 export class LocalSession {
   private view = blank();
+  private contentVersion = 0;
+  get fileVersion() { return this.contentVersion; }
+
+  filePreview() {
+    if (!this.sources) return null;
+    return { ...this.sources, version: this.fileVersion, runCount: this.runs.length, reportCount: this.reports.length };
+  }
+
+  async fileSources(scope: ExportScope, version: number): Promise<FileSources> {
+    const sources = this.sources;
+    if (!sources || version !== this.fileVersion) throw new Error("Редакция изменилась. Обновите предпросмотр файла.");
+    const reports = scope === "history" ? this.reports : [];
+    const runs = scope === "history" ? await Promise.all(this.runs.map(r => r.ready)) : [];
+    if (version !== this.fileVersion) throw new Error("Во время подготовки появились новые данные. Обновите предпросмотр файла.");
+    return { sources, runs, reports };
+  }
+
   private confirmedHistory = historyCounts([], []);
 
   pendingHistory(): HistoryCounts {
@@ -107,6 +125,7 @@ export class LocalSession {
     this.timer = setTimeout(() => { void this.flush(false); }, this.delay);
   }
   private reset() {
+    this.contentVersion++;
     this.stopTimer();
     this.epoch++;
     this.confirmedHistory = historyCounts([], []);
@@ -138,8 +157,20 @@ export class LocalSession {
     this.publish({ ...blank(), storageVersion: confirmed.storageVersion, savedAt: confirmed.savedAt,
       state: "saved", history: this.history(), runDates: { ...confirmed.runDates } });
   }
+  /** An explicitly opened file begins as an unsaved draft even if a local database is available. */
+  openFile(sources: LocalSources, history: TrialHistory, generation: string | null) {
+    this.reset();
+    this.sources = sources;
+    this.generation = generation;
+    this.runs = history.runs.map(value => ({ id: value.runId, value, ready: Promise.resolve(value) }));
+    this.reports = history.reports;
+    this.steps.push({ kind: "save", sources, runs: this.runs, reports: this.reports });
+    this.publish({ ...blank(), state: "dirty", dirty: true, history: this.history() });
+  }
+
   private enqueue(kind: Kind, proof?: ReportActionReceipt, preserveSource = false) {
     if (!this.sources) return;
+    this.contentVersion++;
     const step: Step = { kind, sources: this.sources, runs: this.runs, reports: this.reports, proof, preserveSource };
     const last = this.steps.at(-1);
     if (kind === "save" && last?.kind === "save" && !last.preserveSource && last !== this.locked) this.steps.pop();

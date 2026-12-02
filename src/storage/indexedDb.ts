@@ -29,6 +29,8 @@ export interface TrialListing extends ReadVersion {
   corrupted?: boolean;
 }
 export interface LocalConfirmedTrial extends ConfirmedTrial {
+  /** Verified hash of the canonical aggregate stored in IndexedDB. */
+  contentDigest?: string;
   /** Runtime-only reservations from this trial's validated immutable checkpoints. */
   checkpointPositionIds?: string[];
   generation: string;
@@ -170,7 +172,7 @@ async function unpack(row: LocalSnapshot | undefined, expected: ReadVersion, gen
         Object.getPrototypeOf(row.runDates) !== Object.prototype) throw corrupt();
     const ids = new Set(payload.runs.map(r => r.runId));
     for (const [runId, at] of Object.entries(row.runDates)) if (!ids.has(runId) || !utc(at)) throw corrupt();
-    return { ...expected, generation, payload, savedAt: row.savedAt, runDates: row.runDates };
+    return { ...expected, generation, payload, contentDigest: row.digest, savedAt: row.savedAt, runDates: row.runDates };
   } catch {
     throw corrupt();
   }
@@ -245,6 +247,12 @@ export class IndexedTrialRepository implements TrialRepository {
   readHead(trialId: string) {
     return reply(async () => transaction(await this.database(), ["heads"], "readonly", async tx =>
       head(await request(tx.objectStore("heads").get(trialId)), trialId)));
+  }
+  fileSlot(trialId: string) {
+    return reply(async () => transaction(await this.database(), ["meta", "heads"], "readonly", async tx => {
+      const [stamp, row] = await Promise.all([readStamp(tx), request(tx.objectStore("heads").get(trialId))]);
+      return { generation: stamp.generation, head: head(row, trialId) };
+    }));
   }
   private async confirmed(db: IDBDatabase, trialId: string, expectedVersion?: string, includeCheckpoints = false) {
     const names = ["meta", "heads", "snapshots"];

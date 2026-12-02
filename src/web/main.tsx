@@ -31,6 +31,7 @@ import { LocalSession, type LocalSources } from "./localSession";
 import { LocalTrialList, SaveControls, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
 import { countEntered } from "../storage/trial";
 import { rememberPositionIds } from "../storage/positionHistory";
+import { TrialExchange, type FileOpening } from "./TrialExchange";
 import { TrialHistory } from "./TrialHistory";
 import { useTrialCatalogue, valueOf } from "./trialCatalogue";
 
@@ -233,7 +234,7 @@ function App() {
     active.current = r;
     setReq(r);
   }
-  function showTrial(sources: LocalSources, stored?: LocalTrial) {
+  function showTrial(sources: LocalSources, stored?: LocalTrial, file?: FileOpening) {
     const request = sources.request;
     install(request);
     storeRecord(sources.record);
@@ -245,18 +246,18 @@ function App() {
     select(request.inputs.positions[0]?.positionId ?? "");
     nextId.current = 6;
     usedIds.current = new Set(request.inputs.positions.map(p => p.positionId));
-    if (stored) {
-      rememberPositionIds(usedIds.current, stored.payload);
-      for (const id of stored.checkpointPositionIds ?? []) usedIds.current.add(id);
-    }
+    const payload = stored?.payload ?? file?.payload;
+    if (payload) rememberPositionIds(usedIds.current, payload);
+    for (const id of stored?.checkpointPositionIds ?? []) usedIds.current.add(id);
     if (stored) local.open(stored);
+    else if (file) local.openFile(sources, file.payload, file.generation);
     else local.start(sources);
     setStale(false);
     setCurrent(null);
     setIssue(null);
     setBusy(false);
     setProblem("");
-    setInputState(stored
+    setInputState(payload
       ? (checkAxisInputs(request.inputs).valid ? "Восстановлены и проверены" : "Восстановлены · требуется проверка ввода")
       : "Ожидает проверки");
     go("Испытание");
@@ -561,6 +562,8 @@ function App() {
           <strong aria-hidden="true">i</strong>
           <span>{warning}</span>
         </div>
+        <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
+          install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
         {page === "Начало" ? (
           <>
             <Home start={start} />
