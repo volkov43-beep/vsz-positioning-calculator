@@ -7,7 +7,7 @@ import { geometry } from "./geometry";
 import { assessReversal } from "./reversal";
 import { issue, maxPositions, sourceRow, status, type PlanRequest, type PlanRow, type Review, type Rule } from "./types";
 
-async function assess(request: PlanRequest, supplied?: readonly PlanRow[], attestation?: Review) {
+async function assess(request: PlanRequest, supplied?: readonly PlanRow[], attestation?: Review, reservedIds?: ReadonlySet<string>) {
   const r = structuredClone(request);
   if (r.previousTargets === undefined) delete r.previousTargets;
   const g = geometry(r);
@@ -16,7 +16,8 @@ async function assess(request: PlanRequest, supplied?: readonly PlanRow[], attes
   const overLimit = supplied && supplied.length > maxPositions;
   if (overLimit) findings.push(issue("error", "PLAN_LIMIT", "Превышен ресурсный предел числа позиций.", "positions"));
   const rows = supplied ? (overLimit ? [] : supplied.map(sourceRow)) : generate(r, g, findings);
-  if (!supplied && rows.length) assignIds(r, g, rows, findings);
+  if (rows.length && (!supplied || reservedIds))
+    assignIds(r, g, rows, findings, reservedIds, !!supplied);
   if (supplied && !supplied.length) findings.push(issue("missing", "EMPTY_PLAN", "Укажите позиции плана.", "positions"));
   const draft = coordinates(r, rows, g, findings);
   const reversal = {
@@ -78,8 +79,13 @@ async function assess(request: PlanRequest, supplied?: readonly PlanRow[], attes
     pendingConditions: ["Согласование крайних позиций и охвата", "Влияние периодических ошибок", "Рабочая скорость после реверса"]
       .filter(condition => engineering.state !== "confirmed-listed" || !review?.conditions.includes(condition)) };
 }
-export function propose(request: PlanRequest) {
-  return assess(request);
+export function propose(request: PlanRequest, reservedIds?: ReadonlySet<string>) {
+  return assess(request, undefined, undefined, reservedIds);
+}
+/** Assign identities only while composing an editable proposal. Stored proposals are
+ * validated verbatim so their original version and evidence remain reproducible. */
+export function proposeRows(request: PlanRequest, rows: readonly PlanRow[], reservedIds: ReadonlySet<string>) {
+  return assess(request, rows, undefined, reservedIds);
 }
 export function validate(request: PlanRequest, rows: readonly PlanRow[], review?: Review) {
   return assess(request, rows, review);

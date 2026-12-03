@@ -6,7 +6,9 @@
 
 [Публичный калькулятор](https://volkov43-beep.github.io/vsz-positioning-calculator/) работает на версии из main. Планировщик целевых позиций опубликован после объединения [PR №14](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/14). [Как предложить, проверить и применить координаты](docs/demo-readiness/runbook.md#план-целевых-позиций).
 
-В [Draft PR №15](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/15) инженерный отчёт прошёл сквозную приёмку. В рабочей версии можно заполнить паспорт испытания, сверить все исходные измерения, скачать полный предварительный PDF и открыть печать. [Протокол проверки и ограничения](docs/meeting-03/final-acceptance.md).
+После объединения PR №15 в публичном калькуляторе можно заполнить паспорт испытания, сверить исходные измерения в инженерных таблицах, скачать предварительный PDF и открыть печать. [Проверка опубликованной версии и ограничения](docs/meeting-04/meeting-03-release.md).
+
+В рабочей ветке MEETING-04 можно сохранить редактируемое испытание в браузере, скачать его в формате JSON и открыть в другом профиле. [Сохранение и восстановление для инженера](docs/meeting-04/storage-recovery-runbook.md) · [Приёмка и контрольные файлы](docs/meeting-04/final-acceptance.md) · [Draft PR №16](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/16).
 
 ## Какие задачи должна решать первая версия
 

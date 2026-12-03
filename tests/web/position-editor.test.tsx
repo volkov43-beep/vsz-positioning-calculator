@@ -35,9 +35,14 @@ function key(input: HTMLInputElement, value: string) {
 }
 function revision() { return document.querySelector(".revision")!.textContent; }
 
+function homeDiscardingUnsavedChanges() {
+  click("Начало");
+  if (document.querySelector("dialog.local-dialog[open]")) click("Отказаться от несохранённых правок");
+}
+
 beforeEach(() => {
-  click("Начало"); click("Новый расчёт");
-  if (document.querySelector("dialog[open]")) click("Подтвердить");
+  homeDiscardingUnsavedChanges();
+  click("Новый расчёт");
 });
 
 it("accepts direct target edits and confirms deletion of an empty position by ID", () => {
@@ -135,9 +140,10 @@ it("retains report metadata through navigation and resets it for a new trial, in
   write(field("meta-operator"),"Учебный исполнитель");
   write(field("meta-serial"),"СИН-01");
   expect(revision()).toBe(old);
-  click("Начало"); click("Испытание");
+  click("Начало"); click("Остаться в испытании");
+  click("Мои испытания"); click("Испытание");
   expect(field("meta-operator").value).toBe("Учебный исполнитель");
-  click("Начало"); click("Загрузить пример T06"); click("Подтвердить");
+  homeDiscardingUnsavedChanges(); click("Загрузить пример T06");
   expect(field("meta-operator").value).toBe("");
   expect(field("meta-serial").value).toBe("");
   expect(field("meta-date").value).toBe("");

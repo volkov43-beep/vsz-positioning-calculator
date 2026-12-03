@@ -1,6 +1,7 @@
 import type { AxisInputs } from "../core/axis";
 import type { Observation, PositionInput } from "../core/contracts";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
+import { nextRevision } from "./revision";
 import { readMm } from "./decimal";
 import { validate, type Proposal } from "./planner";
 import { issue, sourceRow, type ExecutableRow, type Frame, type PlanBase } from "./types";
@@ -15,6 +16,7 @@ export interface ActiveTrial {
   inputs: AxisInputs;
   frame: Frame | null;
   lastApplied?: Receipt;
+  reservedPositionIds?: ReadonlySet<string>;
 }
 type ChangeKind = "added" | "removed" | "moved" | "reformatted" | "reordered" | "kept" | "frame-changed";
 interface Change {
@@ -115,6 +117,9 @@ export async function prepareApply(current: ActiveTrial, proposal: Proposal, exp
   const { positions: changes, fullTravel } = previewChanges(active, plan);
   if (changes.some(c => c.requiresPreservation))
     return { state: "requires-preservation" as const, guard, changes, fullTravel };
+  if (changes.some(c => (c.kind === "added" || c.kind === "moved" || c.kind === "frame-changed") &&
+      active.reservedPositionIds?.has(c.positionId)))
+    return conflict("Идентификатор новой цели уже использовался в этом испытании. Обновите предложение.", "positions");
   const positions = plan.positions.map((row, i) => {
     const targetMm = row.executableMm ?? row.rawMm;
     const source = old.get(row.positionId);
@@ -125,7 +130,9 @@ export async function prepareApply(current: ActiveTrial, proposal: Proposal, exp
   const inputs = { ...active.inputs, axis: { ...active.inputs.axis, fullTravelMm: plan.request.passport.fullTravelMm }, positions };
   const digest = await snapshotDigest(inputs);
   const changed = digest !== guard.inputDigest;
-  const next: Receipt = { ...receipt, inputDigest: digest, inputRevision: guard.inputRevision + (changed ? 1 : 0) };
+  const inputRevision = changed ? nextRevision(guard.inputRevision) : guard.inputRevision;
+  if (inputRevision === null) return { state: "revision-limit" as const, guard };
+  const next: Receipt = { ...receipt, inputDigest: digest, inputRevision };
   return { state: changed ? "ready" as const : "unchanged-inputs" as const, guard, changes, fullTravel, inputs,
     receipt: next, invalidateArithmetic: changed, reassessReport: true as const };
 }

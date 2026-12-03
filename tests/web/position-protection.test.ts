@@ -50,3 +50,20 @@ it("matches by unique ID, allows reordering and protects both series of a full p
   expect(blockedPositionEdit(old, { ...old, positions: old.positions.map(p => p === row ? { ...row, positionId: "p06" } : p) })?.reason).toBe("remove");
   expect(old).toEqual(preserved);
 });
+
+it("binds a cleared historical target to its exact coordinate and permits a new empty row", () => {
+  const old = trial("500.0", "");
+  const ids = new Set(["p03"]);
+  expect(blockedPositionEdit(old, trial("500.00", ""), ids)).toBeNull();
+  expect(blockedPositionEdit(old, trial("500.00000000000000001", ""), ids)).toEqual({ positionId: "p03", reason: "historical" });
+  expect(blockedPositionEdit(old, trial("600", ""), new Set(["another-id"]))).toBeNull();
+  expect(blockedPositionEdit(old, { ...old, positions: [] }, ids)).toBeNull();
+});
+
+it("reserves a removed historical ID against reinsertion while accepting a free replacement ID", () => {
+  const previous = { ...trial("500", ""), positions: [] };
+  const next = trial("600", "");
+  const ids = new Set(["p03"]);
+  expect(blockedPositionEdit(previous, next, ids)?.reason).toBe("historical");
+  expect(blockedPositionEdit(previous, { ...next, positions: [editorPosition("p06", "600")] }, ids)).toBeNull();
+});

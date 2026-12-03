@@ -1,0 +1,44 @@
+{
+  "updated": {
+    "originalDeleted": false,
+    "original": "7e5fabab-9814-4eda-8721-953e387a0396",
+    "copy": "bfeb6546-3754-4a33-ba2f-c8faad07cc62",
+    "runId": "4ac2c1f3-600a-4112-a880-d7bb8c62dcc1",
+    "reportId": "c5021f1c-1f8a-4322-a7d7-0324f5589226",
+    "issuance": null,
+    "historyAccessibleAfterCopy": false,
+    "savedSource": "−0,00700",
+    "observedPdfEvents": 1,
+    "copyVerifiedAfterRestart": true,
+    "copyRuns": 0,
+    "copyReports": 0
+  },
+  "deleted": {
+    "originalDeleted": true,
+    "original": "7be5a7e1-2266-4b1d-9ee7-dd41d6b40020",
+    "copy": "3cfe1c29-77a4-4b6f-a539-ec38fb50ea18",
+    "runId": "ed515cb8-96c3-48f0-a465-f7a3edba7035",
+    "reportId": "6b4a07ce-67e7-4461-9741-4d467796ea25",
+    "issuance": null,
+    "historyAccessibleAfterCopy": false,
+    "savedSource": "−0,00700",
+    "observedPdfEvents": 1,
+    "copyVerifiedAfterRestart": true,
+    "copyRuns": 0,
+    "copyReports": 0
+  },
+  "positions": {
+    "historical": "plan-2",
+    "historicalMm": "211.00",
+    "proposed": "plan-2",
+    "proposedMm": "207.273",
+    "manuallyAdded": "p07",
+    "editedMm": null,
+    "retainedHistoryAfterNewPlan": null,
+    "historicalRun": "71e483ed-dee7-477e-926f-93724e8c1c81",
+    "historicalReport": "ea9d4770-0196-4d50-99c3-d59ee01e2071"
+  },
+  "baseline": true,
+  "browser": "chromium",
+  "pageErrors": []
+}

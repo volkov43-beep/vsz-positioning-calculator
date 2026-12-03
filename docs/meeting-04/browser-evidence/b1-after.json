@@ -1,0 +1,44 @@
+{
+  "updated": {
+    "originalDeleted": false,
+    "original": "8f6a0532-6ced-4d12-90d9-ea81869765f5",
+    "copy": "840d0d37-bd5c-45dd-a376-5d3de28b67f4",
+    "runId": "64823005-a422-4c40-b3a0-2d88973831b7",
+    "reportId": "92e49b32-3af0-43df-8b30-c8a68407c692",
+    "issuance": "8ebe7d69-37cc-48f2-a0a9-efbf7de9d4aa",
+    "historyAccessibleAfterCopy": true,
+    "savedSource": "−0,00700",
+    "observedPdfEvents": 1,
+    "copyVerifiedAfterRestart": true,
+    "copyRuns": 0,
+    "copyReports": 0
+  },
+  "deleted": {
+    "originalDeleted": true,
+    "original": "684e3602-7798-4e99-88ed-fd7bf4e7213c",
+    "copy": "53208fb6-25b6-4aba-8e3e-46938f595c76",
+    "runId": "36ac1afb-a268-4dea-a3a0-f8a117c8fe96",
+    "reportId": "3330600e-fe7f-4590-bdff-eafd3d6b478a",
+    "issuance": "3824569d-b8cd-4d83-b63c-169f3ebac28e",
+    "historyAccessibleAfterCopy": true,
+    "savedSource": "−0,00700",
+    "observedPdfEvents": 1,
+    "copyVerifiedAfterRestart": true,
+    "copyRuns": 0,
+    "copyReports": 0
+  },
+  "positions": {
+    "historical": "plan-2",
+    "historicalMm": "211.00",
+    "proposed": "plan-6",
+    "proposedMm": "207.273",
+    "manuallyAdded": "p07",
+    "editedMm": "222.0000",
+    "retainedHistoryAfterNewPlan": true,
+    "historicalRun": "a5c17dd7-8ada-401d-b8c4-e512f8f79d10",
+    "historicalReport": "e5148083-bed9-4869-ae03-04a2870dbe03"
+  },
+  "baseline": false,
+  "browser": "chromium",
+  "pageErrors": []
+}

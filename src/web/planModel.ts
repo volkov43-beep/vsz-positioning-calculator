@@ -35,9 +35,9 @@ export function passport(axis: AxisRequest["inputs"]["axis"], f: PlanForm): Pass
     frame: { system: f.system, positiveDirection: f.positive },
     limits: f.min || f.max ? { minMm: f.min || null, maxMm: f.max || null } : null };
 }
-export function activeTrial(req: AxisRequest, session: PlanSession): ActiveTrial {
+export function activeTrial(req: AxisRequest, session: PlanSession, reservedPositionIds?: ReadonlySet<string>): ActiveTrial {
   return { trialId: req.trialId, inputs: req.inputs, inputRevision: req.inputRevision, conditionsVersion: String(session.serial),
-    frame: session.frame, ...(session.receipt && { lastApplied: session.receipt }) };
+    frame: session.frame, reservedPositionIds, ...(session.receipt && { lastApplied: session.receipt }) };
 }
 export async function planRequest(active: ActiveTrial, f: PlanForm): Promise<PlanRequest> {
   const end = (rawMm: string) => ({ rawMm: rawMm || null, status: "preliminary" as const,
@@ -63,11 +63,11 @@ export type CommitPlan = (active: ActiveTrial, plan: Proposal, wanted: () => boo
 
 export interface PositionEditBlock {
   positionId: string;
-  reason: "remove" | "target";
+  reason: "remove" | "target" | "historical";
 }
 
 // Compare against the live source, even if the candidate also clears observations.
-export function blockedPositionEdit(previous: AxisInputs, next: AxisInputs): PositionEditBlock | null {
+export function blockedPositionEdit(previous: AxisInputs, next: AxisInputs, historicalIds?: ReadonlySet<string>): PositionEditBlock | null {
   if (previous.positions === next.positions) return null;
   // A null entry means this ID would refer to multiple targets in the candidate.
   const byId = new Map<string, PositionInput | null>();
@@ -75,11 +75,19 @@ export function blockedPositionEdit(previous: AxisInputs, next: AxisInputs): Pos
     byId.set(row.positionId, byId.has(row.positionId) ? null : row);
   for (const old of previous.positions) {
     const row = byId.get(old.positionId);
-    if (row === old || !hasEnteredObservations(old)) continue;
-    if (row === undefined) return { positionId: old.positionId, reason: "remove" };
-    if (row === null || (row.targetMm !== old.targetMm && !sameTarget(old.targetMm, row.targetMm)))
-      return { positionId: old.positionId, reason: "target" };
+    byId.delete(old.positionId);
+    if (row === old) continue;
+    const measured = hasEnteredObservations(old);
+    if (row === undefined) {
+      if (measured) return { positionId: old.positionId, reason: "remove" };
+    } else if ((measured || historicalIds?.has(old.positionId)) &&
+        (!row || (row.targetMm !== old.targetMm && !sameTarget(old.targetMm, row.targetMm)))) {
+      return { positionId: old.positionId, reason: measured ? "target" : "historical" };
+    }
   }
+  // The remaining IDs are additions. Removing an empty historical row never releases its ID.
+  for (const id of byId.keys())
+    if (historicalIds?.has(id)) return { positionId: id, reason: "historical" };
   return null;
 }
 

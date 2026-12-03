@@ -1,0 +1,356 @@
+{
+  "sourceCommit": "0e36c7be3eae9660b48044f5ab0dc89d31007496",
+  "browser": "Google Chrome for Testing 159.0.8154.6",
+  "build": {
+    "before": {
+      "indexSHA256": "2eca1a400ec5ac96642661af3105df4febfa4b41da995671c41f534f54c9f814",
+      "entry": "./assets/app-COn0WNm5.js",
+      "entrySHA256": "6e17f2c96fb6602d24efc4133b6f5e57d40f55a9d04b90d05cba49b589cd7119"
+    },
+    "after": {
+      "indexSHA256": "41b1bce0fd8865b1f57943bb0f041649e4fbaac277268bbd05bda801b545c3a6",
+      "entry": "./assets/app-B3YwtTJ7.js",
+      "entrySHA256": "a679482795cb2605748a4e481b40b364d739c4d07ded1795e0f077d70d87140c"
+    }
+  },
+  "unit": {
+    "baselinePassed": 813,
+    "finalPassed": 821,
+    "missingBaseline": 0,
+    "added": [
+      "checks the receipt before accepting a new target at revision 9007199254740990",
+      "checks the receipt before accepting a new target at revision 9007199254740991",
+      "can accept a plan with unchanged arithmetic at the last valid input revision",
+      "opens and re-exports the exact supported boundary file input-revision-max",
+      "opens and re-exports the exact supported boundary file planning-serial-max",
+      "rejects rebinding an explicitly cleared historical row inside a single atomic command",
+      "binds a cleared historical target to its exact coordinate and permits a new empty row",
+      "reserves a removed historical ID against reinsertion while accepting a free replacement ID"
+    ]
+  },
+  "samples": {
+    "input-revision-max.vsz-trial.json": {
+      "bytes": 4099,
+      "sha256": "435fc242b8f00c79c1b7d8e5124c7440d993a403a1f37fde4453a6cd776e4039",
+      "digest": "ef6da0466e68d1569bee6dccc3d18484354087511caa3381f08626db9ee33ab9"
+    },
+    "planning-serial-max.vsz-trial.json": {
+      "bytes": 4103,
+      "sha256": "eab135a0db016e37d4009724069e9f62aef6eb0f02282453b83c4b5b2a85364c",
+      "digest": "82fe81e9081e2b68b24bbc261a01a1a4bc03cb9cd7dfbebd22094c7fb03054a0"
+    }
+  },
+  "before": {
+    "identity": {
+      "t06": {
+        "A": "35.77708763999664",
+        "A_up": "35.77708763999664",
+        "A_down": "0",
+        "E": "4",
+        "E_up": "4",
+        "E_down": "0",
+        "M": "2",
+        "R": "35.77708763999664",
+        "R_up": "35.77708763999664",
+        "R_down": "0",
+        "B": "4",
+        "Bbar": "0.8"
+      },
+      "pdfPages": 9,
+      "run": "06562b0f-821f-47a9-b6e2-dd4f55aab604",
+      "report": "e441453b-3790-4a3f-9b67-f57b84478fee",
+      "paths": {
+        "live": {
+          "current": "600",
+          "historical": "500",
+          "allStoresUnchanged": false
+        },
+        "restored": {
+          "current": "600",
+          "historical": "500",
+          "allStoresUnchanged": false
+        },
+        "file": {
+          "current": "600",
+          "historical": "500",
+          "allStoresUnchanged": false
+        }
+      }
+    },
+    "revisions": {
+      "input-observation": {
+        "acceptedValue": "21",
+        "visibleRevision": "Редакция 9007199254740992",
+        "save": "error",
+        "exportError": "FILE_STRUCTURE · trial.inputRevision — ожидается безопасное целое от нуля Текущие данные не заменены. Вернитесь к предпросмотру и проверьте состав файла."
+      },
+      "input-coordinate": {
+        "acceptedValue": "500.00",
+        "visibleRevision": "Редакция 9007199254740992",
+        "save": "error",
+        "exportError": "FILE_STRUCTURE · trial.inputRevision — ожидается безопасное целое от нуля Текущие данные не заменены. Вернитесь к предпросмотру и проверьте состав файла."
+      },
+      "input-form": {
+        "refused": false,
+        "storesUnchanged": false,
+        "inputRevision": 9007199254740991,
+        "serial": 2,
+        "exportSHA256": "6d15e431c11392b201a3dcaf5404b95897301cb2eeb060313fbb6a2227fe0130"
+      },
+      "input-basis": {
+        "refused": false,
+        "storesUnchanged": false,
+        "inputRevision": 9007199254740991,
+        "serial": 2,
+        "exportSHA256": "5af4254b4d67d359d5c7fd5bc33a6edc33f494aa55aa73b8ea55948be5f0d6b9"
+      },
+      "planning-observation": {
+        "refused": false,
+        "storesUnchanged": false,
+        "inputRevision": 2,
+        "serial": 9007199254740991,
+        "exportSHA256": "9474037521b3929309971c03b0f3396994ddcbd2fdd3e8f10113c3d049f89ec9"
+      },
+      "planning-coordinate": {
+        "acceptedValue": "500.00",
+        "visibleRevision": "Редакция 2",
+        "save": "error",
+        "exportError": "FILE_STRUCTURE · trial.planning.serial — ожидается безопасное целое от нуля Текущие данные не заменены. Вернитесь к предпросмотру и проверьте состав файла."
+      },
+      "planning-form": {
+        "acceptedValue": "8",
+        "visibleRevision": "Редакция 1",
+        "save": "error",
+        "exportError": "FILE_STRUCTURE · trial.planning.serial — ожидается безопасное целое от нуля Текущие данные не заменены. Вернитесь к предпросмотру и проверьте состав файла."
+      },
+      "planning-basis": {
+        "acceptedValue": "Учебная проверка",
+        "visibleRevision": "Редакция 1",
+        "save": "error",
+        "exportError": "FILE_STRUCTURE · trial.planning.serial — ожидается безопасное целое от нуля Текущие данные не заменены. Вернитесь к предпросмотру и проверьте состав файла."
+      }
+    }
+  },
+  "boundaries": {
+    "input": {
+      "lastAccepted": 9007199254740991,
+      "unchangedAfterNextEdit": true
+    },
+    "planning": {
+      "lastAccepted": 9007199254740991,
+      "unchangedAfterNextEdit": true
+    }
+  },
+  "copy": {
+    "originalToken": "fea878b8-52a9-4bd2-816d-0aedd6d525f9",
+    "originalHistory": [
+      1,
+      1
+    ],
+    "copyHasNewId": true,
+    "copyCounters": [
+      1,
+      1
+    ],
+    "copyCanSave": true
+  },
+  "identity": {
+    "t06": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "pdfPages": 9,
+    "run": "86cc5d77-a222-4a6d-9a8c-a9f4ba487b8f",
+    "report": "ae480950-a186-4d60-a906-955e5ace04ef",
+    "paths": {
+      "live": {
+        "current": "500",
+        "historical": "500",
+        "allStoresUnchanged": true
+      },
+      "restored": {
+        "current": "500",
+        "historical": "500",
+        "allStoresUnchanged": true
+      },
+      "file": {
+        "current": "500",
+        "historical": "500",
+        "allStoresUnchanged": true
+      }
+    },
+    "replacement": [
+      "p06",
+      "600"
+    ]
+  },
+  "pending": {
+    "pendingRunAndReport": true,
+    "acceptedPlanWithoutRun": true,
+    "retiredSessionPlan": true,
+    "planTarget": [
+      "plan-x-02",
+      "261.250"
+    ]
+  },
+  "receipts": {
+    "lastReceipt": {
+      "base": 9007199254740990,
+      "inputRevision": 9007199254740991,
+      "receipt": 9007199254740991
+    },
+    "exhausted": {
+      "refusedBeforeReceipt": true,
+      "storesUnchanged": true
+    }
+  },
+  "revisions": {
+    "input-observation": {
+      "refused": true,
+      "storesUnchanged": true,
+      "inputRevision": 9007199254740991,
+      "serial": 1,
+      "exportSHA256": "4db592300a90ea22a16e979c8597cf0d188435f4cab1a7eb028d6bb3b2bd5645"
+    },
+    "input-coordinate": {
+      "refused": true,
+      "storesUnchanged": true,
+      "inputRevision": 9007199254740991,
+      "serial": 1,
+      "exportSHA256": "0057ab2b9c9db301f32993fa18a762096b65a327632b875881ec39aa675fe118"
+    },
+    "input-form": {
+      "refused": false,
+      "storesUnchanged": false,
+      "inputRevision": 9007199254740991,
+      "serial": 2,
+      "exportSHA256": "94627960c974cd0b1c1373da0d50bb6bd57723589ba4a59e926182df9e3200b0"
+    },
+    "input-basis": {
+      "refused": false,
+      "storesUnchanged": false,
+      "inputRevision": 9007199254740991,
+      "serial": 2,
+      "exportSHA256": "ffec8d07425d6740748e813bae745f6f4c5d3fd0177214a386d5b3020968fccd"
+    },
+    "planning-observation": {
+      "refused": false,
+      "storesUnchanged": false,
+      "inputRevision": 2,
+      "serial": 9007199254740991,
+      "exportSHA256": "593cbd916755ec7fde317e0f71e9e3a0c3ee399b554c6068c0d4714d5b91acdc"
+    },
+    "planning-coordinate": {
+      "refused": true,
+      "storesUnchanged": true,
+      "inputRevision": 1,
+      "serial": 9007199254740991,
+      "exportSHA256": "39994455b2f82f50699cb2e26b81aefe711075e984b9570fc12c4a349004e2ab"
+    },
+    "planning-form": {
+      "refused": true,
+      "storesUnchanged": true,
+      "inputRevision": 1,
+      "serial": 9007199254740991,
+      "exportSHA256": "8ff872546d3031b71a27b2b0d37cf341ca290c06f0c67fd107f9b3a69e4fb3f4"
+    },
+    "planning-basis": {
+      "refused": true,
+      "storesUnchanged": true,
+      "inputRevision": 1,
+      "serial": 9007199254740991,
+      "exportSHA256": "051c9eb5ff6dd3edd028e4753574869a9f7c41c0d23dcb76a0a620f299cdc48b"
+    }
+  },
+  "atomic": {
+    "batch": {
+      "oldToken": "a7a053dd-4e5d-4df5-8fc3-85feb6a96efa",
+      "afterAbortToken": "a7a053dd-4e5d-4df5-8fc3-85feb6a96efa",
+      "oldRaw": "20",
+      "afterAbortRaw": "20",
+      "oldHistory": [
+        1,
+        1
+      ],
+      "afterAbortHistory": [
+        1,
+        1
+      ],
+      "allStoresIdentical": true
+    },
+    "errors": {
+      "constructor": "unavailable",
+      "request": "error"
+    },
+    "deleteCancelled": true,
+    "deleteAborted": true,
+    "deleteConflictPreservedWinner": true,
+    "downloadSha256AfterDelete": "24d284af24b37553b96b3471456c66e0f034f5221b95b6760f45cc4c62ed7a79"
+  },
+  "prior": {
+    "updated": {
+      "originalDeleted": false,
+      "original": "7c8195cc-6667-48ce-9d97-945665df1419",
+      "copy": "83b567ef-6d54-41ec-af1e-82ef64f0cf60",
+      "runId": "49aafd40-5b74-4889-83fc-0f81e0c6cfa3",
+      "reportId": "8a2fdb43-fe91-4e01-947b-ada155d48bff",
+      "issuance": "0d6512f0-e8b1-49f2-ac78-38e7d8086ddc",
+      "historyAccessibleAfterCopy": true,
+      "savedSource": "−0,00700",
+      "observedPdfEvents": 1,
+      "copyVerifiedAfterRestart": true,
+      "copyRuns": 0,
+      "copyReports": 0
+    },
+    "deleted": {
+      "originalDeleted": true,
+      "original": "7b0c8a37-2ade-4e22-9487-86d03d11de9d",
+      "copy": "a9cd5799-990c-470a-8031-3cf944945b39",
+      "runId": "2aceac7c-50ff-4949-a2f8-440b6767f195",
+      "reportId": "078df3da-6047-4b2d-9d73-9d08f8c6cd8a",
+      "issuance": "066e08c4-388d-431e-9438-ab8948f3cd6b",
+      "historyAccessibleAfterCopy": true,
+      "savedSource": "−0,00700",
+      "observedPdfEvents": 1,
+      "copyVerifiedAfterRestart": true,
+      "copyRuns": 0,
+      "copyReports": 0
+    },
+    "positions": {
+      "historical": "plan-2",
+      "historicalMm": "211.00",
+      "proposed": "plan-6",
+      "proposedMm": "207.273",
+      "manuallyAdded": "p07",
+      "editedMm": "222.0000",
+      "retainedHistoryAfterNewPlan": true,
+      "historicalRun": "382301b6-1420-4404-98c6-fb0e960cb805",
+      "historicalReport": "2fa9e265-4ffa-44e3-b915-1a0b8d06c5cf"
+    },
+    "baseline": false,
+    "browser": "chromium",
+    "pageErrors": []
+  },
+  "native": [
+    "PASS real open/create/read; mixed units and reordered repeats; accepted plan; run/report history; three idempotent retries",
+    "PASS stale second connection rejected; invalid source preserved; separate entry count and numerical readiness",
+    "PASS checkpoint; independent copy; successful put followed by native abort; prior head, snapshot and receipts intact; retry succeeded",
+    "PASS single corrupt snapshot rejected without clearing catalogue or neighbouring trial",
+    "PASS delete + clear atomically remove related records; retries and old-tab resurrection checked",
+    "PASS native blocked and versionchange; refused upgrade rolls back preserving every source; higher DB version rejected; unavailable factory",
+    "PASS checkpoint-only historical ID after reopening; original matrix and neighbouring trial isolated",
+    "PASS report-only ID in the stored historical proposal with no live plan or matching run position",
+    "PASS editor restores original unit, repeat address and null; editing one raw preserves wire order; save excludes measured coordinate buffer",
+    "PASS real Chromium quota refusal: Браузер отказал в записи из-за нехватки свободного места."
+  ]
+}

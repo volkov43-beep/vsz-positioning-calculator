@@ -1,0 +1,322 @@
+{
+  "manual": {
+    "targets": [
+      "40.000",
+      "182",
+      "395",
+      "679",
+      "821",
+      "1034",
+      "1318",
+      "1460.000"
+    ],
+    "metrics": {
+      "A": "341.506525869126",
+      "A_up": "299.35552852747014",
+      "A_down": "341.506525869126",
+      "E": "42.8004",
+      "E_up": "42.8004",
+      "E_down": "33.608000000000004",
+      "M": "28.8002",
+      "R": "341.506525869126",
+      "R_up": "275.8064040010674",
+      "R_down": "341.506525869126",
+      "B": "27.8042",
+      "Bbar": "1.2019499999999996"
+    },
+    "initial": {
+      "id": "585b1413-d992-4189-a0ee-35a4724454dd",
+      "run": "0773a2f1-6d10-4bbb-b85f-228db92d2f99",
+      "record": "e7ced227-0671-43cb-bbc8-c484815eeccf",
+      "rev": "83 / 8bdd2e855c9b12015e75176dc5feec3e0114248c3bbc228747c732fc5fa5368e",
+      "generated": "2026-12-02T07:23:17.872Z"
+    }
+  },
+  "protection": {
+    "position": "plan-1",
+    "reason": "plan-1. Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике.",
+    "oldRevision": "Редакция 83",
+    "afterRecordEdit": {
+      "id": "77b27a2f-3055-482c-8672-5e3974f1c50f",
+      "run": "0773a2f1-6d10-4bbb-b85f-228db92d2f99",
+      "record": "0ffcc9c1-5ded-4613-b6b3-cbea50ec6441",
+      "rev": "83 / 8bdd2e855c9b12015e75176dc5feec3e0114248c3bbc228747c732fc5fa5368e",
+      "generated": "2026-12-02T07:23:18.474Z"
+    }
+  },
+  "print": {
+    "pages": [
+      {
+        "page": 1,
+        "chars": 980
+      },
+      {
+        "page": 2,
+        "chars": 879
+      },
+      {
+        "page": 3,
+        "chars": 991
+      },
+      {
+        "page": 4,
+        "chars": 1100
+      },
+      {
+        "page": 5,
+        "chars": 950
+      },
+      {
+        "page": 6,
+        "chars": 253
+      },
+      {
+        "page": 7,
+        "chars": 281
+      },
+      {
+        "page": 8,
+        "chars": 1088
+      },
+      {
+        "page": 9,
+        "chars": 2184
+      },
+      {
+        "page": 10,
+        "chars": 1634
+      },
+      {
+        "page": 11,
+        "chars": 1396
+      },
+      {
+        "page": 12,
+        "chars": 1211
+      },
+      {
+        "page": 13,
+        "chars": 876
+      }
+    ],
+    "beforeprint": "1"
+  },
+  "width390": [
+    330,
+    782,
+    452,
+    390,
+    390
+  ],
+  "width360": [
+    302,
+    782,
+    480,
+    360,
+    360
+  ],
+  "width320": [
+    264,
+    782,
+    518,
+    320,
+    320
+  ],
+  "T06": {
+    "base": {
+      "id": "7baba898-0665-4d93-9c0b-27f54455cb37",
+      "run": "f81b0ac7-1edd-4158-9303-c03c377c2f3b",
+      "record": "030e139f-02df-46bb-8629-8abe2d655e75",
+      "rev": "1 / 95e36c64fa41e625a5fb93b30c07f4bda25b79bd4d7050782c5e2f08ed5b3307",
+      "generated": "2026-12-02T07:23:21.262Z"
+    },
+    "metrics": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "edited": {
+      "id": "5ef6479f-6ceb-43fc-bad1-afe9eeb8eebf",
+      "run": "a741baf8-caaa-4790-aaed-72aba0ff5eee",
+      "record": "3ef0fb20-aee9-4661-a2ad-c9853aa3762c",
+      "rev": "2 / bcf0f1d578058792354a476ba0af19f3a2dddca2566506796cbf4b178d63e228",
+      "generated": "2026-12-02T07:23:21.910Z"
+    },
+    "zero": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    },
+    "curves": [
+      "92,102 223.5,102 355,102 486.5,102 618,102",
+      "92,102 223.5,102 355,102 486.5,102 618,102",
+      "92,102 223.5,102 355,102 486.5,102 618,102",
+      "92,102 223.5,102 355,102 486.5,102 618,102",
+      "92,102 223.5,102 355,102 486.5,102 618,102",
+      "92,102 223.5,102 355,102 486.5,102 618,102"
+    ]
+  },
+  "pdfs": {
+    "manual": {
+      "pages": 11,
+      "size": 125007,
+      "sha256": "8e235222cc00de97e6198d0c61ee19c64d23876addef2455574844ebff081364",
+      "raw_count": 80
+    },
+    "mobile-390": {
+      "pages": 11,
+      "size": 125007,
+      "sha256": "3d3ccb43154f78a441eb08d8357690438ce84da12aaef8ef16d040624c861be2",
+      "raw_count": 80
+    },
+    "mobile-360": {
+      "pages": 11,
+      "size": 125007,
+      "sha256": "a3383d456fa7bfab8888c4bb816e5bed0c528a6ef21fb35755b28bceb196b9a2",
+      "raw_count": 80
+    },
+    "mobile-320": {
+      "pages": 11,
+      "size": 125007,
+      "sha256": "52ed62a49f96243d71d9888b4b36c5a2a6b4b686f7042c05bc31f15697b8e598",
+      "raw_count": 80
+    },
+    "T06": {
+      "pages": 9,
+      "size": 98724,
+      "sha256": "3133e33a49a93a803d5c17472d1c3051a1317296390772e069f5f86a07a72db0",
+      "raw_count": 50
+    },
+    "zero": {
+      "pages": 9,
+      "size": 97345,
+      "sha256": "add6f89cd108d185e0722f817b34a51865c51e0207411cd5071f3dd7da42d809",
+      "raw_count": 50
+    }
+  },
+  "network": {
+    "requests": [
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        null
+      ],
+      [
+        "GET",
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        null
+      ]
+    ],
+    "responses": [
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        "text/html; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        "text/css; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        "application/javascript; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        "text/html; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        "text/css; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        "application/javascript; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+        "text/html; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-7cnG0lkL.css",
+        "text/css; charset=utf-8"
+      ],
+      [
+        200,
+        "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BnrDyoo4.js",
+        "application/javascript; charset=utf-8"
+      ]
+    ],
+    "errors": []
+  },
+  "newSession": {
+    "reload": true,
+    "newTab": true,
+    "finishedUTC": "2026-12-02T07:23:23.731Z"
+  },
+  "check": "MEETING-03-RELEASE",
+  "sha": "779024d5bb5e94dbc2306b5f22131034885004ac",
+  "browser": "Chromium 153.0.8010.0 headless",
+  "workflowRunId": 46825451939,
+  "deploymentId": 8218543824
+}

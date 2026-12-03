@@ -1,0 +1,1277 @@
+{
+  "batch-abort": {
+    "oldToken": "03d967e2-dc25-4dc1-a97c-92b9eb3c4546",
+    "afterAbortToken": "03d967e2-dc25-4dc1-a97c-92b9eb3c4546",
+    "oldRaw": "20",
+    "afterAbortRaw": "20",
+    "oldHistory": [
+      1,
+      1
+    ],
+    "afterAbortHistory": [
+      1,
+      1
+    ],
+    "allStoresIdentical": true
+  },
+  "concurrent": {
+    "outcomes": [
+      "conflict",
+      "saved"
+    ],
+    "winningPair": [
+      "0",
+      "22.00"
+    ],
+    "exportedLosingPair": [
+      "11,00",
+      "0"
+    ],
+    "historyWinner": [
+      "bdcd471b-95ec-412f-9ac2-011eef5be857",
+      "eb7087c3-17b6-4534-9c98-85298d078721"
+    ]
+  },
+  "corrupt": {
+    "rejected": {
+      "sign": "FILE_INTEGRITY",
+      "trailingZero": "FILE_INTEGRITY",
+      "coordinate": "FILE_INTEGRITY",
+      "sourceUnit": "FILE_INTEGRITY",
+      "repeat": "FILE_INTEGRITY",
+      "trialId": "FILE_INTEGRITY",
+      "inputRevision": "FILE_INTEGRITY",
+      "reportLink": "FILE_INTEGRITY",
+      "result": "FILE_INTEGRITY",
+      "empty": "FILE_STRUCTURE",
+      "unknownFormat": "FILE_VERSION",
+      "missingReferencedRun": "FILE_STRUCTURE",
+      "changedResultResealed": "FILE_STRUCTURE"
+    },
+    "reformatAccepted": true,
+    "requests": [],
+    "priorReport": "8e338bca-6b16-4f8b-9b2a-3ee39c58087e"
+  },
+  "crash": {
+    "closedDuring": "saving",
+    "processTerminatedDuring": "saving",
+    "lastConfirmed": "13,000",
+    "allStoresUnchanged": true
+  },
+  "draft": {
+    "addressLengths": {
+      "p01-raw-up-1": 1,
+      "p01-raw-up-2": 2,
+      "p01-raw-up-3": 8,
+      "p01-raw-up-4": 6,
+      "p01-raw-up-5": 3,
+      "p02-raw-down-1": 3,
+      "p02-raw-down-2": 1,
+      "p02-raw-down-3": 4096
+    },
+    "emptyCoordinates": 4,
+    "inputDigest": "4b264d07f0af45fd79468814e352c67988d63a4184777dfd57ff44e0aa6c2fee",
+    "exact": true
+  },
+  "engineer": {
+    "positionsMm": [
+      "40",
+      "182",
+      "395",
+      "679",
+      "821",
+      "1034",
+      "1318",
+      "1460"
+    ],
+    "observations": 80,
+    "metrics": {
+      "A": "81.32455532033676",
+      "A_up": "76.32455532033676",
+      "A_down": "76.32455532033676",
+      "E": "75",
+      "E_up": "70",
+      "E_down": "70",
+      "M": "70",
+      "R": "11.324555320336758",
+      "R_up": "6.324555320336759",
+      "R_down": "6.324555320336759",
+      "B": "5",
+      "Bbar": "-5"
+    },
+    "inputDigest": "c3980eec28a5072d4b68756298475d01f93a5517e372bd7d0a34bc9c29699e5b",
+    "runIds": [
+      "da8bf13c-95c5-4012-a6ed-aae698874f7e",
+      "95225232-e7b9-45fc-85c1-cd9cd7cf5893",
+      "d5bef5cd-3fd2-4779-b3f4-3376d9693505"
+    ],
+    "reportIds": [
+      "cf939319-8f19-44db-ab08-4e5886011db4",
+      "83ba6605-8cbc-4530-a897-1b658c11bde1",
+      "8d0e20a6-0f6b-4083-b27f-ee5a611fe88e"
+    ],
+    "pdfPages": [
+      11,
+      11,
+      11
+    ],
+    "printPages": 13,
+    "httpAfterLoad": [],
+    "pageErrors": [],
+    "browserReceived": "Firefox 159.0"
+  },
+  "fault": {
+    "batch": {
+      "oldToken": "03d967e2-dc25-4dc1-a97c-92b9eb3c4546",
+      "afterAbortToken": "03d967e2-dc25-4dc1-a97c-92b9eb3c4546",
+      "oldRaw": "20",
+      "afterAbortRaw": "20",
+      "oldHistory": [
+        1,
+        1
+      ],
+      "afterAbortHistory": [
+        1,
+        1
+      ],
+      "allStoresIdentical": true
+    },
+    "errors": {
+      "constructor": "unavailable",
+      "request": "error"
+    },
+    "deleteCancelled": true,
+    "deleteAborted": true,
+    "deleteConflictPreservedWinner": true,
+    "downloadSha256AfterDelete": "97ed36cf31c9ffb902a082877a2486ec59304b69a58d15e18ab606b18daf9ffb"
+  },
+  "files": {
+    "version": "159.0.8154.6",
+    "files": [
+      {
+        "file": "01-draft.vsz-trial.json",
+        "format": "1.0",
+        "positions": 5,
+        "slots": 50,
+        "entered": 8,
+        "runs": 0,
+        "reports": 0,
+        "bytes": 8059,
+        "sha256": "26a5279cf75a0c9b2f3e51f1c229c968a970df3435767da49cb6bade85d513a8",
+        "inputDigest": "4b264d07f0af45fd79468814e352c67988d63a4184777dfd57ff44e0aa6c2fee",
+        "identicalBytesAfterReopen": true
+      },
+      {
+        "file": "02-t06.vsz-trial.json",
+        "format": "1.0",
+        "positions": 5,
+        "slots": 50,
+        "entered": 50,
+        "runs": 0,
+        "reports": 0,
+        "bytes": 4044,
+        "sha256": "4090896d9e292ae2560d720ec026566785295c491b0139a4c61e71909259d6f3",
+        "inputDigest": "95e36c64fa41e625a5fb93b30c07f4bda25b79bd4d7050782c5e2f08ed5b3307",
+        "identicalBytesAfterReopen": true
+      },
+      {
+        "file": "03-t06-history.vsz-trial.json",
+        "format": "1.0",
+        "positions": 5,
+        "slots": 50,
+        "entered": 50,
+        "runs": 2,
+        "reports": 3,
+        "bytes": 50868,
+        "sha256": "f9263f785cbe04b453ce089d89e635e3056861e169729e002adecee214007e75",
+        "inputDigest": "bcf0f1d578058792354a476ba0af19f3a2dddca2566506796cbf4b178d63e228",
+        "identicalBytesAfterReopen": true
+      },
+      {
+        "file": "04-planned.vsz-trial.json",
+        "format": "1.0",
+        "positions": 8,
+        "slots": 80,
+        "entered": 80,
+        "runs": 2,
+        "reports": 2,
+        "bytes": 64014,
+        "sha256": "dcd566ee894414e4cfd2d14d827fff37b6d23e4dafbcaf9b9439eda766307aee",
+        "inputDigest": "c3980eec28a5072d4b68756298475d01f93a5517e372bd7d0a34bc9c29699e5b",
+        "identicalBytesAfterReopen": true
+      },
+      {
+        "file": "05-large.vsz-trial.json",
+        "format": "1.0",
+        "positions": 256,
+        "slots": 2560,
+        "entered": 2560,
+        "runs": 0,
+        "reports": 0,
+        "bytes": 142274,
+        "sha256": "247586eeea3cb2c590ff0b92eb39e47cd61e4e7d3d35bd5ebe3229d7cabef130",
+        "inputDigest": "8d115008c30e48673af263fa523456e2017de2ac2b0a64557dba46714b77a1fd",
+        "identicalBytesAfterReopen": true
+      }
+    ],
+    "samplePDF": {
+      "runId": "294bc811-fa15-434c-bc0f-85285a5b1e2f",
+      "reportId": "f1637a45-10bf-444b-8ff4-b94ac1450b0b",
+      "pages": 11,
+      "inputDigest": "c3980eec28a5072d4b68756298475d01f93a5517e372bd7d0a34bc9c29699e5b"
+    }
+  },
+  "history": {
+    "first": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "second": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    },
+    "runs": [
+      "b1058778-7f32-4e71-98d5-e6286e0f6923",
+      "18fa75f4-bd27-4ae8-8e4b-26a9ba31831a"
+    ],
+    "reports": [
+      "3be003e3-66bd-435b-a8cb-bf0032961fc8",
+      "99638e58-ea78-4732-a99a-319833de8471",
+      "17af1a13-9ff4-4ab1-82d2-86bcc4614d69"
+    ],
+    "inputRevisions": [
+      1,
+      2,
+      2
+    ]
+  },
+  "layouts": {
+    "saveAndAutosave": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "historicalReport": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "catalogue": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "delete": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "export": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "importConflict": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ],
+    "fileError": [
+      [
+        1920,
+        100,
+        1920
+      ],
+      [
+        1440,
+        100,
+        1440
+      ],
+      [
+        1024,
+        100,
+        1024
+      ],
+      [
+        768,
+        100,
+        768
+      ],
+      [
+        390,
+        100,
+        390
+      ],
+      [
+        360,
+        100,
+        360
+      ],
+      [
+        320,
+        100,
+        320
+      ],
+      [
+        320,
+        200,
+        320
+      ]
+    ]
+  },
+  "many": {
+    "runs": 8,
+    "reports": 8,
+    "bytes": 145397,
+    "identical": true
+  },
+  "outside": [
+    [
+      4,
+      "1500",
+      "Вне поддерживаемого профиля"
+    ],
+    [
+      5,
+      "0",
+      "Вне поддерживаемого профиля"
+    ],
+    [
+      5,
+      "-12",
+      "Вне поддерживаемого профиля"
+    ],
+    [
+      5,
+      "2000.1",
+      "Вне поддерживаемого профиля"
+    ]
+  ],
+  "plan": {
+    "workingRight": "1410",
+    "acceptedRight": "1460",
+    "rows": 8,
+    "oldPreviewRestored": false,
+    "equivalentSpelling": "40.0000"
+  },
+  "races": {
+    "doubleClickReceipts": 1,
+    "retryAdditionalReceipts": 0,
+    "savedBeforeSwitch": "7.00",
+    "metadataWhileExport": "stale download suppressed",
+    "lateRead": "overlapping selection locked"
+  },
+  "receiving": {
+    "importAbortFiveStoresEqual": true,
+    "identicalImportAddedReceipts": 0,
+    "olderRevision": "conflict",
+    "partialSeriesBothRoutes": "qa002/down/3 = -0,02000 mm",
+    "remainingPositions": 3
+  },
+  "scale": {
+    "sizes": [
+      {
+        "positions": 5,
+        "observations": 50,
+        "bytes": 4223,
+        "importAndReadDomMs": 470,
+        "saveThroughConfirmationMs": 135,
+        "catalogueOpenAndReadDomMs": 324,
+        "maxFrameIntervalMs": 83,
+        "identical": true,
+        "lastFieldFocused": true
+      },
+      {
+        "positions": 8,
+        "observations": 80,
+        "bytes": 5765,
+        "importAndReadDomMs": 494,
+        "saveThroughConfirmationMs": 121,
+        "catalogueOpenAndReadDomMs": 283,
+        "maxFrameIntervalMs": 100,
+        "identical": true,
+        "lastFieldFocused": true
+      },
+      {
+        "positions": 11,
+        "observations": 110,
+        "bytes": 7317,
+        "importAndReadDomMs": 393,
+        "saveThroughConfirmationMs": 99,
+        "catalogueOpenAndReadDomMs": 258,
+        "maxFrameIntervalMs": 67,
+        "identical": true,
+        "lastFieldFocused": true
+      },
+      {
+        "positions": 64,
+        "observations": 640,
+        "bytes": 34688,
+        "importAndReadDomMs": 432,
+        "saveThroughConfirmationMs": 164,
+        "catalogueOpenAndReadDomMs": 363,
+        "maxFrameIntervalMs": 100,
+        "identical": true,
+        "lastFieldFocused": true
+      },
+      {
+        "positions": 100,
+        "observations": 1000,
+        "bytes": 53277,
+        "importAndReadDomMs": 576,
+        "saveThroughConfirmationMs": 161,
+        "catalogueOpenAndReadDomMs": 613,
+        "maxFrameIntervalMs": 150,
+        "identical": true,
+        "lastFieldFocused": true
+      },
+      {
+        "positions": 256,
+        "observations": 2560,
+        "bytes": 142274,
+        "importAndReadDomMs": 791,
+        "saveThroughConfirmationMs": 360,
+        "catalogueOpenAndReadDomMs": 1961,
+        "maxFrameIntervalMs": 267,
+        "identical": true,
+        "lastFieldFocused": true
+      }
+    ],
+    "longPdfPages": 18,
+    "longRawUnits": 4096
+  },
+  "batchBefore": {
+    "oldToken": "eaa4bd67-90c3-498c-8bf4-09a9ab66f320",
+    "afterAbortToken": "7be603b3-b2d2-4a57-bae3-a80a4eed46b9",
+    "oldRaw": "20",
+    "afterAbortRaw": "0",
+    "oldHistory": [
+      1,
+      1
+    ],
+    "afterAbortHistory": [
+      2,
+      1
+    ],
+    "allStoresIdentical": false
+  },
+  "exchange": {
+    "drafts": {
+      "roundTrip": [
+        "-0,00100",
+        "0",
+        "-0",
+        "abc",
+        "1e-",
+        "",
+        " ",
+        "1e-12",
+        null
+      ],
+      "rawLength": 4096,
+      "sourceUnits": [
+        "mm",
+        "um"
+      ],
+      "rawOrderAndUnitsEqual": true,
+      "passiveMarkup": true
+    },
+    "source": {
+      "sourceRun": "77faff2a-0213-4d40-8414-d5611bd51b82",
+      "sourceReport": "3f67c7f7-efdd-4315-a75c-11f363be5c8c",
+      "sourcePages": 9,
+      "initialMetrics": {
+        "A": "35.77708763999664",
+        "A_up": "35.77708763999664",
+        "A_down": "0",
+        "E": "4",
+        "E_up": "4",
+        "E_down": "0",
+        "M": "2",
+        "R": "35.77708763999664",
+        "R_up": "35.77708763999664",
+        "R_down": "0",
+        "B": "4",
+        "Bbar": "0.8"
+      }
+    },
+    "transfer": {
+      "profiles": "independent Chromium user-data directories",
+      "directions": [
+        "normal → Pages prefix",
+        "Pages prefix → file URL",
+        "file URL → normal"
+      ],
+      "observationsCompared": 50,
+      "historicalReportNumber": "УЧ-Ф-01",
+      "currentReportNumber": "УЧ-Ф-02",
+      "freshRun": "c85a716d-92e9-4c48-8f01-3782a35185bb",
+      "freshReport": "10706696-374c-4e33-824d-3beed5598862",
+      "freshPages": 9,
+      "metrics": {
+        "A": "35.77708763999664",
+        "A_up": "35.77708763999664",
+        "A_down": "0",
+        "E": "4",
+        "E_up": "4",
+        "E_down": "0",
+        "M": "2",
+        "R": "35.77708763999664",
+        "R_up": "35.77708763999664",
+        "R_down": "0",
+        "B": "4",
+        "Bbar": "0.8"
+      },
+      "zeros": {
+        "A": "0",
+        "A_up": "0",
+        "A_down": "0",
+        "E": "0",
+        "E_up": "0",
+        "E_down": "0",
+        "M": "0",
+        "R": "0",
+        "R_up": "0",
+        "R_down": "0",
+        "B": "0",
+        "Bbar": "0"
+      },
+      "httpRequestsDuringFileExchangeCalculationPdf": [],
+      "withoutIndexedDB": true,
+      "measuredPositionEditAndDeletionBlocked": true
+    },
+    "invalid": {
+      "object-observation": "FILE_STRUCTURE",
+      "number-observation": "FILE_STRUCTURE",
+      "duplicate-position": "FILE_STRUCTURE",
+      "duplicate-repeat": "FILE_STRUCTURE",
+      "sixth-repeat": "FILE_STRUCTURE",
+      "unknown-direction": "FILE_STRUCTURE",
+      "unknown-unit": "FILE_STRUCTURE",
+      "negative-revision": "FILE_STRUCTURE",
+      "unsafe-revision": "FILE_STRUCTURE",
+      "missing-run-id": "FILE_STRUCTURE",
+      "foreign-report": "FILE_STRUCTURE",
+      "foreign-report-key": "FILE_STRUCTURE",
+      "repeated-report": "FILE_STRUCTURE",
+      "unknown-profile": "FILE_STRUCTURE",
+      "unknown-approval-field": "FILE_STRUCTURE",
+      "reserved-member": "FILE_STRUCTURE",
+      "wrong-input-digest": "FILE_STRUCTURE",
+      "wrong-extremum": "FILE_STRUCTURE",
+      "altered-result-rehashed": "FILE_STRUCTURE",
+      "changed-raw-old-hash": "FILE_INTEGRITY",
+      "future-version": "FILE_VERSION",
+      "invalid-json": "FILE_STRUCTURE",
+      "invalid-encoding": "FILE_STRUCTURE",
+      "duplicate-escaped-key": "FILE_STRUCTURE",
+      "depth-65": "FILE_RESOURCE_LIMIT",
+      "long-string": "FILE_RESOURCE_LIMIT",
+      "size-128MiB-plus-one": "FILE_RESOURCE_LIMIT"
+    },
+    "conflicts": {
+      "sourcesAgainstFull": "conflict",
+      "sameRevisionDifferentRaw": "independent copy",
+      "stalePreview": "new decision required",
+      "deletedOriginal": "only new copy",
+      "originalHistoryKept": true,
+      "copyHistoryEmpty": true
+    },
+    "unsaved": {
+      "invalidFileBeforeDecision": true,
+      "stayed": true,
+      "fullWorkingFileDownloaded": true,
+      "nativeAbortPreservedOriginal": true,
+      "retrySavedSourcesAndHistory": true,
+      "explicitDiscard": true
+    },
+    "late": {
+      "staleExportDownloads": 0,
+      "freshRetryDownloads": 1,
+      "rawEditDuringPreparationKept": true,
+      "latePreviousRunIgnored": true,
+      "importedGraphMatchedAfterLateResponse": true
+    },
+    "conflictingSession": {
+      "runId": "3957909b-712c-4b0b-8599-035a17c58eed",
+      "reportId": "06c1d143-bdad-4fda-9d1d-09beb328d43c",
+      "eventId": "27ee973f-2980-4551-aa1d-8d46c85e750e",
+      "originalTrialId": "2e7119cb-22b0-49e4-88f6-81938601ac5c",
+      "restoredFullConflictingSession": true,
+      "winningTabIsolated": true
+    },
+    "plan": {
+      "acceptedVersion": "31fc91f0c04e5b015d4606d67e9e86b3c409763db3ea56f662a7b677c7c93e73",
+      "originalReceiptRoundTrip": true,
+      "expiredReceiptStayedAbsent": true,
+      "acceptedAndWorkingFormEqualAfterTransfer": true,
+      "temperatureStart": "20,50"
+    },
+    "historicalTargets": {
+      "historical": "plan-2",
+      "historicalMm": "211.00",
+      "proposed": "plan-6",
+      "proposedMm": "207.273",
+      "manuallyAdded": "p07",
+      "editedMm": "222.0000",
+      "retainedHistoryAfterNewPlan": true,
+      "historicalRun": "f27b3b5c-b51d-45b0-88b7-8824bcbb6d66",
+      "historicalReport": "bd10a464-c0b0-43a3-ba36-3d271d2673e3"
+    },
+    "narrowPreview": [
+      {
+        "width": 390,
+        "textPercent": 100,
+        "dialogWidth": 356
+      },
+      {
+        "width": 360,
+        "textPercent": 100,
+        "dialogWidth": 326
+      },
+      {
+        "width": 320,
+        "textPercent": 100,
+        "dialogWidth": 286
+      },
+      {
+        "width": 320,
+        "textPercent": 200,
+        "dialogWidth": 254
+      }
+    ],
+    "network": {
+      "httpAssetRequests": 80,
+      "externalRequests": 0,
+      "measurementRequests": 0,
+      "pageErrors": []
+    },
+    "browser": "159.0.8154.6"
+  },
+  "nativeUI": {
+    "drafts": {
+      "coordinates": [
+        "0.000",
+        "20,0",
+        "40.000",
+        "60",
+        "80"
+      ],
+      "raw": [
+        "-0",
+        "abc",
+        "1e-",
+        "−0,00100",
+        " ",
+        "1e-12",
+        "0,"
+      ],
+      "restoredAcrossProcess": true,
+      "responsive": [
+        {
+          "viewport": 390,
+          "document": 390,
+          "rootPx": "16px"
+        },
+        {
+          "viewport": 360,
+          "document": 360,
+          "rootPx": "16px"
+        },
+        {
+          "viewport": 320,
+          "document": 320,
+          "rootPx": "16px"
+        },
+        {
+          "viewport": 320,
+          "document": 320,
+          "rootPx": "32px"
+        }
+      ]
+    },
+    "numeric": {
+      "original": {
+        "A": "35.77708763999664",
+        "A_up": "35.77708763999664",
+        "A_down": "0",
+        "E": "4",
+        "E_up": "4",
+        "E_down": "0",
+        "M": "2",
+        "R": "35.77708763999664",
+        "R_up": "35.77708763999664",
+        "R_down": "0",
+        "B": "4",
+        "Bbar": "0.8"
+      },
+      "new": {
+        "A": "0",
+        "A_up": "0",
+        "A_down": "0",
+        "E": "0",
+        "E_up": "0",
+        "E_down": "0",
+        "M": "0",
+        "R": "0",
+        "R_up": "0",
+        "R_down": "0",
+        "B": "0",
+        "Bbar": "0"
+      },
+      "runs": 3,
+      "reports": 2,
+      "historicalNumber": "М04Б-01",
+      "currentNumber": "М04Б-02",
+      "pdfPages": 9
+    },
+    "concurrency": {
+      "initialRaw": "",
+      "winnerRaw": "11,00",
+      "conflictingCopyRaw": "22,00",
+      "failedSaveKeptRaw": "−12,500",
+      "afterAutosave": "1e-7",
+      "twoQueuedCommits": [
+        {
+          "rev": 8,
+          "raw": "4,2500"
+        },
+        {
+          "rev": 9,
+          "raw": "4,25001"
+        }
+      ],
+      "deletedRecordRevived": false,
+      "unrelatedDbSurvivedClear": true
+    },
+    "plan": {
+      "targets": [
+        "40.000",
+        "261.250",
+        "493.000",
+        "740.500",
+        "960.000"
+      ],
+      "draftConstraint": "учебная черновая правка",
+      "protectedRaw": "−0,00400",
+      "temperatureStart": "20,50",
+      "inputRevision": 3
+    },
+    "http": [
+      [
+        "GET",
+        "/",
+        "document"
+      ],
+      [
+        "GET",
+        "/assets/app-COn0WNm5.js",
+        "script"
+      ],
+      [
+        "GET",
+        "/assets/axis-C1iM8NZM.js",
+        "script"
+      ],
+      [
+        "GET",
+        "/assets/index-B_oJPRlC.css",
+        "stylesheet"
+      ],
+      [
+        "GET",
+        "/assets/position-BFMMk7qN.js",
+        "script"
+      ]
+    ],
+    "pageErrors": [],
+    "chromium": "159.0.8154.6"
+  },
+  "corrections": {
+    "updated": {
+      "originalDeleted": false,
+      "original": "b6c1acb4-216b-448f-9425-e31d71fc2c90",
+      "copy": "e1e69656-50bd-4363-b720-854d4bf5337c",
+      "runId": "56cb6dd5-fef4-4579-be77-d81e974d74cd",
+      "reportId": "b4b30e37-b93d-47b8-a0bc-45765eaa2e0d",
+      "issuance": "05341a7f-afea-4e29-87ba-7c5eba89d9bc",
+      "historyAccessibleAfterCopy": true,
+      "savedSource": "−0,00700",
+      "observedPdfEvents": 1,
+      "copyVerifiedAfterRestart": true,
+      "copyRuns": 0,
+      "copyReports": 0
+    },
+    "deleted": {
+      "originalDeleted": true,
+      "original": "7342576d-560c-4cf4-9287-0ddc541ae9d3",
+      "copy": "f00083f8-13e6-4a62-8505-80b49a0cee0f",
+      "runId": "eb09d1ef-5561-43a9-8e9a-256a96a5e79a",
+      "reportId": "64c38e1d-0772-4eeb-9bde-eef39b09782d",
+      "issuance": "5abb2963-a6ff-442b-9b7a-eca0c0cab3e5",
+      "historyAccessibleAfterCopy": true,
+      "savedSource": "−0,00700",
+      "observedPdfEvents": 1,
+      "copyVerifiedAfterRestart": true,
+      "copyRuns": 0,
+      "copyReports": 0
+    },
+    "positions": {
+      "historical": "plan-2",
+      "historicalMm": "211.00",
+      "proposed": "plan-6",
+      "proposedMm": "207.273",
+      "manuallyAdded": "p07",
+      "editedMm": "222.0000",
+      "retainedHistoryAfterNewPlan": true,
+      "historicalRun": "e0b7399f-c588-408f-af45-eb423c174e0a",
+      "historicalReport": "ba584f93-6feb-4772-88bd-fe89524cd560"
+    },
+    "baseline": false,
+    "browser": "chromium",
+    "pageErrors": []
+  },
+  "standalone": {
+    "scheme": "file:",
+    "htmlSha256": "86d3c8c69809179ac38df100ab04d0a3b3e03a05509cdfdc68f154173091efd6",
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "secureContext": true,
+    "initialMetrics": {
+      "B": "4",
+      "Bbar": "0.8",
+      "M": "2"
+    },
+    "pdf": {
+      "pages": 9,
+      "bytes": 98886,
+      "sha256": "54030a61269371bfc8b96ded00c6541c56f041180b373d4adb7592c4ba1e1ae1"
+    },
+    "savedAt": "2026-12-02T12:05:53.469Z",
+    "rawAfterRestart": "20",
+    "historicalRun": "cc7bebc0-6aba-4e82-b241-09586b025059",
+    "historyLayout": [
+      {
+        "width": 390,
+        "textPercent": 100,
+        "documentWidth": 390
+      },
+      {
+        "width": 360,
+        "textPercent": 100,
+        "documentWidth": 360
+      },
+      {
+        "width": 320,
+        "textPercent": 100,
+        "documentWidth": 320
+      },
+      {
+        "width": 320,
+        "textPercent": 200,
+        "documentWidth": 320
+      }
+    ],
+    "recalculatedMetrics": {
+      "B": "4",
+      "Bbar": "0.8",
+      "M": "2"
+    },
+    "newRun": "3228b9f7-5034-4d24-abb2-5dd4e7c90249",
+    "deniedMetrics": {
+      "B": "4",
+      "Bbar": "0.8",
+      "M": "2"
+    },
+    "onDeniedAccess": "Локальное хранилище недоступно",
+    "deniedPdf": {
+      "pages": 9,
+      "bytes": 98974,
+      "sha256": "5d6a12736f212042cf2526ca4f6c838b7b9c3efce3bc879e42263f745845c08a"
+    },
+    "pageErrors": [],
+    "httpRequests": []
+  },
+  "nativeIDB": [
+    "PASS real open/create/read; mixed units and reordered repeats; accepted plan; run/report history; three idempotent retries",
+    "PASS stale second connection rejected; invalid source preserved; separate entry count and numerical readiness",
+    "PASS checkpoint; independent copy; successful put followed by native abort; prior head, snapshot and receipts intact; retry succeeded",
+    "PASS single corrupt snapshot rejected without clearing catalogue or neighbouring trial",
+    "PASS delete + clear atomically remove related records; retries and old-tab resurrection checked",
+    "PASS native blocked and versionchange; refused upgrade rolls back preserving every source; higher DB version rejected; unavailable factory",
+    "PASS checkpoint-only historical ID after reopening; original matrix and neighbouring trial isolated",
+    "PASS report-only ID in the stored historical proposal with no live plan or matching run position",
+    "PASS editor restores original unit, repeat address and null; editing one raw preserves wire order; save excludes measured coordinate buffer",
+    "PASS real Chromium quota refusal: Браузер отказал в записи из-за нехватки свободного места.",
+    "Chromium 159.0.8154.6"
+  ],
+  "pdfRegression": [
+    "uneven.pdf 11 pages 89 verified rows",
+    "full.pdf 12 pages 113 verified rows",
+    "missing.pdf 10 pages 65 verified rows",
+    "negativeB.pdf 10 pages 65 verified rows",
+    "precision.pdf 10 pages 65 verified rows",
+    "negativeX.pdf 11 pages 89 verified rows",
+    "matrix64.pdf 32 pages 537 verified rows",
+    "matrix100.pdf 46 pages 825 verified rows",
+    "raw1000.pdf 12 pages 65 verified rows",
+    "raw4096.pdf 17 pages 65 verified rows",
+    "multilineNotes.pdf 16 pages 65 verified rows",
+    "multilineComponents.pdf 22 pages 65 verified rows",
+    "ties100.pdf 47 pages 825 verified rows",
+    "ties256.pdf 111 pages 2073 verified rows"
+  ],
+  "mathematics": {
+    "environment": {
+      "implementation": "CPython",
+      "kernel": "6.18.64",
+      "machine": "x86_64",
+      "mantissa_bits": 53,
+      "mpmath": "1.3.0",
+      "os": "Linux",
+      "python": "3.12.14",
+      "radix": 2
+    },
+    "v1_generator": {
+      "counts": {
+        "axis_case_files": 53,
+        "expected_numeric_fields": 4864,
+        "invalid": 21,
+        "positive_observations": 2800,
+        "positive_positions": 280,
+        "positive_with_all_outputs": 32,
+        "rounding_examples": 12,
+        "transformed": 18,
+        "valid": 14
+      },
+      "generated_files": 55,
+      "mismatches": [],
+      "mode": "check",
+      "status": "PASS"
+    },
+    "coverage": {
+      "certified_cases": 41,
+      "certified_fields": 226932,
+      "experimental_cases": 3,
+      "experimental_fields": 336
+    },
+    "06-1": {
+      "axis_fields": 384,
+      "branches_multiple_sources": 46,
+      "branches_passed": 280,
+      "certified": 5984,
+      "coordinates_certified": 280,
+      "exact_zero": 867,
+      "extrema_multiple_sources": 186,
+      "extrema_passed": 576,
+      "halfway": 32,
+      "mismatch": 0,
+      "not_examined": 0,
+      "position_fields": 5600,
+      "positions": 280,
+      "series_variances_cross_checked": 560,
+      "uncertified": 0
+    },
+    "06-2": {
+      "bound_fields": 6544,
+      "expected_blocks": 62,
+      "matched_blocks": 62,
+      "observations": 3050,
+      "positions": 305,
+      "unexpected_blocks": 0,
+      "variances_um2": 610
+    },
+    "output_sha256": {
+      "independent": "c3c0492996d9c3fd931e75a3c285b9a24fa8009508eba46f66747503078c4b54",
+      "input": "18076168b719c3cdc394880b71410a9265d864f3a7ab6d8e70ba30ceeb023b22",
+      "numerical": "67b304e8026e0d2e601599871838c8f1986b6914df0899254faa3b62045224c0",
+      "reference": "597fe5b6fc4df3473c0f9baad8557c12c79c5e18d29f4acb38ee92a88460303d",
+      "validation": "f4f76654ae807716e27debef7b5bcedae5b742faa2d5d6ca5e8b1bb904f10ccb"
+    },
+    "semanticSha256": "48e8c44341ffc79aee3b6918322e9964ce8e4227fd074c4aaff6001ed2e32d40"
+  },
+  "build": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "baselineTests": 662,
+    "finalTests": 813,
+    "baselineTestsMissing": 0,
+    "addedTests": 151,
+    "testFiles": 27,
+    "main": "779024d5bb5e94dbc2306b5f22131034885004ac",
+    "before": "9ad25fa852f946dd1e9221195daf4b524bee3400",
+    "defaultAssets": {
+      "assets/app-COn0WNm5.js": "6e17f2c96fb6602d24efc4133b6f5e57d40f55a9d04b90d05cba49b589cd7119",
+      "assets/axis-C1iM8NZM.js": "083f303cdf5cfa5c14a9dea29ead1a257fafd59bdc96156c64e79692b4e9e4b8",
+      "assets/index-B_oJPRlC.css": "190209e9ab8ea21d3b442a9a2517de6200c95fb98a08e6d1a29ed67ac7e16715",
+      "assets/position-BFMMk7qN.js": "05aed6f7c37336258aa116e009acf1463d1c95ab3334c6f7900dd6f9be1a4d83",
+      "axis.js": "c98ac672ba155275a7ab770ea3dd1ef8260cef5f99f6de9c285b890b40c9d307",
+      "index.html": "2eca1a400ec5ac96642661af3105df4febfa4b41da995671c41f534f54c9f814",
+      "position.js": "718c33dbbc9285f45e602201048beb0610a364be71d36824d6ba6b9ba9f08baf"
+    },
+    "pagesAssets": {
+      "assets/index-BZxTrR_J.js": "84fdf07bffa72f905f9a89fcba7ca96895880dca97169dbc128d98a7b26b95ad",
+      "assets/index-B_oJPRlC.css": "190209e9ab8ea21d3b442a9a2517de6200c95fb98a08e6d1a29ed67ac7e16715",
+      "index.html": "dc26045055118fa6716ca9fdc166c834feed39197aca94605c6bc98eccf46e3f"
+    },
+    "standaloneSHA256": "86d3c8c69809179ac38df100ab04d0a3b3e03a05509cdfdc68f154173091efd6"
+  },
+  "environmentLimits": {
+    "edgeVersion": "158.0.4370.45",
+    "launchError": "process_singleton_posix: socket() failed: Operation not permitted",
+    "physicalMobile": "unavailable",
+    "screenReader": "unavailable",
+    "publicDeployment": "pending owner merge"
+  },
+  "fixtureAudit": {
+    "caseFiles": 53,
+    "03BManifestAtOriginalCommit": "68/68",
+    "03BManifestAtBaseAndHead": "66/68",
+    "evolvedDocs": [
+      "docs/validation/numerical-policy-review.md",
+      "docs/validation/reference-test-plan.md"
+    ],
+    "fixtureChangesFromMain": 0
+  }
+}

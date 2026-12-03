@@ -1,0 +1,139 @@
+{
+  "drafts": {
+    "coordinates": [
+      "0.000",
+      "20,0",
+      "40.000",
+      "60",
+      "80"
+    ],
+    "raw": [
+      "-0",
+      "abc",
+      "1e-",
+      "−0,00100",
+      " ",
+      "1e-12",
+      "0,"
+    ],
+    "restoredAcrossProcess": true,
+    "responsive": [
+      {
+        "viewport": 390,
+        "document": 390,
+        "rootPx": "16px"
+      },
+      {
+        "viewport": 360,
+        "document": 360,
+        "rootPx": "16px"
+      },
+      {
+        "viewport": 320,
+        "document": 320,
+        "rootPx": "16px"
+      },
+      {
+        "viewport": 320,
+        "document": 320,
+        "rootPx": "32px"
+      }
+    ]
+  },
+  "numeric": {
+    "original": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "new": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    },
+    "runs": 3,
+    "reports": 2,
+    "historicalNumber": "М04Б-01",
+    "currentNumber": "М04Б-02",
+    "pdfPages": 9
+  },
+  "concurrency": {
+    "initialRaw": "",
+    "winnerRaw": "11,00",
+    "conflictingCopyRaw": "22,00",
+    "failedSaveKeptRaw": "−12,500",
+    "afterAutosave": "1e-7",
+    "twoQueuedCommits": [
+      {
+        "rev": 8,
+        "raw": "4,2500"
+      },
+      {
+        "rev": 9,
+        "raw": "4,25001"
+      }
+    ],
+    "deletedRecordRevived": false,
+    "unrelatedDbSurvivedClear": true
+  },
+  "plan": {
+    "targets": [
+      "40.000",
+      "261.250",
+      "493.000",
+      "740.500",
+      "960.000"
+    ],
+    "draftConstraint": "учебная черновая правка",
+    "protectedRaw": "−0,00400",
+    "temperatureStart": "20,50",
+    "inputRevision": 3
+  },
+  "http": [
+    [
+      "GET",
+      "/",
+      "document"
+    ],
+    [
+      "GET",
+      "/assets/app-BMFyKl00.js",
+      "script"
+    ],
+    [
+      "GET",
+      "/assets/axis-C1iM8NZM.js",
+      "script"
+    ],
+    [
+      "GET",
+      "/assets/index-CubPkhL0.css",
+      "stylesheet"
+    ],
+    [
+      "GET",
+      "/assets/position-BFMMk7qN.js",
+      "script"
+    ]
+  ],
+  "pageErrors": [],
+  "chromium": "159.0.8154.6"
+}

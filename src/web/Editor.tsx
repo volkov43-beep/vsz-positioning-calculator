@@ -8,24 +8,27 @@ import { hasEnteredObservations } from "../planning/changes";
 import type { PositionEditBlock } from "./planModel";
 import { classify, inspectInputs, type Diagnostic, type Field } from "./inputValidation";
 
-type CellProps = Omit<ComponentProps<"input">, "value" | "onChange" | "onFocus"> & {
+const repeats = [1, 2, 3, 4, 5] as const;
+
+type CellProps<T extends string | null> = Omit<ComponentProps<"input">, "value" | "onChange" | "onFocus"> & {
   status: Field;
   reveal: boolean;
   bufferCoordinate?: boolean;
   setEditing: (id?: string) => void;
-  value: string;
-  onValueChange: (raw: string) => void;
+  value: T;
+  onValueChange: (raw: T | string) => void;
+  unitCaption?: string;
 };
 
-function MeasurementCell({ status, reveal, setEditing, value, onValueChange, onKeyDown, bufferCoordinate = false, ...props }: CellProps) {
+function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, ...props }: CellProps<T>) {
   const before = useRef(value);
   const [buffer, setBuffer] = useState<string | null>(null);
   const { id } = status;
   const { state, message } = bufferCoordinate && buffer !== null ? classify(buffer, "mm", true) : status;
 
-  function finishCoordinate() {
+  function finishCoordinate(commit = true) {
     if (bufferCoordinate && buffer !== null) {
-      if (buffer !== value) onValueChange(buffer);
+      if (commit && buffer !== value) onValueChange(buffer);
       setBuffer(null);
     }
     setEditing(undefined);
@@ -44,9 +47,12 @@ function MeasurementCell({ status, reveal, setEditing, value, onValueChange, onK
         aria-invalid={invalid || rejected}
         data-diagnostic={rejected || undefined}
         aria-describedby={describedBy || undefined}
-        value={bufferCoordinate ? buffer ?? value : value}
+        value={(bufferCoordinate ? buffer ?? value : value) ?? ""}
         onFocus={() => { before.current = value; }}
-        onBlur={finishCoordinate}
+        onBlur={(event) => {
+          const next = event.relatedTarget;
+          finishCoordinate(!(next instanceof Element && next.closest("[data-trial-action]")));
+        }}
         onChange={(event) => {
           if (bufferCoordinate) setBuffer(event.currentTarget.value);
           else {
@@ -69,6 +75,7 @@ function MeasurementCell({ status, reveal, setEditing, value, onValueChange, onK
           }
         }}
       />
+      {unitCaption && <span className="source-unit" aria-hidden="true">{unitCaption}</span>}
       {note && <small id={id + "-note"} className="cell-note">
         {state !== "editing" && <span aria-hidden="true">⚠ </span>}
         {state === "invalid-format" && <span className="short-format">Формат числа</span>}
@@ -83,9 +90,12 @@ function ProtectionNotice({ block }: { block: PositionEditBlock }) {
     <p role="alert" id="position-block-message"><strong>{block.positionId}.</strong>{" "}
       {block.reason === "remove"
         ? "Позиция содержит введённые измерения. Удаление заблокировано, поскольку восстановление исходной версии пока не поддерживается."
-        : "Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике."}
+        : block.reason === "historical"
+          ? "Эта цель уже есть в истории испытания. Для другой координаты удалите пустую строку и добавьте новую позицию. Ей будет присвоен новый ID."
+          : "Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике."}
     </p>
-    <button onClick={() => document.getElementById("plan-propose")?.focus()}>К планировщику позиций</button>
+    {block.reason !== "historical" &&
+      <button onClick={() => document.getElementById("plan-propose")?.focus()}>К планировщику позиций</button>}
   </div>;
 }
 
@@ -102,6 +112,7 @@ interface Props {
   add: () => void;
   remove: (positionId: string) => void;
   positionBlock?: PositionEditBlock | null;
+  historicalIds?: ReadonlySet<string>;
   issue?: Diagnostic | null;
   focusInput: (address: Address) => void;
   blocked: () => void;
@@ -121,6 +132,7 @@ export function Editor({
   add,
   remove,
   positionBlock,
+  historicalIds,
   issue,
   focusInput,
   blocked,
@@ -137,7 +149,7 @@ export function Editor({
   const [reviewed, setReviewed] = useState(false);
   const lastProblem = useRef("");
   const review = useMemo(() => inspectInputs(inputs, editing, issue), [inputs, editing, issue]);
-  const { fields, problems, counts } = review;
+  const { fields, problems, counts, hasMmObservations } = review;
   const error = issue?.field;
 
   function visit(field: Field) {
@@ -167,19 +179,19 @@ export function Editor({
     change({ ...inputs, positions: rows.map((row) => (row.positionId === id ? transform(row) : row)) });
   }
   function coordinateNotice(row: PositionInput) {
-    return positionBlock?.reason === "target" && positionBlock.positionId === row.positionId;
+    return positionBlock?.positionId === row.positionId && positionBlock.reason !== "remove";
   }
   function coordinate(row: PositionInput) {
     const id = fieldId(row.positionId, "targetMm");
-    const measured = hasEnteredObservations(row);
+    const protectedTarget = hasEnteredObservations(row) || historicalIds?.has(row.positionId);
     return (
       <MeasurementCell
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
         status={fields.get(id)!}
         reveal={reviewed}
         setEditing={setEditing}
-        bufferCoordinate={measured}
-        aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : measured ? "coordinate-protection" : undefined}
+        bufferCoordinate={protectedTarget}
+        aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : protectedTarget ? "coordinate-protection" : undefined}
         aria-label={row.positionId + " координата, мм"}
         value={row.targetMm}
         placeholder="мм"
@@ -215,7 +227,8 @@ export function Editor({
     const id = fieldId(row.positionId, "raw", d, repeat);
     return (
       <MeasurementCell
-        aria-label={row.positionId + " " + d + " повтор " + repeat + ", мкм"}
+        aria-label={row.positionId + " " + d + " повтор " + repeat + ", " + (obs.sourceUnit === "mm" ? "мм" : "мкм")}
+        unitCaption={hasMmObservations ? (obs.sourceUnit === "mm" ? "мм" : "мкм") : undefined}
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
         status={fields.get(id)!}
         reveal={reviewed}
@@ -224,7 +237,7 @@ export function Editor({
         aria-describedby={reviewSeries ? "series-note" : undefined}
         autoComplete="off"
         spellCheck={false}
-        value={obs.raw ?? ""}
+        value={obs.raw}
         placeholder="—"
         onKeyDown={(e) => move(e, row, d, repeat)}
         onValueChange={(raw) =>
@@ -297,10 +310,10 @@ export function Editor({
           <span>Координаты: {review.coordinates} из {rows.length} корректных</span>
         </div>
         {problems.length === 0 && !issue && <p className="hint">Все обязательные поля заполнены. Можно проверить данные и запустить расчёт.</p>}
-        <p className="entry-guide">Укажите координату каждой позиции в мм и по пять измеренных отклонений для каждого направления в мкм.
+        <p className="entry-guide">Укажите координату каждой позиции в мм и по пять измеренных отклонений для каждого направления {hasMmObservations ? "в единицах, указанных у ячейки" : "в мкм"}.
           Допускаются положительные и отрицательные значения, запятая или точка. Ноль является измерением, пустая ячейка — пропуском.</p>
         <p className="hint">Допустима научная запись, например <code>1e-12</code> (10<sup>−12</sup>).</p>
-        <p className="hint" id="coordinate-protection">Сначала укажите координату. Если в позиции есть измерения, можно исправить только написание той же координаты. Enter или выход из поля завершает правку, Escape отменяет её. Удаление такой позиции заблокировано.</p>
+        <p className="hint" id="coordinate-protection">Сначала укажите координату. Для измеренной или исторической позиции можно исправить написание той же координаты. Enter или переход в другое поле завершает правку. Escape отменяет правку. Сохранение использует последнюю принятую координату. Для замены исторической цели удалите строку после очистки измерений и добавьте новую позицию.</p>
         <ul className="field-key" aria-label="Обозначения полей">
           <li><b className="key-required" aria-hidden="true">*</b> Обязательно для расчёта</li>
           <li><b className="key-service" aria-hidden="true">ID</b> Служебные данные</li>
@@ -362,11 +375,11 @@ export function Editor({
               {positionBlock && coordinateNotice(p) && <ProtectionNotice block={positionBlock} />}
               {directions.map((d) => (
                 <fieldset key={d}>
-                  <legend>{directionText[d]} · отклонения, мкм <b className="required-mark" aria-hidden="true">*</b></legend>
-                  {p.observations[d].map((o) => (
-                    <label key={o.repeat}>
-                      Повтор {o.repeat}
-                      {cell(p, d, o.repeat)}
+                  <legend>{directionText[d]} · отклонения{hasMmObservations ? "" : ", мкм"} <b className="required-mark" aria-hidden="true">*</b></legend>
+                  {repeats.map((repeat) => (
+                    <label key={repeat}>
+                      Повтор {repeat}
+                      {cell(p, d, repeat)}
                     </label>
                   ))}
                 </fieldset>
@@ -376,20 +389,20 @@ export function Editor({
         ) : (
           <div className="table-wrap">
             <table className="matrix">
-              <caption className="sr">Измерения оси, отклонения в мкм</caption>
+              <caption className="sr">Измерения оси, отклонения {hasMmObservations ? "в исходных единицах" : "в мкм"}</caption>
               <thead>
                 <tr>
                   <th rowSpan={2}>ID</th>
                   <th rowSpan={2}>Координата, мм <b className="required-mark" aria-hidden="true">*</b></th>
                   {directions.map((d) => (
                     <th key={d} scope="colgroup" colSpan={5}>
-                      {directionText[d]} · мкм <b className="required-mark" aria-hidden="true">*</b>
+                      {directionText[d]} · {hasMmObservations ? "отклонения" : "мкм"} <b className="required-mark" aria-hidden="true">*</b>
                     </th>
                   ))}
                 </tr>
                 <tr>
                   {directions.flatMap((d) =>
-                    [1, 2, 3, 4, 5].map((n) => (
+                    repeats.map((n) => (
                       <th key={d + n} scope="col">
                         {n}
                       </th>
@@ -408,7 +421,7 @@ export function Editor({
                       </th>
                       <td>{coordinate(row)}</td>
                       {directions.flatMap((d) =>
-                        row.observations[d].map((o) => <td key={d + o.repeat}>{cell(row, d, o.repeat)}</td>),
+                        repeats.map((repeat) => <td key={d + repeat}>{cell(row, d, repeat)}</td>),
                       )}
                     </tr>
                     {positionBlock && coordinateNotice(row) && <tr><td colSpan={12}><ProtectionNotice block={positionBlock} /></td></tr>}

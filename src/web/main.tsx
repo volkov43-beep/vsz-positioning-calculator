@@ -1,10 +1,11 @@
-import { StrictMode, useEffect, useRef, useState } from "react";
+import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   calculateAxis,
   checkAxisInputs,
   isCurrentAxisResult,
   type AxisInputs,
+  type AxisResult,
   type AxisRequest,
 } from "../core/axis";
 import type { Address, CoreIssue, Direction } from "../core/diagnostics";
@@ -12,6 +13,7 @@ import { prepareApply, type ActiveTrial, type Proposal } from "../planning";
 import { ReportMetadata } from "./ReportMetadata";
 import { assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
 import { Planner } from "./Planner";
+import { nextRevision, revisionLimitMessage } from "../planning/revision";
 import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
@@ -25,9 +27,19 @@ import { diagnosticAddress, diagnosticTarget, draft, editorPosition, sampleData,
 import "./style.css";
 import "./planner.css";
 
-type Page = "Начало" | "Испытание" | "Результаты" | "Отчёт";
+import { IndexedTrialRepository, type LocalTrial, type TrialListing } from "../storage/indexedDb";
+import { restoreTrial } from "../storage/trial";
+import { LocalSession, type LocalSources } from "./localSession";
+import { LocalTrialList, SaveControls, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
+import { countEntered } from "../storage/trial";
+import { rememberInputTargets, rememberPlanTargets, rememberPositionIds } from "../storage/positionHistory";
+import { TrialExchange, type FileOpening } from "./TrialExchange";
+import { TrialHistory } from "./TrialHistory";
+import { useTrialCatalogue, valueOf } from "./trialCatalogue";
+
+type Page = "Мои испытания" | "Начало" | "Испытание" | "Результаты" | "Отчёт";
 type Issue = ReturnType<CoreIssue["diagnostic"]>;
-const pages: Page[] = ["Начало", "Испытание", "Результаты", "Отчёт"];
+const pages: Page[] = ["Начало", "Испытание", "Результаты", "Отчёт", "Мои испытания"];
 
 function Mark() {
   return (
@@ -125,12 +137,14 @@ function App() {
   const [page, setPage] = useState<Page>("Начало");
   const [req, setReq] = useState<AxisRequest | null>(null),
     active = useRef<AxisRequest | null>(null);
+  const previewRef = useRef<ReportSnapshot | null>(null);
   const [preview, setPreview] = useState<ReportSnapshot | null>(null);
   const [record, setRecord] = useState<TrialRecord | null>(null);
   const recordRef = useRef<TrialRecord | null>(null);
   function storeRecord(next: TrialRecord) {
     recordRef.current = next;
     setRecord(next);
+    previewRef.current = null;
     setPreview(null);
   }
   const [planning, setPlanning] = useState<PlanSession>(freshSession);
@@ -142,8 +156,16 @@ function App() {
   }
   function changePlanForm(form: PlanForm) {
     const s = planningRef.current;
-    return installPlanning({ ...s, form, serial: s.serial + 1,
+    const serial = nextRevision(s.serial);
+    if (serial === null) {
+      setProblem(revisionLimitMessage);
+      return null;
+    }
+    const next = installPlanning({ ...s, form, serial,
       manualForm: form.example ? (s.form.example ? s.manualForm : s.form) : undefined });
+    changed();
+    setProblem("");
+    return next;
   }
   function changeMetadata(trialId: string, change: MetadataChange) {
     const previous = recordRef.current, live = active.current;
@@ -151,29 +173,50 @@ function App() {
     try {
       const next = updateRecord(previous, live.inputs, change);
       if (previous === next) return;
-      storeRecord(next);
       if (previous.basisRevision !== next.basisRevision) {
         const session = planningRef.current;
-        installPlanning({ ...session, serial: session.serial + 1, receipt: undefined });
+        const serial = nextRevision(session.serial);
+        if (serial === null) {
+          setProblem(revisionLimitMessage);
+          return;
+        }
+        installPlanning({ ...session, serial, receipt: undefined });
       }
-      setDirty(true);
+      storeRecord(next);
+      changed();
       setProblem("");
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Не удалось изменить запись.");
     }
   }
+  const usedIds = useRef(new Set<string>());
+  const historicalIds = useRef(new Set<string>());
   const [selected, select] = useState("p01"),
     nextId = useRef(6);
   const [chartDirection, setChartDirection] = useState<Direction>("up");
   const [current, setCurrent] = useState<Success | null>(null);
   const [stale, setStale] = useState(false),
-    [busy, setBusy] = useState(false),
-    [dirty, setDirty] = useState(false);
+    [busy, setBusy] = useState(false);
   const [inputState, setInputState] = useState("Ожидает проверки"),
     [issue, setIssue] = useState<Issue | null>(null),
     [problem, setProblem] = useState("");
   const [mobile, setMobile] = useState(() => matchMedia("(max-width: 62em)").matches);
-  const [confirm, setConfirm] = useState<"sample" | "new" | { positionId: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ positionId: string } | null>(null);
+  const [opening, setOpening] = useState(0);
+  const [confirmAgain, setConfirmAgain] = useState<DeleteSelection | null>(null);
+  const [leave, setLeave] = useState<{ proceed: (choice: "clean" | "saved" | "discard") => void } | null>(null);
+  const [operationBusy, setOperationBusy] = useState(false);
+  const actionLock = useRef(false);
+  const [database] = useState(() => new IndexedTrialRepository({ onVersionChange: () =>
+    setProblem("Версия локальной базы изменилась. Открытые правки остались в этой вкладке. Обновите список перед сохранением.") }));
+  const [local] = useState(() => new LocalSession(database, () => previewRef.current));
+  const saved = useSyncExternalStore(local.subscribe, local.getSnapshot);
+  const pendingHistory = saved.state === "conflict" || leave ? local.pendingHistory() : undefined;
+  const catalogue = useTrialCatalogue(database, page === "Начало" || page === "Мои испытания", saved.savedAt);
+  function changed() {
+    if (active.current && recordRef.current)
+      local.changed({ request: active.current, record: recordRef.current, planning: planningRef.current });
+  }
   const [positionBlock, setPositionBlock] = useState<PositionEditBlock | null>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     heading = useRef<HTMLHeadingElement>(null);
@@ -188,14 +231,14 @@ function App() {
     else if (dialog.current?.open) dialog.current.close();
   }, [confirm]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!saved.dirty && saved.state !== "saving") return;
     const guard = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
+  }, [saved.dirty, saved.state]);
   function go(to: Page) {
     setPage(to);
     window.scrollTo(0, 0);
@@ -205,36 +248,149 @@ function App() {
     active.current = r;
     setReq(r);
   }
-  function load(synthetic: boolean) {
-    try {
-      const r = draft(synthetic);
-      install(r);
-      storeRecord(newRecord(r.trialId));
-      setChartDirection("up");
-      installPlanning(freshSession());
-      setPositionBlock(null);
-      select(r.inputs.positions[0].positionId);
-      nextId.current = 6;
-      setDirty(false);
-      setStale(false);
-      setCurrent(null);
-      setIssue(null);
-      setBusy(false);
-      setProblem("");
-      setInputState("Ожидает проверки");
-      go("Испытание");
-    } catch {
-      setProblem("Не удалось открыть испытание. Проверьте доступность Web Crypto в этом браузере.");
+  function showTrial(sources: LocalSources, stored?: LocalTrial, file?: FileOpening) {
+    const request = sources.request;
+    install(request);
+    storeRecord(sources.record);
+    installPlanning(sources.planning);
+    setOpening(n => n + 1);
+    setChartDirection("up");
+    setPositionBlock(null);
+    setConfirm(null);
+    select(request.inputs.positions[0]?.positionId ?? "");
+    nextId.current = 6;
+    usedIds.current = new Set(request.inputs.positions.map(p => p.positionId));
+    const payload = stored?.payload ?? file?.payload;
+    historicalIds.current = new Set(stored?.checkpointTargetIds);
+    if (payload) {
+      rememberPositionIds(usedIds.current, payload);
+      rememberPositionIds(historicalIds.current, payload, "history");
     }
+    for (const id of stored?.checkpointPositionIds ?? []) usedIds.current.add(id);
+    if (stored) local.open(stored);
+    else if (file) local.openFile(sources, file.payload, file.generation);
+    else local.start(sources);
+    setStale(false);
+    setCurrent(null);
+    setIssue(null);
+    setBusy(false);
+    setProblem("");
+    setInputState(payload
+      ? (checkAxisInputs(request.inputs).valid ? "Восстановлены и проверены" : "Восстановлены · требуется проверка ввода")
+      : "Ожидает проверки");
+    go("Испытание");
+  }
+  function resetActive() {
+    local.clear();
+    active.current = null;
+    recordRef.current = null;
+    previewRef.current = null;
+    setReq(null);
+    setRecord(null);
+    setPreview(null);
+    setCurrent(null);
+    setBusy(false);
+    setIssue(null);
+    setProblem("");
+    setPositionBlock(null);
+    setConfirm(null);
+    installPlanning(freshSession());
+  }
+  async function operate(action: () => Promise<void>) {
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setOperationBusy(true);
+    setProblem("");
+    try { await action(); }
+    catch (error) { setProblem(error instanceof Error ? error.message : "Действие с локальной записью не завершилось."); }
+    finally { actionLock.current = false; setOperationBusy(false); }
+  }
+  function beforeLeaving(proceed: (choice: "clean" | "saved" | "discard") => void) {
+    if (actionLock.current) return;
+    const state = local.getSnapshot();
+    if (state.dirty || state.state === "saving") setLeave({ proceed });
+    else proceed("clean");
   }
   function start(synthetic: boolean) {
-    if (dirty) setConfirm(synthetic ? "sample" : "new");
-    else load(synthetic);
+    beforeLeaving(() => {
+      try {
+        const request = draft(synthetic);
+        showTrial({ request, record: newRecord(request.trialId), planning: freshSession() });
+      } catch {
+        setProblem("Не удалось открыть испытание. Проверьте доступность Web Crypto в этом браузере.");
+      }
+    });
+  }
+  function openSaved(trialId: string) {
+    beforeLeaving(() => { void operate(async () => {
+      const request = active.current, record = recordRef.current, plan = planningRef.current;
+      const oldHistory = local.getSnapshot().history;
+      const stored = valueOf(await database.read(trialId));
+      if (request !== active.current || record !== recordRef.current || plan !== planningRef.current ||
+          oldHistory !== local.getSnapshot().history)
+        throw new Error("Во время открытия появились новые данные. Текущее испытание сохранено в этой вкладке. Повторите выбор записи.");
+      if (!stored) throw new Error("Подтверждённая запись недоступна. Обновите список испытаний.");
+      showTrial(restoreTrial(stored.payload.trial), stored);
+    }); });
+  }
+  function navigate(to: Page) {
+    if (actionLock.current || to === page) return;
+    if (to === "Начало") {
+      beforeLeaving(choice => {
+        if (choice === "discard") resetActive();
+        go("Начало");
+      });
+    } else go(to);
+  }
+  function saveCurrent() {
+    if (page === "Отчёт" && previewRef.current) local.fix(previewRef.current);
+    return local.save();
+  }
+  async function saveAndLeave() {
+    const transition = leave;
+    if (!transition || actionLock.current) return;
+    let success = false;
+    await operate(async () => { success = await saveCurrent(); });
+    if (!success || local.getSnapshot().dirty) return;
+    setLeave(null);
+    transition.proceed("saved");
+  }
+  function removeLocal(entry: TrialListing) {
+    const remove = () => { void operate(async () => {
+      await catalogue.remove(entry);
+      if (active.current?.trialId === entry.trialId) resetActive();
+      await catalogue.refresh();
+    }); };
+    if (active.current?.trialId === entry.trialId) beforeLeaving(choice => {
+      if (choice !== "saved") return remove();
+      void operate(async () => {
+        const latest = await catalogue.refresh();
+        const row = latest?.entries.find(e => e.trialId === entry.trialId);
+        if (row) setConfirmAgain({ scope: "one", entry: row });
+      });
+    });
+    else remove();
+  }
+  function clearLocal(stamp: NonNullable<typeof catalogue.stamp>) {
+    const affectsActive = !!active.current && catalogue.entries.some(e => e.trialId === active.current?.trialId);
+    const clear = () => { void operate(async () => {
+      await catalogue.clear(stamp);
+      if (affectsActive) resetActive();
+      await catalogue.refresh();
+    }); };
+    if (affectsActive) beforeLeaving(choice => {
+      if (choice !== "saved") return clear();
+      void operate(async () => {
+        const latest = await catalogue.refresh();
+        if (latest) setConfirmAgain({ scope: "all", ...latest });
+      });
+    });
+    else clear();
   }
   function edit(inputs: AxisInputs, expected: AxisInputs, acceptedPlan?: PlanSession, bindMissingAxis = false) {
     const prev = active.current;
     if (!prev || prev.inputs !== expected) return false;
-    const denied = blockedPositionEdit(prev.inputs, inputs);
+    const denied = blockedPositionEdit(prev.inputs, inputs, historicalIds.current);
     if (denied) {
       setPositionBlock(denied);
       return false;
@@ -244,21 +400,29 @@ function App() {
       setProblem("Измерения закреплены за текущей осью. Для другой оси начните новое испытание.");
       return false;
     }
-    setPositionBlock(null);
     const s = planningRef.current;
     const axisChanged = prev.inputs.axis.name !== inputs.axis.name;
     const travelChanged = prev.inputs.axis.fullTravelMm !== inputs.axis.fullTravelMm;
     const geometryChanged = prev.inputs.positions.length !== inputs.positions.length || inputs.positions.some((p, i) =>
       p.positionId !== prev.inputs.positions[i].positionId || p.targetMm !== prev.inputs.positions[i].targetMm);
+    const conditionsChanged = !acceptedPlan && (axisChanged || travelChanged || geometryChanged);
+    const inputRevision = nextRevision(prev.inputRevision);
+    const serial = conditionsChanged ? nextRevision(s.serial) : s.serial;
+    if (inputRevision === null || serial === null) {
+      setProblem(revisionLimitMessage);
+      return false;
+    }
+    setPositionBlock(null);
+    if (geometryChanged) for (const row of inputs.positions) usedIds.current.add(row.positionId);
     if (acceptedPlan) installPlanning(acceptedPlan);
-    else if (axisChanged || travelChanged || geometryChanged) installPlanning({
+    else if (conditionsChanged) installPlanning({
       ...s, accepted: undefined, receipt: undefined, frame: axisChanged ? null : s.frame,
-      serial: s.serial + 1, form: axisChanged || travelChanged ? { ...(s.form.example ? s.manualForm ?? freshSession().form : s.form), example: false, confirmed: false } : s.form,
+      serial, form: axisChanged || travelChanged ? { ...(s.form.example ? s.manualForm ?? freshSession().form : s.form), example: false, confirmed: false } : s.form,
     });
     if (recordRef.current) storeRecord(revise(recordRef.current, acceptedPlan ? "plan" :
       axisChanged || travelChanged || geometryChanged ? "engineering" : "description"));
-    install({ ...prev, inputs, inputRevision: prev.inputRevision + 1, runId: "draft" });
-    setDirty(true);
+    install({ ...prev, inputs, inputRevision, runId: "draft" });
+    changed();
     setBusy(false);
     setStale(stale || !!current || busy);
     setCurrent(null);
@@ -268,12 +432,16 @@ function App() {
     return true;
   }
   const commitPlan: CommitPlan = async (base: ActiveTrial, plan: Proposal, wanted) => {
-    const op = await prepareApply(base, plan, plan.version);
+    const op = await prepareApply({ ...base, reservedPositionIds: usedIds.current }, plan, plan.version);
     const live = active.current, s = planningRef.current;
     // prepareApply hashed base.inputs. Every editor write replaces this immutable object.
     // No await between this identity/version check and committing the entire candidate.
     if (!wanted() || !guardCurrent(live, s, base, op.guard)) return "conflict";
     if (teachingAxisMismatch(base.inputs.axis, plan, s.form.example)) return "blocked";
+    if (op.state === "revision-limit") {
+      setProblem(revisionLimitMessage);
+      return "blocked";
+    }
     if (op.state === "requires-preservation") return "protected";
     if (op.state === "already-applied") return "already";
     if (op.state !== "ready" && op.state !== "unchanged-inputs") return op.state === "conflict" ? "conflict" : "blocked";
@@ -284,16 +452,20 @@ function App() {
     } else {
       installPlanning(accepted);
       if (recordRef.current) storeRecord(revise(recordRef.current, "plan"));
-      setDirty(true);
+      changed();
     }
+    rememberPlanTargets(historicalIds.current, base.trialId, plan);
     return op.invalidateArithmetic ? "applied" : "conditions";
   };
   function add() {
     if (!req) return;
-    let id: string;
-    do { id = "p" + String(nextId.current++).padStart(2, "0"); }
-    while (req.inputs.positions.some(row => row.positionId === id));
-    if (edit({ ...req.inputs, positions: [...req.inputs.positions, editorPosition(id)] }, req.inputs)) select(id);
+    let id: string, available = nextId.current;
+    do { id = "p" + String(available++).padStart(2, "0"); }
+    while (usedIds.current.has(id) || req.inputs.positions.some(row => row.positionId === id));
+    if (edit({ ...req.inputs, positions: [...req.inputs.positions, editorPosition(id)] }, req.inputs)) {
+      nextId.current = available;
+      select(id);
+    }
   }
   function requestRemoval(positionId: string) {
     const row = active.current?.inputs.positions.find(p => p.positionId === positionId);
@@ -317,11 +489,15 @@ function App() {
       v.valid ? "Проверены" : v.issue.stage === "parse" ? "Ошибка ввода" : "Проверка остановлена",
     );
   }
+  function acceptRun(result: AxisResult) {
+    if (local.completed(result)) rememberInputTargets(historicalIds.current, result.inputSnapshot.positions);
+  }
   async function run() {
     if (!active.current || !recordRef.current) return;
     const review = assessRecord(recordRef.current, active.current.inputs, planningRef.current);
     const submitted = { ...active.current, runId: crypto.randomUUID(), missingReportFields: missingAtRun(review, recordRef.current) };
     install(submitted);
+    previewRef.current = null;
     setPreview(null);
     setBusy(true);
     setIssue(null);
@@ -337,11 +513,13 @@ function App() {
           setStale(true);
           return;
         }
+        acceptRun(r);
         setInputState("Проверены");
         setStale(false);
         setCurrent(r);
         go("Результаты");
       } else {
+        acceptRun(r);
         setIssue(r.errors[0]);
         setInputState(
           r.inputStatus === "valid"
@@ -379,7 +557,7 @@ function App() {
     const live = () => !cancelled && active.current === req && recordRef.current === record;
     prepareReport(record, req, current, planningRef.current, live).then(next => {
       if (!live()) return;
-      if (next) setPreview(next);
+      if (next) { previewRef.current = next; setPreview(next); }
       else setProblem("Текущий расчёт не удалось подтвердить. Проверьте измерения и повторите расчёт.");
     }).catch(() => {
       if (live()) setProblem("Не удалось связать исходные данные и результаты для отчёта.");
@@ -401,14 +579,14 @@ function App() {
           <span className="mode">Демонстрационный режим</span>
         </div>
       </header>
-      <nav aria-label="Разделы калькулятора">
+      <nav data-trial-action="" aria-label="Разделы калькулятора">
         <div>
           {pages.map((p) => (
             <button
               key={p}
               aria-current={page === p ? "page" : undefined}
-              disabled={p !== "Начало" && !req}
-              onClick={() => go(p)}
+              disabled={operationBusy || (p !== "Начало" && p !== "Мои испытания" && !req)}
+              onClick={() => navigate(p)}
             >
               {p}
             </button>
@@ -420,15 +598,33 @@ function App() {
           <strong aria-hidden="true">i</strong>
           <span>{warning}</span>
         </div>
+        <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
+          install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
         {page === "Начало" ? (
-          <Home start={start} />
+          <>
+            <Home start={start} />
+            {catalogue.entries[0] && !catalogue.entries[0].corrupted && <section className="panel" data-trial-action="">
+              <h2>Последнее сохранённое испытание</h2>
+              <p>{catalogue.entries[0].title || "Испытание оси " + catalogue.entries[0].axis} · {catalogue.entries[0].positionCount} поз.</p>
+              <button disabled={operationBusy} onClick={() => openSaved(catalogue.entries[0].trialId)}>Продолжить испытание</button>
+            </section>}
+          </>
+        ) : page === "Мои испытания" ? (
+          <>
+            <h1 ref={heading} tabIndex={-1}>Мои испытания</h1>
+            <LocalTrialList entries={catalogue.entries} stamp={catalogue.stamp} busy={operationBusy || catalogue.busy}
+              error={catalogue.error} dirtyTrialId={saved.dirty ? req?.trialId ?? null : null}
+              onNew={() => start(false)} onOpen={entry => openSaved(entry.trialId)}
+              onCopy={entry => { void operate(async () => { await catalogue.copy(entry); await catalogue.refresh(); }); }}
+              onDelete={removeLocal} onClear={clearLocal} confirmAgain={confirmAgain} onConfirmAgainShown={() => setConfirmAgain(null)} onRefresh={() => { void catalogue.refresh(); }}/>
+          </>
         ) : (
           req && record && assessment && (
             <>
               <div className="page-heading">
                 <div>
                   <p className="eyebrow">
-                    {req.origin.kind === "synthetic" ? "T06 · Синтетические данные" : "Ручной ввод"}
+                    {req.origin.kind === "synthetic" ? "Синтетические данные · " + req.origin.sourceId : "Ручной ввод"}
                   </p>
                   <h1 ref={heading} tabIndex={-1}>
                     {page === "Испытание"
@@ -440,6 +636,16 @@ function App() {
                 </div>
                 <span className="revision">Редакция {req.inputRevision}</span>
               </div>
+              <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
+                onSave={() => { void saveCurrent(); }} onAuto={enabled => { local.setAuto(enabled); }}
+                pendingHistory={pendingHistory}
+                enteredCount={saved.state === "conflict" ? countEntered(req.inputs) : undefined}
+                hasHistory={saved.history.runs.length > 0 || !!pendingHistory?.runs}
+                onLatest={() => openSaved(req.trialId)} onStay={() => {}}
+                onFork={() => { void operate(async () => {
+                  const copy = await local.fork();
+                  if (copy) showTrial(restoreTrial(copy.payload.trial), copy);
+                }); }}/>
               {stale && !current && (
                 <p className="stale" role="status">
                   Данные изменены — требуется пересчёт
@@ -448,9 +654,9 @@ function App() {
               {page === "Испытание" && (
                 <>
                   <Editor
-                    key={req.trialId}
+                    key={opening}
                     planner={<><ReportMetadata inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
-                      <Planner req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
+                      <Planner reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
                     inputs={req.inputs}
                     mobile={mobile}
                     selected={selected}
@@ -458,6 +664,7 @@ function App() {
                     change={inputs => edit(inputs, req.inputs)}
                     bindMissingAxis={name => edit({ ...req.inputs, axis: { ...req.inputs.axis, name } }, req.inputs, undefined, true)}
                     positionBlock={positionBlock}
+                    historicalIds={historicalIds.current}
                     add={add}
                     remove={requestRemoval}
                     issue={issue}
@@ -471,6 +678,7 @@ function App() {
                     stale={stale}
                     busy={busy}
                   />
+                  <TrialHistory key={"history-" + opening} runs={saved.history.runs} reports={saved.history.reports} runDates={saved.runDates}/>
                   <section className="panel">
                     <h2>Проверка испытания</h2>
                     {issue && (
@@ -545,7 +753,7 @@ function App() {
                       Ось {req.inputs.axis.name} · {current.positionCount} позиций ·{" "}
                       {current.observationCount} наблюдений
                     </span>
-                    {req.origin.kind === "synthetic" && req.inputs.positions.some((p) => p.positionId === "p03") ? (
+                    {req.origin.kind === "synthetic" && req.origin.sourceId === sampleData.sourceId && req.inputs.positions.some((p) => p.positionId === "p03") ? (
                       <button onClick={() => focusInput({ positionId: "p03", direction: "up", repeat: 5, field: "raw" })}>
                         Изменить p03 ↑ №5
                       </button>
@@ -568,7 +776,9 @@ function App() {
                 </>
               )}
               {page === "Отчёт" && current && snapshot && <ReportOutput key={snapshot.reportId} snapshot={snapshot}
-                isLive={() => active.current === req && recordRef.current === record}
+                fixed={saved.history.reports.some(r => r.reportId === snapshot.reportId)}
+                onFix={snap => { local.fix(snap); }} onIssue={(snap, action) => { local.issued(snap, action); }}
+                isLive={() => active.current === req && recordRef.current === record && previewRef.current === snapshot}
                 validate={() => isCurrentAxisResult(snapshot.result, req)} />}
               {viewingOutput && current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
             </>
@@ -584,13 +794,15 @@ function App() {
         <b>ВСЗ</b>
         <span>Измерения обрабатываются в этой вкладке</span>
       </footer>
+      {leave && <LeaveTrialDialog busy={operationBusy || saved.state === "saving"} error={saved.error}
+        pendingHistory={pendingHistory && Object.values(pendingHistory).some(Boolean) ? pendingHistory : undefined}
+        firstSave={!saved.savedAt} onSave={() => { void saveAndLeave(); }} onStay={() => setLeave(null)}
+        onDiscard={() => { setLeave(null); leave.proceed("discard"); }}/>}
       <dialog ref={dialog} aria-labelledby="dialog-title" aria-describedby="dialog-message" onCancel={() => setConfirm(null)}>
-        <h2 id="dialog-title">{removeTarget ? "Удалить позицию " + removeTarget + "?" : "Заменить текущее испытание?"}</h2>
+        <h2 id="dialog-title">Удалить позицию {removeTarget}?</h2>
         <p id="dialog-message">
-          {removeTarget
-            ? (removeInput?.targetMm.trim() ? "Координата " + removeInput.targetMm + " мм. " : "Координата не указана. ") +
-              "Все десять полей измерений этой позиции будут удалены из рабочей копии."
-            : "Введённые изменения будут потеряны."}
+          {removeInput?.targetMm.trim() ? "Координата " + removeInput.targetMm + " мм. " : "Координата не указана. "}
+          Все десять полей измерений этой позиции будут удалены из рабочей копии.
         </p>
         <div className="actions">
           <button autoFocus onClick={() => setConfirm(null)}>
@@ -602,8 +814,7 @@ function App() {
               const action = confirm;
               setConfirm(null);
               if (!action) return;
-              if (typeof action === "object") remove(action.positionId);
-              else load(action === "sample");
+              remove(action.positionId);
             }}
           >
             Подтвердить
