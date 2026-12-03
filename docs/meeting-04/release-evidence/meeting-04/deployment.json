@@ -1,0 +1,32 @@
+{
+  "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+  "mainBefore": "779024d5bb5e94dbc2306b5f22131034885004ac",
+  "prHead": "b247cddcedeee89a1a303fb1d5c6ae7b55c2b50f",
+  "pr": "https://github.com/volkov43-beep/vsz-positioning-calculator/pull/16",
+  "mergedBy": "volkov43-beep",
+  "mergedAtUTC": "2026-12-03T12:22:12Z",
+  "acceptedAndPublishedTree": "24620f290897fab8fa320617685457c90b32b85d",
+  "workflow": {
+    "event": "push",
+    "id": 47104942851,
+    "number": 30,
+    "url": "https://github.com/volkov43-beep/vsz-positioning-calculator/actions/runs/47104942851",
+    "conclusion": "success",
+    "build": {
+      "job": 144248134570,
+      "state": "success"
+    },
+    "deploy": {
+      "job": 144248406503,
+      "state": "success"
+    }
+  },
+  "deployment": {
+    "id": 8255756520,
+    "statusId": 23834369964,
+    "state": "success",
+    "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+    "api": "https://api.github.com/repos/volkov43-beep/vsz-positioning-calculator/deployments/8255756520",
+    "successAtUTC": "2026-12-03T12:23:02Z"
+  }
+}
