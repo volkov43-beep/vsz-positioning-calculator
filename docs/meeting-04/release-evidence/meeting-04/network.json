@@ -1,0 +1,964 @@
+{
+  "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+  "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+  "scope": "Browser context events. Each document navigation starts its own load interval. Worker/blob events are retained separately from HTTP.",
+  "sessions": {
+    "draft": {
+      "events": [
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "reopen-same-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "files": {
+      "events": [
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "import-store-export",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "import-store-export",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "import-store-export",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "import-store-export",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "open-second-profile",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "receive-roundtrip",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "receive-roundtrip",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "receive-roundtrip",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "receive-roundtrip",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "reject-wrong-integrity",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "reject-wrong-integrity",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "numeric": {
+      "events": [
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "T06",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "T06",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "conflict": {
+      "events": [
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "two-tab-conflict",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "identity": {
+      "events": [
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "historical-position",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "historical-position",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "limits": {
+      "events": [
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "input-max",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "planning-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "planning-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "planning-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "planning-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        },
+        {
+          "phase": "planning-max",
+          "event": "request",
+          "afterLoad": true,
+          "method": "GET",
+          "url": "blob:",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "planning-max",
+          "event": "response",
+          "url": "blob:",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    },
+    "firefox": {
+      "events": [
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "load",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        },
+        {
+          "phase": "firefox-import",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "type": "document",
+          "bodyPresent": false
+        },
+        {
+          "phase": "firefox-import",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+          "status": 200
+        },
+        {
+          "phase": "firefox-import",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "type": "script",
+          "bodyPresent": false
+        },
+        {
+          "phase": "firefox-import",
+          "event": "request",
+          "afterLoad": false,
+          "method": "GET",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "type": "stylesheet",
+          "bodyPresent": false
+        },
+        {
+          "phase": "firefox-import",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-BgfqTJTV.js",
+          "status": 200
+        },
+        {
+          "phase": "firefox-import",
+          "event": "response",
+          "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/assets/index-B_oJPRlC.css",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": []
+    }
+  }
+}

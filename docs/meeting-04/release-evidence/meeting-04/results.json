@@ -1,0 +1,561 @@
+{
+  "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+  "publicURL": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+  "date": "2026-12-03",
+  "scope": "public HTTPS, isolated synthetic profiles",
+  "checks": [
+    {
+      "id": "HTTPS-01",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "GitHub",
+      "action": "Проверить слияние и состав main",
+      "expected": "Merge владельца, дерево принятой ветки",
+      "actual": "volkov43-beep объединил PR №16 03.12.2026 в 15:22:12 МСК. Деревья файлов совпали.",
+      "evidence": "deployment.json",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-02",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "GitHub Actions / Pages",
+      "action": "Проверить push в main и deployment",
+      "expected": "Оба задания успешны на merge SHA",
+      "actual": "Запуск №30, build и deploy успешны. Deployment 8255756520 получил success в 15:23:02 МСК.",
+      "evidence": "deployment.json",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-03",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Открыть HTTPS в чистом профиле",
+      "expected": "HTML/JS/CSS по префиксу Pages, Web Crypto, без ошибок",
+      "actual": "Три ответа 200. Байты всех трёх совпали с чистой Pages-сборкой merge SHA. isSecureContext и SHA-256 проверены.",
+      "evidence": "draft.assets, draft.webCrypto",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-04",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Ввести синтетический именованный черновик",
+      "expected": "Пустая координата и точные исходные строки",
+      "actual": "Созданы 5 позиций. Координата p02 пустая, p01 ↑1 = -0, p02 ↓4 = 1e-, p03 ↑3 = -0,00100.",
+      "evidence": "draft.restored",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-05",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Сохранить явно и прочитать IndexedDB",
+      "expected": "Подтверждение, время и токен записи",
+      "actual": "Сохранена редакция входов 10, прочитаны время подтверждения и токен.",
+      "evidence": "draft.explicitSavedAt, draft.initialToken",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-06",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Включить автосохранение и дважды изменить p05 ↓5",
+      "expected": "Подтверждена последняя правка",
+      "actual": "5,100 → 5,1000. Подтверждена редакция 12, токен изменился. Зафиксированы состояния saved, dirty, saving.",
+      "evidence": "draft.autoSaveStates, draft.latestToken",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-07",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Закрыть вкладку и заново открыть URL",
+      "expected": "Запись доступна тому же профилю",
+      "actual": "В новом документе каталог предложил сохранённое испытание. Токен и последняя редакция совпали.",
+      "evidence": "draft.wholeStoredGraphEqual",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-08",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Открыть запись из каталога и сверить форму",
+      "expected": "Точные координаты, строки, адреса, единицы и реквизиты",
+      "actual": "Совпали 5 координат, 50 адресов, исходные строки, единицы и номер УЧ-04-Р. Сверен полный агрегат IndexedDB.",
+      "evidence": "draft",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-09",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Скачать полный JSON с историей",
+      "expected": "vsz-trial 1.0, UTF-8, верная сумма и полный состав",
+      "actual": "Фактически скачано 50 868 байт, 2 попытки и 3 отчёта. Проверены SHA-256 канонического конверта и всех байтов.",
+      "evidence": "files.bytes, files.sha256, files.envelopeDigest",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-10",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Импортировать в чистый второй профиль, сохранить и скачать",
+      "expected": "Канонический агрегат и байты совпадают",
+      "actual": "Обе выгрузки и контрольный файл 03 побайтно идентичны. В новом каталоге совпали исходники и вся история.",
+      "evidence": "files.bytesEqual, files.canonicalEqual, files.secondSha256",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-11",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Две вкладки записывают разные правки одного токена",
+      "expected": "Победитель сохранён, проигравшая выгружает свою историю",
+      "actual": "Первая сохранила 11,00. Вторая получила конфликт и скачала −0,00700 со своими расчётом, отчётом и событием PDF. Файл открыт в отдельном профиле.",
+      "evidence": "conflict.reads, conflict.eventId",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-12",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Выбрать файл после правки raw без обновления суммы",
+      "expected": "FILE_INTEGRITY до замены открытой записи",
+      "actual": "Получен FILE_INTEGRITY. Прежние токен, агрегат, runId и reportId совпали после отказа.",
+      "evidence": "files.refusal, files.priorDatabaseAndCurrentReportIntact",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-13",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Пересчитать T06 до и после p03 ↑5 20 → 0",
+      "expected": "B = 4, B̄ = 0,8, M = 2 мкм, затем 12 нулей",
+      "actual": "До правки получены 4 / 0,8 / 2 мкм. Старый результат отозван. После пересчёта нулю равны все 12 характеристик.",
+      "evidence": "numeric.before, numeric.after",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-14",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Просмотреть историю, выполнить новый расчёт и скачать PDF",
+      "expected": "Текущий отчёт появляется после пересчёта и получает новые ID",
+      "actual": "До расчёта текущего отчёта нет. Открыт исторический отчёт. Из нового PDF извлечены новые runId и reportId, страниц 9.",
+      "evidence": "files.historicalRunIds, files.run, files.report, files.pdfSha256",
+      "status": "PASS"
+    },
+    {
+      "id": "HTTPS-15",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107 / Firefox 153.0",
+      "action": "Записать запросы, ответы, ошибки и консоль в рабочих сценариях",
+      "expected": "Передача данных испытания в сеть отсутствует",
+      "actual": "Всего 45 HTTP-запросов при навигациях, только GET для HTML/JS/CSS. После загрузки — 0. Внешних обращений, WebSocket, ошибок и сообщений консоли — 0.",
+      "evidence": "network.json",
+      "status": "PASS"
+    },
+    {
+      "id": "04Д-01",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Очистить 10 наблюдений p03 и изменить координату",
+      "expected": "Историческая цель 500 мм защищена",
+      "actual": "600 мм отклонены. Написание 500.00 принято. Новая цель 600 мм получила p06. Первоначальные снимки сохранились.",
+      "evidence": "identity.paths, identity.replacement",
+      "status": "PASS"
+    },
+    {
+      "id": "04Д-02",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Открыть, сохранить и выгрузить оба предельных файла",
+      "expected": "При переполнении отклонение до изменения данных",
+      "actual": "На 9007199254740991 попытки правки наблюдения и параметра плана отклонены. Оба файла совпали побайтно, все пять таблиц БД совпали.",
+      "evidence": "limits.input, limits.planning",
+      "status": "PASS"
+    },
+    {
+      "id": "FF-01",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Firefox 153.0",
+      "action": "Импортировать T06, сохранить, открыть повторно и скачать PDF",
+      "expected": "Точные 50 строк и актуальный документ",
+      "actual": "Сверены все адреса и байты JSON. B = 4, B̄ = 0,8, M = 2 мкм. Прочитан действующий PDF на 9 страницах.",
+      "evidence": "firefox",
+      "status": "PASS"
+    },
+    {
+      "id": "VIEW-01",
+      "verifiedSha": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "environment": "Chromium 158.0.8127.107",
+      "action": "Открыть каталог и редактор на 390 и 320 px",
+      "expected": "Кнопка открытия и поле ввода доступны",
+      "actual": "На обеих ширинах запись открылась, поле с -0 получило фокус, ширина документа равна ширине окна.",
+      "evidence": "draft.widths",
+      "status": "PASS"
+    }
+  ],
+  "sessions": {
+    "draft": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "draft",
+      "facts": {
+        "assets": {
+          "index.html": {
+            "status": 200,
+            "sha256": "74d2869daa332e9ca3ccd2d278fd909b063c051b4f1029b105414719da332fbb",
+            "bytes": 787,
+            "type": "text/html; charset=utf-8",
+            "equalsCleanMergeBuild": true
+          },
+          "assets/index-B_oJPRlC.css": {
+            "status": 200,
+            "sha256": "190209e9ab8ea21d3b442a9a2517de6200c95fb98a08e6d1a29ed67ac7e16715",
+            "bytes": 23337,
+            "type": "text/css; charset=utf-8",
+            "equalsCleanMergeBuild": true
+          },
+          "assets/index-BgfqTJTV.js": {
+            "status": 200,
+            "sha256": "4ba6c0c3d1a0b21d496d779c17515c57a2652525739f54925b0abd688de07cff",
+            "bytes": 3424197,
+            "type": "application/javascript; charset=utf-8",
+            "equalsCleanMergeBuild": true
+          }
+        },
+        "webCrypto": {
+          "origin": "https://volkov43-beep.github.io",
+          "secure": true,
+          "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "title": "Учебный черновик · публичная приёмка 04",
+        "explicitSavedAt": "2026-12-03T12:29:43.881Z",
+        "autoSaveStates": [
+          "saved",
+          "dirty",
+          "saving",
+          "saved"
+        ],
+        "initialToken": "1227bad5-f8a2-4860-88ca-66f1696a51bf",
+        "latestToken": "b3a6c222-37f4-442a-b3f1-5f04943bfeb9",
+        "inputRevisions": [
+          10,
+          12
+        ],
+        "coordinates": [
+          "0.000",
+          "",
+          "40,0",
+          "60",
+          "80.00"
+        ],
+        "restored": {
+          "p01-raw-up-1": "-0",
+          "p02-raw-down-4": "1e-",
+          "p03-raw-up-3": "-0,00100",
+          "p04-raw-up-2": "1e-12",
+          "p05-raw-down-5": "5,1000"
+        },
+        "addressesCompared": 50,
+        "unit": "um",
+        "number": "УЧ-04-Р",
+        "wholeStoredGraphEqual": true,
+        "widths": [
+          390,
+          320
+        ]
+      },
+      "network": {
+        "httpRequests": 6,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "files": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "files",
+      "facts": {
+        "sample": "03-t06-history.vsz-trial.json",
+        "bytes": 50868,
+        "sha256": "f9263f785cbe04b453ce089d89e635e3056861e169729e002adecee214007e75",
+        "envelopeDigest": "c819b885d4495c70e51eca5dbc0addcb1efb5ec074d0b3ec10808e02078669fa",
+        "format": "vsz-trial",
+        "version": "1.0",
+        "runs": 2,
+        "reports": 3,
+        "canonicalEqual": true,
+        "bytesEqual": true,
+        "secondSha256": "f9263f785cbe04b453ce089d89e635e3056861e169729e002adecee214007e75",
+        "historicalRunIds": [
+          "b1058778-7f32-4e71-98d5-e6286e0f6923",
+          "18fa75f4-bd27-4ae8-8e4b-26a9ba31831a"
+        ],
+        "historicalReportIds": [
+          "3be003e3-66bd-435b-a8cb-bf0032961fc8",
+          "99638e58-ea78-4732-a99a-319833de8471",
+          "17af1a13-9ff4-4ab1-82d2-86bcc4614d69"
+        ],
+        "noCurrentBeforeCalculation": true,
+        "run": "1779fac9-cd45-4475-b84a-e75dfd655b20",
+        "report": "6f6354a4-7079-4f91-beae-db8d8a499510",
+        "pdfPages": 9,
+        "pdfBytes": 97583,
+        "pdfSha256": "3282649a571270ffb6d37f8b2e3018313956f1f918266a57e7bf4847f4b44604",
+        "pdfRunIdAndReportIdExtracted": true,
+        "metrics": {
+          "A": "0",
+          "A_up": "0",
+          "A_down": "0",
+          "E": "0",
+          "E_up": "0",
+          "E_down": "0",
+          "M": "0",
+          "R": "0",
+          "R_up": "0",
+          "R_down": "0",
+          "B": "0",
+          "Bbar": "0"
+        },
+        "refusal": "FILE_INTEGRITY · $.integrity.digest — Контрольная сумма файла расходится с содержимым. Текущие данные не заменены. Выберите исправный файл формата vsz-trial 1.0 или откройте исходный файл в совместимой сборке.",
+        "priorDatabaseAndCurrentReportIntact": true
+      },
+      "network": {
+        "httpRequests": 6,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "numeric": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "numeric",
+      "facts": {
+        "before": {
+          "A": "35.77708763999664",
+          "A_up": "35.77708763999664",
+          "A_down": "0",
+          "E": "4",
+          "E_up": "4",
+          "E_down": "0",
+          "M": "2",
+          "R": "35.77708763999664",
+          "R_up": "35.77708763999664",
+          "R_down": "0",
+          "B": "4",
+          "Bbar": "0.8"
+        },
+        "after": {
+          "A": "0",
+          "A_up": "0",
+          "A_down": "0",
+          "E": "0",
+          "E_up": "0",
+          "E_down": "0",
+          "M": "0",
+          "R": "0",
+          "R_up": "0",
+          "R_down": "0",
+          "B": "0",
+          "Bbar": "0"
+        },
+        "revoked": true
+      },
+      "network": {
+        "httpRequests": 3,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "conflict": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "conflict",
+      "facts": {
+        "runId": "3a7c26f3-dd35-4c82-953f-ebb247d9355a",
+        "reportId": "4625433e-6cf0-4acb-83fa-4b82a94c7e43",
+        "eventId": "be18b07b-e31f-4f6f-bfd5-9c11cda5ef44",
+        "originalTrialId": "d0805d45-7d45-4c3e-a99e-243b03d27411",
+        "restoredFullConflictingSession": true,
+        "winningTabIsolated": true,
+        "reads": [
+          {
+            "token": "a234d2a2-00e5-4080-974b-d6fb0befe98b",
+            "revision": 1,
+            "trialId": "d0805d45-7d45-4c3e-a99e-243b03d27411",
+            "winnerField": "0",
+            "otherField": "0"
+          },
+          {
+            "token": "510f96a2-89dd-42f9-bd91-6a96aa4d85ba",
+            "revision": 2,
+            "trialId": "d0805d45-7d45-4c3e-a99e-243b03d27411",
+            "winnerField": "11,00",
+            "otherField": "0"
+          },
+          {
+            "token": "834f2e36-1ae5-4716-bc7e-074b8795da22",
+            "revision": 2,
+            "trialId": "d0805d45-7d45-4c3e-a99e-243b03d27411",
+            "winnerField": "0",
+            "otherField": "−0,00700"
+          }
+        ]
+      },
+      "network": {
+        "httpRequests": 9,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "identity": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "identity",
+      "facts": {
+        "t06": {
+          "A": "35.77708763999664",
+          "A_up": "35.77708763999664",
+          "A_down": "0",
+          "E": "4",
+          "E_up": "4",
+          "E_down": "0",
+          "M": "2",
+          "R": "35.77708763999664",
+          "R_up": "35.77708763999664",
+          "R_down": "0",
+          "B": "4",
+          "Bbar": "0.8"
+        },
+        "pdfPages": 9,
+        "run": "cf8c5d15-3b0a-4777-8618-381004bbe060",
+        "report": "1e35f33b-3ebd-439d-a347-28eb8fa7e004",
+        "paths": {
+          "live": {
+            "current": "500",
+            "historical": "500",
+            "allStoresUnchanged": true
+          },
+          "restored": {
+            "current": "500",
+            "historical": "500",
+            "allStoresUnchanged": true
+          },
+          "file": {
+            "current": "500",
+            "historical": "500",
+            "allStoresUnchanged": true
+          }
+        },
+        "replacement": [
+          "p06",
+          "600"
+        ]
+      },
+      "network": {
+        "httpRequests": 9,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "limits": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "chromium",
+      "version": [
+        "158.0.8127.107"
+      ],
+      "scenario": "limits",
+      "facts": {
+        "input": {
+          "sample": "input-revision-max.vsz-trial.json",
+          "max": 9007199254740991,
+          "bytes": 4099,
+          "initialAndFinalSha256": "435fc242b8f00c79c1b7d8e5124c7440d993a403a1f37fde4453a6cd776e4039",
+          "allStoresEqual": true,
+          "message": "Достигнут предел номера редакции. Правка отклонена. Можно скачать полный файл или сохранить испытание и создать отдельную копию исходных данных в разделе «Мои испытания»."
+        },
+        "planning": {
+          "sample": "planning-serial-max.vsz-trial.json",
+          "max": 9007199254740991,
+          "bytes": 4103,
+          "initialAndFinalSha256": "eab135a0db016e37d4009724069e9f62aef6eb0f02282453b83c4b5b2a85364c",
+          "allStoresEqual": true,
+          "message": "Достигнут предел номера редакции. Правка отклонена. Можно скачать полный файл или сохранить испытание и создать отдельную копию исходных данных в разделе «Мои испытания»."
+        }
+      },
+      "network": {
+        "httpRequests": 6,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    },
+    "firefox": {
+      "release": "149a82c4faec4ab9f00cb3a599d440062f32390f",
+      "url": "https://volkov43-beep.github.io/vsz-positioning-calculator/",
+      "browser": "firefox",
+      "version": [
+        "153.0"
+      ],
+      "scenario": "firefox",
+      "facts": {
+        "bytesEqual": true,
+        "observations": 50,
+        "run": "7bfa5d06-ca9c-4ba8-a57b-c14817b98b74",
+        "report": "ff9bab66-8aef-4d6f-85b7-2979cbf5468c",
+        "pdfPages": 9,
+        "pdfBytes": 99156,
+        "pdfSha256": "498605d18ab1e8a8cc07d5fc299a8c97ec0cee2f6606ac7b3efa6b1f8e7e2cd4",
+        "metrics": {
+          "A": "35.77708763999664",
+          "A_up": "35.77708763999664",
+          "A_down": "0",
+          "E": "4",
+          "E_up": "4",
+          "E_down": "0",
+          "M": "2",
+          "R": "35.77708763999664",
+          "R_up": "35.77708763999664",
+          "R_down": "0",
+          "B": "4",
+          "Bbar": "0.8"
+        }
+      },
+      "network": {
+        "httpRequests": 6,
+        "httpAfterLoad": 0,
+        "errors": []
+      },
+      "verdict": "PASS"
+    }
+  },
+  "httpTotal": 45,
+  "httpAfterLoad": 0
+}
