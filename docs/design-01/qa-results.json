@@ -1,0 +1,1263 @@
+{
+  "base": "ceb27715acd437852c6ab17c6d61bf99e4d1bdae",
+  "browser": "Chromium 158.0.8127.107",
+  "viewportChecks": {
+    "checks": [
+      [
+        1920,
+        100,
+        "start/nav",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "start/nav",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "start/nav",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "start/nav",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "start/nav",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "start/nav",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "start/nav",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "start/nav",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "start/nav",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "import",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1440,
+        100,
+        "import",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1280,
+        100,
+        "import",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1024,
+        100,
+        "import",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        768,
+        100,
+        "import",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        390,
+        100,
+        "import",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": {
+            "inner": 356,
+            "content": 356
+          }
+        }
+      ],
+      [
+        360,
+        100,
+        "import",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": {
+            "inner": 326,
+            "content": 326
+          }
+        }
+      ],
+      [
+        320,
+        100,
+        "import",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": {
+            "inner": 286,
+            "content": 286
+          }
+        }
+      ],
+      [
+        320,
+        200,
+        "import",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": {
+            "inner": 254,
+            "content": 254
+          }
+        }
+      ],
+      [
+        1920,
+        100,
+        "trial/metadata",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "trial/metadata",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "trial/metadata",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "trial/metadata",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "trial/metadata",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "trial/metadata",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "trial/metadata",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "trial/metadata",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "trial/metadata",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "planner/preview",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "planner/preview",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "planner/preview",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "planner/preview",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "planner/preview",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "planner/preview",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "planner/preview",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "planner/preview",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "planner/preview",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "matrix/error",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "matrix/error",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "matrix/error",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "matrix/error",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "matrix/error",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "matrix/error",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "matrix/error",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "matrix/error",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "matrix/error",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "results/graphs/tables",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "results/graphs/tables",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "report",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "report",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "report",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "report",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "report",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "report",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "report",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "report",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "report",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "export",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1440,
+        100,
+        "export",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1280,
+        100,
+        "export",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        1024,
+        100,
+        "export",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        768,
+        100,
+        "export",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": {
+            "inner": 734,
+            "content": 734
+          }
+        }
+      ],
+      [
+        390,
+        100,
+        "export",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": {
+            "inner": 356,
+            "content": 356
+          }
+        }
+      ],
+      [
+        360,
+        100,
+        "export",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": {
+            "inner": 326,
+            "content": 326
+          }
+        }
+      ],
+      [
+        320,
+        100,
+        "export",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": {
+            "inner": 286,
+            "content": 286
+          }
+        }
+      ],
+      [
+        320,
+        200,
+        "export",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": {
+            "inner": 254,
+            "content": 254
+          }
+        }
+      ],
+      [
+        1920,
+        100,
+        "catalogue",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1440,
+        100,
+        "catalogue",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1280,
+        100,
+        "catalogue",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        1024,
+        100,
+        "catalogue",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        768,
+        100,
+        "catalogue",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        390,
+        100,
+        "catalogue",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        360,
+        100,
+        "catalogue",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        100,
+        "catalogue",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": null
+        }
+      ],
+      [
+        320,
+        200,
+        "catalogue",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": null
+        }
+      ],
+      [
+        1920,
+        100,
+        "delete/dialog",
+        {
+          "view": 1920,
+          "page": 1920,
+          "root": "16px",
+          "dialog": {
+            "inner": 446,
+            "content": 446
+          }
+        }
+      ],
+      [
+        1440,
+        100,
+        "delete/dialog",
+        {
+          "view": 1440,
+          "page": 1440,
+          "root": "16px",
+          "dialog": {
+            "inner": 446,
+            "content": 446
+          }
+        }
+      ],
+      [
+        1280,
+        100,
+        "delete/dialog",
+        {
+          "view": 1280,
+          "page": 1280,
+          "root": "16px",
+          "dialog": {
+            "inner": 446,
+            "content": 446
+          }
+        }
+      ],
+      [
+        1024,
+        100,
+        "delete/dialog",
+        {
+          "view": 1024,
+          "page": 1024,
+          "root": "16px",
+          "dialog": {
+            "inner": 446,
+            "content": 446
+          }
+        }
+      ],
+      [
+        768,
+        100,
+        "delete/dialog",
+        {
+          "view": 768,
+          "page": 768,
+          "root": "16px",
+          "dialog": {
+            "inner": 446,
+            "content": 446
+          }
+        }
+      ],
+      [
+        390,
+        100,
+        "delete/dialog",
+        {
+          "view": 390,
+          "page": 390,
+          "root": "16px",
+          "dialog": {
+            "inner": 349,
+            "content": 349
+          }
+        }
+      ],
+      [
+        360,
+        100,
+        "delete/dialog",
+        {
+          "view": 360,
+          "page": 360,
+          "root": "16px",
+          "dialog": {
+            "inner": 322,
+            "content": 322
+          }
+        }
+      ],
+      [
+        320,
+        100,
+        "delete/dialog",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "16px",
+          "dialog": {
+            "inner": 286,
+            "content": 286
+          }
+        }
+      ],
+      [
+        320,
+        200,
+        "delete/dialog",
+        {
+          "view": 320,
+          "page": 320,
+          "root": "32px",
+          "dialog": {
+            "inner": 286,
+            "content": 286
+          }
+        }
+      ]
+    ],
+    "issues": []
+  },
+  "textContrast": {
+    "CTA": [
+      "rgb(255, 255, 255)",
+      "rgb(201, 40, 29)",
+      5.52
+    ],
+    "CTA hover": [
+      "rgb(255, 255, 255)",
+      "rgb(168, 31, 23)",
+      7.31
+    ],
+    "CTA active": [
+      "rgb(255, 255, 255)",
+      "rgb(142, 27, 20)",
+      9.06
+    ],
+    "secondary": [
+      "rgb(90, 103, 121)",
+      "rgb(255, 255, 255)",
+      5.75
+    ],
+    "warning": [
+      "rgb(120, 72, 12)",
+      "rgb(255, 245, 223)",
+      7.1
+    ],
+    "disabled navigation": [
+      "rgb(89, 102, 121)",
+      "rgb(255, 255, 255)",
+      5.83
+    ],
+    "saved": [
+      "rgb(33, 91, 66)",
+      "rgb(255, 255, 255)",
+      7.96
+    ],
+    "valid number": [
+      "rgb(27, 36, 48)",
+      "rgb(240, 248, 243)",
+      14.48
+    ],
+    "input error": [
+      "rgb(146, 37, 59)",
+      "rgb(255, 240, 242)",
+      7.45
+    ],
+    "numeric refusal": [
+      "rgb(120, 72, 12)",
+      "rgb(255, 245, 223)",
+      7.1
+    ]
+  },
+  "calculation": {
+    "t06": {
+      "A": "35.77708763999664",
+      "A_up": "35.77708763999664",
+      "A_down": "0",
+      "E": "4",
+      "E_up": "4",
+      "E_down": "0",
+      "M": "2",
+      "R": "35.77708763999664",
+      "R_up": "35.77708763999664",
+      "R_down": "0",
+      "B": "4",
+      "Bbar": "0.8"
+    },
+    "pdfPages": 9,
+    "zeros": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    }
+  },
+  "keyboard": {
+    "escapeRestoresRaw": true,
+    "tabShiftEnterAlt": true,
+    "visibleFocus": true,
+    "protectedTarget": 500,
+    "modalEscape": true,
+    "mobileRaw": "-0,00100"
+  },
+  "transfer": {
+    "sample": "03-t06-history.vsz-trial.json",
+    "bytes": 50868,
+    "sha256": "f9263f785cbe04b453ce089d89e635e3056861e169729e002adecee214007e75",
+    "envelopeDigest": "c819b885d4495c70e51eca5dbc0addcb1efb5ec074d0b3ec10808e02078669fa",
+    "format": "vsz-trial",
+    "version": "1.0",
+    "runs": 2,
+    "reports": 3,
+    "canonicalEqual": true,
+    "bytesEqual": true,
+    "secondSha256": "f9263f785cbe04b453ce089d89e635e3056861e169729e002adecee214007e75",
+    "historicalRunIds": [
+      "b1058778-7f32-4e71-98d5-e6286e0f6923",
+      "18fa75f4-bd27-4ae8-8e4b-26a9ba31831a"
+    ],
+    "historicalReportIds": [
+      "3be003e3-66bd-435b-a8cb-bf0032961fc8",
+      "99638e58-ea78-4732-a99a-319833de8471",
+      "17af1a13-9ff4-4ab1-82d2-86bcc4614d69"
+    ],
+    "noCurrentBeforeCalculation": true,
+    "run": "56780033-aea0-42c8-9aec-2d00240478fa",
+    "report": "cb1347fd-6696-44cb-9da0-d7d6883cb167",
+    "pdfPages": 9,
+    "pdfBytes": 97557,
+    "pdfSha256": "6aa86188d719cb9eb7f1c32b71f4b27ed6433e9f964ef14691cb715df7d39ea4",
+    "pdfRunIdAndReportIdExtracted": true,
+    "metrics": {
+      "A": "0",
+      "A_up": "0",
+      "A_down": "0",
+      "E": "0",
+      "E_up": "0",
+      "E_down": "0",
+      "M": "0",
+      "R": "0",
+      "R_up": "0",
+      "R_down": "0",
+      "B": "0",
+      "Bbar": "0"
+    },
+    "refusal": "FILE_INTEGRITY · $.integrity.digest — Контрольная сумма файла расходится с содержимым. Текущие данные не заменены. Выберите исправный файл формата vsz-trial 1.0 или откройте исходный файл в совместимой сборке.",
+    "priorDatabaseAndCurrentReportIntact": true
+  },
+  "storage": {
+    "autoSaveStates": [
+      "saved",
+      "dirty",
+      "saving",
+      "saved"
+    ],
+    "inputRevisions": [
+      10,
+      12
+    ],
+    "coordinates": [
+      "0.000",
+      "",
+      "40,0",
+      "60",
+      "80.00"
+    ],
+    "restored": {
+      "p01-raw-up-1": "-0",
+      "p02-raw-down-4": "1e-",
+      "p03-raw-up-3": "-0,00100",
+      "p04-raw-up-2": "1e-12",
+      "p05-raw-down-5": "5,1000"
+    },
+    "addressesCompared": 50,
+    "unit": "um",
+    "wholeStoredGraphEqual": true
+  },
+  "conflict": {
+    "restoredFullConflictingSession": true,
+    "winningTabIsolated": true
+  },
+  "planMetrics": {
+    "A": "81.32455532033676",
+    "A_up": "76.32455532033676",
+    "A_down": "76.32455532033676",
+    "E": "75",
+    "E_up": "70",
+    "E_down": "70",
+    "M": "70",
+    "R": "11.324555320336758",
+    "R_up": "6.324555320336759",
+    "R_down": "6.324555320336759",
+    "B": "5",
+    "Bbar": "-5"
+  }
+}

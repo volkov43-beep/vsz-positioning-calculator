@@ -37,6 +37,7 @@ export function PlanPreview({ plan, rows, active, teaching, edits, stale, pendin
         {plan.profile.state === "outside" && <p>Алгоритм поддерживает одну линейную ось с ходом до 2000 мм включительно. Для длинной оси требуется другая процедура.</p>}
         <PlanFindings plan={plan}/></>}
     {hasRows && <>
+      {checked && <p className="plan-structure" data-structure={plan.structure.state}>{plan.structure.message}</p>}
       <p className="plan-summary"><b>{plan.count} поз.</b> · Участок {plan.sectionLengthMm ?? "—"} мм · Размах целей {checked ? plan.targetSpanMm ?? "—" : "—"} мм · База рекомендации {plan.recommendation.fullTravelMm} мм</p>
       <div className="plan-table-wrap" role="region" aria-label="Предложенные координаты" tabIndex={0}>
         <table className="plan-table"><thead><tr><th>ID</th><th>Координата, мм</th>{plan.request.grid && <th>По сетке, мм</th>}<th>Интервал, мм</th><th>Источник и замечания</th></tr></thead>
@@ -56,7 +57,7 @@ export function PlanPreview({ plan, rows, active, teaching, edits, stale, pendin
       {checked && <>
         <p className="plan-spacing"><b>Интервалы.</b> {spacing?.message}</p>
         <div className="plan-reversal"><b>Реверс</b>
-          {(["left","right"] as const).map(s => <span key={s}>{s === "left" ? "Слева" : "Справа"} — {{
+          {(["left","right"] as const).map(s => <span key={s} data-reversal={plan.reversal[s].state}>{s === "left" ? "Слева" : "Справа"} — {{
             unconfirmed: "требуется подтверждение инженера", "geometry-checked":"геометрия проверена по указанным параметрам", contradiction:"обнаружено противоречие",
           }[plan.reversal[s].state]}.</span>)}
           {(plan.reversal.left.state === "unconfirmed" || plan.reversal.right.state === "unconfirmed") &&

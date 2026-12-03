@@ -1,11 +1,11 @@
 import type { Content, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { ReportSnapshot } from "../snapshot";
 
-const ink = "#17363f",
-  teal = "#105b60";
+const ink = "#1B2430",
+  headingInk = "#0F2440";
 const layout: CustomTableLayout = {
   hLineWidth: () => 0.45,
-  hLineColor: () => "#c7d5d5",
+  hLineColor: () => "#B8C2CF",
   vLineWidth: () => 0,
   paddingLeft: () => 5,
   paddingRight: () => 5,
@@ -18,7 +18,7 @@ function cell(text: string, header = false) {
   return {
     text,
     bold: header,
-    color: header ? teal : ink,
+    color: header ? headingInk : ink,
     wordBreak: /\S{15}/u.test(text) ? ("break-all" as const) : ("normal" as const),
   };
 }
@@ -52,7 +52,7 @@ function dataTable(table: HTMLTableElement): Content {
       keepWithHeaderRows: 1,
       dontBreakRows: true,
       body: [
-        [{ text: title, colSpan: n, bold: true, color: "white", fillColor: teal }, ...Array(n - 1).fill("")],
+        [{ text: title, colSpan: n, bold: true, color: "white", fillColor: headingInk }, ...Array(n - 1).fill("")],
         ...rows.map((row, i) =>
           Array.from(row.cells, (c) => {
             // Dataset strings come from React text nodes, including the verbatim raw reading.
@@ -60,7 +60,7 @@ function dataTable(table: HTMLTableElement): Content {
             const value = small ? c.firstChild?.textContent + "\n" + textOf(small) : textOf(c);
             return {
               ...cell(value, i === 0),
-              fillColor: i === 0 ? "#e1eceb" : i % 2 === 0 ? "#f4f7f6" : "white",
+              fillColor: i === 0 ? "#E6EBF2" : i % 2 === 0 ? "#F2F5F9" : "white",
             };
           }),
         ),
@@ -79,7 +79,7 @@ function vector(el: Element, width: number): Content {
     svg.setAttribute("height", "231");
   }
   svg.querySelectorAll("title").forEach((t) => t.remove());
-  svg.querySelectorAll(".gridline").forEach((l) => l.setAttribute("stroke", "#c4cece"));
+  svg.querySelectorAll(".gridline").forEach((l) => l.setAttribute("stroke", "#D5DCE6"));
   return { svg: new svg.ownerDocument.defaultView!.XMLSerializer().serializeToString(svg), width };
 }
 function plot(el: Element): Content {
@@ -96,7 +96,7 @@ function plot(el: Element): Content {
     margin: [0, 6, 0, 6],
     stack: [
       { text: textOf(el.querySelector("h2")!), style: "section" },
-      { text: axis, color: teal },
+      { text: axis, color: headingInk },
       {
         columns: [
           vector(el.querySelector("svg.plot")!, 564),
@@ -108,7 +108,7 @@ function plot(el: Element): Content {
         ],
         columnGap: 12,
       },
-      { text: el.querySelector(".plot-note")?.textContent ?? "", color: teal },
+      { text: el.querySelector(".plot-note")?.textContent ?? "", color: headingInk },
     ],
   };
 }
@@ -153,7 +153,7 @@ function blocks(el: Element): Content[] {
   if (el.matches(".eng-report > section:first-child > h2"))
     return [{ text: textOf(el), fontSize: 22, bold: true, color: ink, margin: [0, 7, 0, 6] }];
   if (el.matches(".paper-brand"))
-    return [{ text: textOf(el), color: teal, bold: true, fontSize: 10, margin: [0, 4, 0, 1] }];
+    return [{ text: textOf(el), color: headingInk, bold: true, fontSize: 10, margin: [0, 4, 0, 1] }];
   if (el.matches("h2,h3,summary"))
     return [{ text: textOf(el), style: el.tagName === "H2" ? "section" : "subheading", headlineLevel: 2 }];
   if (el.matches("p,strong")) return [{ ...cell(textOf(el)), margin: [0, 2, 0, 4] }];
@@ -176,12 +176,12 @@ export function pdfDefinition(snapshot: ReportSnapshot, article: Element): TDocu
     defaultStyle: { font: "DejaVu", fontSize: 10, lineHeight: 1.12, color: ink },
     styles: {
       section: { fontSize: 16, bold: true, color: ink, margin: [0, 9, 0, 5] },
-      subheading: { fontSize: 11, bold: true, color: teal, margin: [0, 6, 0, 3] },
+      subheading: { fontSize: 11, bold: true, color: headingInk, margin: [0, 6, 0, 3] },
     },
     header: {
       margin: [36, 16, 36, 0],
       columns: [
-        { text: "ВСЗ   /   ИНЖЕНЕРНЫЙ ОТЧЁТ", bold: true, color: teal },
+        { text: "ВСЗ   /   ИНЖЕНЕРНЫЙ ОТЧЁТ", bold: true, color: "#A81F17" },
         { text: "ГОСТ 27843–2006", alignment: "right" },
       ],
       fontSize: 9,

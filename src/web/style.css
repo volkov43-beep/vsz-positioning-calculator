@@ -125,7 +125,6 @@ footer {
   gap: 0.7rem;
   align-items: center;
 }
-.brand b,
 footer b {
   font-weight: 850;
   font-size: 1.5rem;
@@ -137,11 +136,6 @@ footer b {
   font-size: 0.89rem;
   max-width: 16rem;
   line-height: 1.22;
-}
-.mark {
-  width: 2.7rem;
-  height: 2.25rem;
-  color: #ffc078;
 }
 .mode {
   border: 1px solid #668087;
@@ -317,16 +311,11 @@ h4 {
 .profile-strip > div:last-child {
   border-right: 0;
 }
-.profile-strip span,
 .muted,
 .hint,
 .section-title > span,
 .result-actions > span {
   color: var(--muted);
-}
-.profile-strip strong {
-  font-size: 1.28rem;
-  letter-spacing: -0.025em;
 }
 .home-note {
   max-width: 48rem;

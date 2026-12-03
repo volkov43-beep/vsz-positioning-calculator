@@ -129,7 +129,7 @@ export function LeaveTrialDialog({ busy, onSave, onDiscard, onStay, firstSave = 
     <div className="local-actions">
       <button type="button" autoFocus onClick={onStay} disabled={busy}>Остаться в испытании</button>
       <button type="button" className="primary" onClick={onSave} disabled={busy}>Сохранить и продолжить</button>
-      <button type="button" onClick={onDiscard} disabled={busy}>{pendingHistory ? "Отказаться от правок и указанной истории" : "Отказаться от несохранённых правок"}</button>
+      <button type="button" className="local-destructive" onClick={onDiscard} disabled={busy}>{pendingHistory ? "Отказаться от правок и указанной истории" : "Отказаться от несохранённых правок"}</button>
     </div>
   </LocalDialog>;
 }
@@ -222,7 +222,7 @@ export function LocalTrialList({ entries, stamp, busy, error, dirtyTrialId, onOp
       <div className="local-actions">
         <button type="button" onClick={() => onOpen(entry)} disabled={busy || entry.corrupted}>Открыть</button>
         <button type="button" onClick={() => onCopy(entry)} disabled={busy || entry.corrupted}>Создать копию</button>
-        <button type="button" onClick={() => setSelected({ scope: "one", entry })} disabled={busy}>Удалить</button>
+        <button type="button" className="local-destructive" onClick={() => setSelected({ scope: "one", entry })} disabled={busy}>Удалить</button>
       </div>
     </article>)}</div>
     <div className="local-catalogue-foot">

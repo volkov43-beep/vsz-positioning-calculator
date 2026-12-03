@@ -1,3 +1,4 @@
+import logo from "./assets/vsz-round.webp?inline";
 import type { ReportSnapshot } from "../reporting/snapshot";
 import { fields, groups, type Group } from "./reportFields";
 import { fieldValue, relevant, type TrialRecord, type ViewOptions } from "./reportRecord";
@@ -160,7 +161,7 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
       data-run={s.runKey.runId}
     >
       <section className="panel eng-panel">
-        <p className="paper-brand">ВСЗ · Вятский станкостроительный завод · ГОСТ 27843–2006</p>
+        <p className="paper-brand"><img src={logo} alt="" width="36" height="36" />ВСЗ · Вятский станкостроительный завод · ГОСТ 27843–2006</p>
         <h2>Предварительный расчётный отчёт</h2>
         <p className="eng-report-title">{record.reportMeta.title || "Испытание оси " + axis.name}</p>
         <dl className="facts">
