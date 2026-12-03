@@ -169,7 +169,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
         {candidate && (decision ? <>
           <button disabled={!!working} onClick={() => void confirm("save")}>Сохранить локально и продолжить</button>
           <button disabled={!!working} onClick={exportPreview}>Скачать файл текущего испытания</button>
-          <button disabled={!!working} onClick={() => void confirm("discard")}>Отказаться от несохранённых правок и истории, открыть файл</button>
+          <button className="local-destructive" disabled={!!working} onClick={() => void confirm("discard")}>Отказаться от несохранённых правок и истории, открыть файл</button>
         </> : <button className="primary" disabled={!!working || saved.state === "saving"} onClick={() => void confirm("review")}>
           {needsCopy(candidate.target) ? "Открыть отдельную копию исходников" :
             candidate.target.kind === "same" ? "Открыть существующую запись" : "Открыть для редактирования"}

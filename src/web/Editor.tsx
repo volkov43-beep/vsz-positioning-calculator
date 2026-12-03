@@ -38,7 +38,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
   const note = invalid || rejected || state === "editing";
   const describedBy = [note && id + "-note", props["aria-describedby"]].filter(Boolean).join(" ");
   return (
-    <span className="measurement-cell" data-state={state}>
+    <span className="measurement-cell" data-state={state} data-protected={bufferCoordinate || undefined}>
       <input
         {...props}
         id={id}
@@ -75,6 +75,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
           }
         }}
       />
+      {bufferCoordinate && <small className="protected-label">Цель закреплена</small>}
       {unitCaption && <span className="source-unit" aria-hidden="true">{unitCaption}</span>}
       {note && <small id={id + "-note"} className="cell-note">
         {state !== "editing" && <span aria-hidden="true">⚠ </span>}

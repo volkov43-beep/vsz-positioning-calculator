@@ -81,7 +81,7 @@ export function NumberValue({
 }
 export function Totals({ snapshot }: { snapshot: ReportSnapshot }) {
   return (
-    <section className="panel eng-panel">
+    <section className="panel eng-panel eng-totals">
       <h2>Показатели оси</h2>
       <Table
         name="Итоговые характеристики, мкм"

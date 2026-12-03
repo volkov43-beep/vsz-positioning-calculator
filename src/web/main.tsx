@@ -1,4 +1,5 @@
 import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import logo from "./assets/vsz-round.webp?inline";
 import { createRoot } from "react-dom/client";
 import {
   calculateAxis,
@@ -36,101 +37,57 @@ import { rememberInputTargets, rememberPlanTargets, rememberPositionIds } from "
 import { TrialExchange, type FileOpening } from "./TrialExchange";
 import { TrialHistory } from "./TrialHistory";
 import { useTrialCatalogue, valueOf } from "./trialCatalogue";
+import "./corporate.css";
 
 type Page = "Мои испытания" | "Начало" | "Испытание" | "Результаты" | "Отчёт";
 type Issue = ReturnType<CoreIssue["diagnostic"]>;
 const pages: Page[] = ["Начало", "Испытание", "Результаты", "Отчёт", "Мои испытания"];
 
-function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 52 40" aria-hidden="true">
-      <path d="M2 32 14 8h8L10 32zm14 0L28 8h8L24 32zm14 0L42 8h8L38 32z" fill="currentColor" />
-    </svg>
-  );
-}
 function Home({ start }: { start: (synthetic: boolean) => void }) {
   return (
-    <>
-      <section className="hero">
-        <div>
+    <section className="home-card" aria-labelledby="home-title">
+      <div className="hero">
+        <div className="hero-copy">
           <p className="eyebrow">ГОСТ 27843–2006</p>
-          <h1>Калькулятор точности позиционирования</h1>
-          <p className="lead">
-            Расчёт точности и повторяемости позиционирования одной линейной оси станка с ЧПУ.
-          </p>
+          <h1 id="home-title">Калькулятор точности позиционирования</h1>
+          <p className="lead">Расчёт точности и повторяемости позиционирования одной линейной оси станка с ЧПУ.</p>
           <div className="actions">
-            <button className="primary" onClick={() => start(true)}>
-              Загрузить пример T06
-            </button>
-            <button onClick={() => start(false)}>Новый расчёт</button>
+            <button className="primary" onClick={() => start(false)}>Новый расчёт</button>
+            <button onClick={() => start(true)}>Загрузить пример T06</button>
           </div>
         </div>
-        <div className="plan-graphic">
-          <div className="diagram-title">
-            <b>План позиций</b>
-            <span>T06 / ось X</span>
-          </div>
-          <svg
-            viewBox="0 0 440 175"
-            role="img"
-            aria-label="Пять заданных позиций от 0 до 1000 мм. По пять подходов в двух направлениях."
-          >
+        <figure className="plan-graphic">
+          <figcaption className="diagram-title"><b>План позиций</b><span>T06 / ось X</span></figcaption>
+          <svg viewBox="0 0 440 188" role="img" aria-label="Пять заданных позиций от 0 до 1000 мм. По пять подходов в двух направлениях.">
             <defs>
-              <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                <path d="M20 0H0V20" fill="none" stroke="#38515c" strokeWidth=".7" />
+              <pattern id="grid" width="23" height="23" patternUnits="userSpaceOnUse">
+                <path d="M23 0H0V23" fill="none" stroke="#3D5A85" strokeWidth=".6" />
               </pattern>
             </defs>
-            <rect width="440" height="175" fill="url(#grid)" />
-            <g fill="none" stroke="#8ad2d0" strokeWidth="2">
-              <path d="M36 52H305m-8-5 8 5-8 5" />
-            </g>
-            <text x="320" y="56" fill="#a6e1e0">
-              ↑ up
-            </text>
-            <path d="M36 88H404" stroke="#fff" />
+            <rect width="440" height="188" fill="url(#grid)" />
+            <g stroke="#91BCD9" fill="none" strokeWidth="2"><path d="M36 45H311m-8-5 8 5-8 5" /></g>
+            <text x="325" y="49" fill="#D8E8F7">↑ up</text>
+            <path d="M36 95H404" stroke="white" />
             {sampleData.positions.map((p, i) => (
-              <g key={p.id}>
-                <path d={`M${36 + 92 * i} 78v20`} stroke="white" />
-                <circle cx={36 + 92 * i} cy="88" r="4" fill="#fcc080" />
-                <text x={36 + 92 * i} y="115" fill="#fff" textAnchor="middle">
-                  {p.targetMm}
-                </text>
+              <g key={p.id} transform={`translate(${36 + 92 * i},0)`}>
+                <path d="M0 55V81m0 28v14" stroke="#798DA8" strokeDasharray="3 3" />
+                <circle cy="95" r="7" fill="#0F2440" stroke="white" strokeWidth="2" />
+                <circle cy="95" r="2" fill="white" />
+                <text y="140" fill="white" textAnchor="middle">{p.targetMm}</text>
               </g>
             ))}
-            <g fill="none" stroke="#ffc080" strokeWidth="2">
-              <path d="M404 143H137m8-5-8 5 8 5" />
-            </g>
-            <text x="50" y="148" fill="#ffc080">
-              ↓ down
-            </text>
+            <path d="M404 169H127m8-5-8 5 8 5" fill="none" stroke="#FFBEAE" strokeDasharray="6 3" strokeWidth="2" />
+            <text x="38" y="174" fill="#FFCEBF">↓ down</text>
           </svg>
-          <div className="diagram-footer">
-            <span>Заданная координата</span>
-            <b>мм</b>
-          </div>
-        </div>
-      </section>
-      <section className="profile-strip" aria-label="Границы расчёта">
-        {[
-          ["Объект", "1 линейная ось"],
-          ["Полный ход", "до 2 000 мм"],
-          ["Измерения", "5 повторов × 2"],
-          ["Результат", "12 характеристик"],
-        ].map(([term, value]) => (
-          <div key={term}>
-            <span>{term}</span>
-            <strong>{value}</strong>
-          </div>
+          <div className="diagram-footer"><span>Заданная координата</span><b>мм</b></div>
+        </figure>
+      </div>
+      <dl className="profile-strip" aria-label="Границы расчёта">
+        {[["Объект", "1 линейная ось"], ["Полный ход", "до 2 000 мм"], ["Измерения", "5 повторов × 2"], ["Результат", "12 характеристик"]].map(([term, value]) => (
+          <div key={term}><dt>{term}</dt><dd>{value}</dd></div>
         ))}
-      </section>
-      <section className="home-note">
-        <h2>Синтетический пример T06</h2>
-        <p>
-          В примере пять позиций и 50 измерений. Рассчитайте ось, затем измените в p03 пятый повтор ↑ с 20 на 0 и
-          сравните B и B̄ после пересчёта. T06 демонстрирует арифметику. Учебный план в разделе «Испытание» демонстрирует выбор координат.
-        </p>
-      </section>
-    </>
+      </dl>
+    </section>
   );
 }
 function App() {
@@ -572,8 +529,7 @@ function App() {
       <header>
         <div className="bar">
           <div className="brand">
-            <Mark />
-            <b>ВСЗ</b>
+            <img src={logo} width="48" height="48" alt="ВСЗ" />
             <span>Вятский станкостроительный завод</span>
           </div>
           <span className="mode">Демонстрационный режим</span>
@@ -593,16 +549,20 @@ function App() {
           ))}
         </div>
       </nav>
-      <main id="main">
+      <main id="main" className={page === "Начало" ? "home-workspace" : undefined}>
         <div className="notice">
           <strong aria-hidden="true">i</strong>
           <span>{warning}</span>
         </div>
+        {page === "Начало" && <Home start={start} />}
         <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
           install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
         {page === "Начало" ? (
           <>
-            <Home start={start} />
+            <section className="home-note">
+              <h2>Синтетический пример T06</h2>
+              <p>В примере пять позиций и 50 измерений. Рассчитайте ось, затем измените в p03 пятый повтор ↑ с 20 на 0 и сравните B и B̄ после пересчёта. T06 демонстрирует арифметику. Учебный план в разделе «Испытание» демонстрирует выбор координат.</p>
+            </section>
             {catalogue.entries[0] && !catalogue.entries[0].corrupted && <section className="panel" data-trial-action="">
               <h2>Последнее сохранённое испытание</h2>
               <p>{catalogue.entries[0].title || "Испытание оси " + catalogue.entries[0].axis} · {catalogue.entries[0].positionCount} поз.</p>
@@ -634,7 +594,10 @@ function App() {
                         : "Расчётный отчёт"}
                   </h1>
                 </div>
-                <span className="revision">Редакция {req.inputRevision}</span>
+                <div className="revision-group">
+                  {viewingOutput && current && snapshot && <span className="output-current">Актуальный расчёт</span>}
+                  <span className="revision">Редакция {req.inputRevision}</span>
+                </div>
               </div>
               <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
                 onSave={() => { void saveCurrent(); }} onAuto={enabled => { local.setAuto(enabled); }}
@@ -809,7 +772,7 @@ function App() {
             Отмена
           </button>
           <button
-            className="primary"
+            className="local-destructive"
             onClick={() => {
               const action = confirm;
               setConfirm(null);
