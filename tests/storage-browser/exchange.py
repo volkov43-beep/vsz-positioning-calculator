@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import fitz
 from playwright.sync_api import expect, sync_playwright
-from scenarios import (Browser, button, calculate, db, expand, historical, label, metadata, nav,
+from scenarios import (Browser, button, calculate, complete_report_fields, db, expand, historical, label, metadata, nav,
                        new_page, open_record, raw_field, save, snap, static_site, stores)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -95,6 +95,11 @@ def fix_pdf(page, destination):
     nav(page, 'Отчёт')
     report = page.locator('article[data-report-id]')
     expect(report).to_be_visible()
+    if button(page, "Заполнить недостающие сведения").count():
+        nav(page, "Испытание")
+        complete_report_fields(page)
+        nav(page, "Отчёт")
+        expect(report).to_be_visible()
     run_id, report_id = report.get_attribute('data-run'), report.get_attribute('data-report-id')
     button(page, 'Зафиксировать снимок отчёта').click()
     with page.expect_download(timeout=20000) as pending:

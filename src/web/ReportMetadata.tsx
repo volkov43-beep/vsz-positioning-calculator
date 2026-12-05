@@ -1,9 +1,18 @@
 import { useState } from "react";
+import { dateStatus } from "../reporting/readiness";
 import type { AxisInputs } from "../core/axis";
 import { hasEnteredObservations } from "../planning/changes";
 import { fields, groups, type FieldDefinition, type Group } from "./reportFields";
 import { acceptedFor, fieldValue, relevant, type MetadataChange, type RecordAssessment, type TrialRecord } from "./reportRecord";
 import type { PlanSession } from "./planModel";
+
+const basicLabels = {
+  title: "Название испытания", date: "Дата испытания", model: "Модель станка",
+  serial: "Заводской номер", inventory: "Инвентарный номер", notes: "Краткое описание",
+};
+const basicFields = Object.entries(basicLabels).map(([key, label]) => ({
+  ...fields.find(f => f.key === key)!, label, optional: key === "notes",
+}));
 
 const answers = { unknown:"Неизвестно", yes:"Да", no:"Нет", na:"Не применяется" };
 type Save = (change: MetadataChange) => void;
@@ -11,6 +20,8 @@ type Save = (change: MetadataChange) => void;
 function MetadataField({ f, record, measured, save }: { f: FieldDefinition; record: TrialRecord; measured: boolean; save: Save }) {
   const raw = fieldValue(record,f), id = "meta-" + f.key;
   const [pending, setPending] = useState("");
+  // A native date control displays an empty value for an invalid imported string.
+  const invalidDate = f.kind === "date" && dateStatus(raw) === "invalid";
   const bind = { id, value: raw, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     save({ key:f.key, value:e.target.value }) };
   if (f.identity && measured) {
@@ -30,8 +41,10 @@ function MetadataField({ f, record, measured, save }: { f: FieldDefinition; reco
     {f.kind === "fact" ? <select {...bind}>{Object.entries(answers).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
       : f.kind === "unit" ? <select {...bind}><option value="">Выберите единицу</option><option>мм/мин</option><option>м/мин</option></select>
       : f.kind === "long" ? <textarea {...bind} rows={2}/>
-      : <input {...bind} type={f.kind === "time" || f.kind === "date" ? f.kind : "text"}
+      : <input {...bind} aria-invalid={invalidDate || undefined} aria-describedby={invalidDate ? "meta-date-error" : undefined}
+          type={f.kind === "time" || f.kind === "date" ? f.kind : "text"}
           inputMode={f.kind === "year" ? "numeric" : ["positive","nonnegative","percent"].includes(f.kind ?? "") ? "decimal" : undefined} />}
+    {invalidDate && <small id="meta-date-error">В записи указано «{raw}». Выберите существующую календарную дату.</small>}
   </div>;
 }
 
@@ -60,18 +73,23 @@ export function ReportMetadata({ inputs, record, assessment, planning, save }: {
     section.open = true;
     document.getElementById("meta-" + key)?.focus();
   }
-  return <details className="panel metadata"><summary><strong>Реквизиты и условия испытания</strong>
-    <span>{assessment.filled} из {assessment.total} для отчёта</span></summary>
-    <p>Заполняйте по документам и журналу испытания. Предварительный расчёт доступен при полном числовом вводе.</p>
+  const additional = assessment.missing.filter(m => m.key !== "operator" && !Object.hasOwn(basicLabels, m.key));
+  return <><section className="panel metadata" aria-labelledby="basic-metadata">
+    <h2 id="basic-metadata">Основные сведения об испытании</h2>
+    <p>Для выдачи отчёта укажите название, дату, модель станка и хотя бы один из двух номеров.</p>
     {measured && <p className="field-note" id="meta-identity-note">Есть измерения. Недостающие идентификаторы можно привязать к этому же объекту. Для замены станка, оси, прибора, компонентов системы, источника или знака начните новое испытание.</p>}
-    {!!assessment.missing.length && <details className="meta-missing"><summary>Что заполнить или уточнить ({assessment.missing.length})</summary>
-      <ul>{assessment.missing.map(m => <li key={m.key}><button className="plan-link" onClick={() => focusMissing(m.group,m.key)}>{m.label} — {m.reason}</button></li>)}</ul></details>}
+    <div className="meta-grid basic-fields">{basicFields.map(f =>
+      <MetadataField key={f.key} f={f} measured={measured} record={record} save={save}/>)}</div>
+  </section>
+  <details className="panel metadata"><summary><strong>Дополнительные реквизиты и условия испытания</strong></summary>
+    {!!additional.length && <details className="meta-missing"><summary>Что заполнить или уточнить ({additional.length})</summary>
+      <ul>{additional.map(m => <li key={m.key}><button className="plan-link" onClick={() => focusMissing(m.group,m.key)}>{m.label} — {m.reason}</button></li>)}</ul></details>}
     {Object.entries(groups).map(([group,title]) => <details id={"meta-group-" + group} className="meta-group" key={group}>
       <summary>{title}</summary>
       {group === "machine" && <><p>Проверяемая ось <b>{inputs.axis.name || "не указана"}</b> · полный ход {inputs.axis.fullTravelMm || "не указан"}{inputs.axis.fullTravelMm && " мм"}.</p>
         <details><summary>Основания принятого плана</summary><PlanRecordInfo plan={plan} status={assessment.planStatus}/></details>
         {plan && String(planning.serial) !== plan.request.base.conditionsVersion && <p className="hint">Параметры менялись после принятия. В отчёт входит только принятая версия плана.</p>}</>}
-      <div className="meta-grid">{fields.filter(f => f.group === group && relevant(record,f)).map(f =>
+      <div className="meta-grid">{fields.filter(f => f.group === group && f.key !== "operator" && !Object.hasOwn(basicLabels, f.key) && relevant(record,f)).map(f =>
         <MetadataField key={f.key} f={f} measured={measured} record={record} save={save}/>)}</div>
       {group === "environment" && <div className="meta-temperatures"><h3>Точки измерения температуры</h3>
         {points.map((p,i) => <fieldset key={p.id}><legend>Точка {i+1}</legend><div className="meta-grid">
@@ -85,5 +103,5 @@ export function ReportMetadata({ inputs, record, assessment, planning, save }: {
           requestAnimationFrame(() => document.getElementById("meta-"+id+"-location")?.focus());
         }}>Добавить точку температуры</button></div>}
     </details>)}
-  </details>;
+  </details></>;
 }

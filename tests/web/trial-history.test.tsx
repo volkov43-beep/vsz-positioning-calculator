@@ -40,7 +40,8 @@ async function source() {
   request.inputs.positions[2].observations.up[4].sourceUnit = "mm";
   const result = await calculateAxis(request);
   const record = newRecord(request.trialId);
-  record.reportMeta.number = "Архив-04";
+  record.reportMeta = { number: "Архив-04", title: "Контроль оси", date: "2024-02-29" };
+  record.machine = { model: "Учебная модель", serial: "00-А" };
   const snapshot = await prepareReport(record, request, result, freshSession(), () => true);
   if (!snapshot) throw new Error("Expected a current T06 report");
   return { request, result, snapshot };
@@ -118,7 +119,7 @@ it("records only explicit fixation and completed handoffs, and refuses stale act
   await act(async () => root.render(<ReportOutput snapshot={snapshot} validate={async () => live} isLive={() => live}
     onFix={fix} onIssue={issue}/>));
   expect(fix).not.toHaveBeenCalled();
-  await act(async () => button("Предпросмотр отчёта").click());
+  await act(async () => button("Предпросмотр PDF").click());
   expect(issue).not.toHaveBeenCalled();
   expect(fix).not.toHaveBeenCalled();
   await act(async () => button("Зафиксировать снимок отчёта").click());

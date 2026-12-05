@@ -1,3 +1,4 @@
+import logo from "../../web/assets/vsz-round-print.png?inline";
 import type { Content, CustomTableLayout, TDocumentDefinitions } from "pdfmake/interfaces";
 import type { ReportSnapshot } from "../snapshot";
 
@@ -153,7 +154,7 @@ function blocks(el: Element): Content[] {
   if (el.matches(".eng-report > section:first-child > h2"))
     return [{ text: textOf(el), fontSize: 22, bold: true, color: ink, margin: [0, 7, 0, 6] }];
   if (el.matches(".paper-brand"))
-    return [{ text: textOf(el), color: headingInk, bold: true, fontSize: 10, margin: [0, 4, 0, 1] }];
+    return [{ columns: [{ image: logo, width: 23 }, { text: textOf(el), color: headingInk, bold: true, fontSize: 10, margin: [0, 5, 0, 0] }], columnGap: 7, margin: [0, 2, 0, 1] }];
   if (el.matches("h2,h3,summary"))
     return [{ text: textOf(el), style: el.tagName === "H2" ? "section" : "subheading", headlineLevel: 2 }];
   if (el.matches("p,strong")) return [{ ...cell(textOf(el)), margin: [0, 2, 0, 4] }];

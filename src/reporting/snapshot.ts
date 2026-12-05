@@ -6,6 +6,8 @@ import { capturePreview, type ReportPreview, type TrialRecord } from "../web/rep
 import type { PlanSession } from "../web/planModel";
 import { displayNumber, type Success } from "../web/model";
 
+import { reportOutputVersion, type ReportOutputVersion } from "./outputVersion";
+
 export const families = [
   ["Точность позиционирования", "A", "A_up", "A_down"],
   ["Систематическое позиционное отклонение", "E", "E_up", "E_down"],
@@ -82,9 +84,9 @@ function freezeTree<T>(value: T): T {
 }
 
 /** Finalize an owned preview and a copy of its linked run, including the exact raw rows. */
-export function materializeReport(preview: ReportPreview, result: Success) {
+export function materializeReport(preview: ReportPreview, result: Success, outputVersion: ReportOutputVersion = reportOutputVersion) {
   const copy = structuredClone(result);
-  return freezeTree({ ...preview, result: copy, rows: reportRows(copy) });
+  return freezeTree({ ...preview, outputVersion, result: copy, rows: reportRows(copy) });
 }
 
 /** Check the live document again after the asynchronous digest. A stale attempt publishes nothing. */

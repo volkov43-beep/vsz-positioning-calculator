@@ -77,6 +77,19 @@ def metadata(p, group):
     expand(p.locator("#meta-group-" + group))
 
 
+def complete_report_fields(page):
+    """Enter synthetic issue details through the same controls as an engineer."""
+    for key, value in (("title", "Учебная проверка оси"), ("date", "2024-02-29"),
+                       ("model", "СИН-04"), ("serial", "УЧ-0004")):
+        field = page.locator("#meta-" + key)
+        if field.input_value().strip() or key == "serial" and page.locator("#meta-inventory").input_value().strip():
+            continue
+        field.fill(value)
+        confirmation = button(field.locator(".."), "Записать для этого же объекта")
+        if confirmation.count():
+            confirmation.click()
+
+
 def label(p, name):
     metadata(p, "trial")
     p.locator("#meta-title").fill(name)
@@ -248,6 +261,7 @@ def measurement_trial(b, args, root, url):
     expect(instrument).to_have_attribute("readonly", "")
     orig = calculate(p)
     assert [orig[k] for k in ["B", "Bbar", "M"]] == ["4", "0.8", "2"]
+    complete_report_fields(p)
     first = save_report(p)
     with p.expect_download() as pending:
         button(p, "Скачать отчёт PDF").click()

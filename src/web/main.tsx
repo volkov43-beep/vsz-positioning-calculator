@@ -19,6 +19,8 @@ import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
 import { prepareReport, type ReportSnapshot } from "../reporting/snapshot";
+import { documentReadiness } from "../reporting/readiness";
+import { ReportReadiness } from "./ReportReadiness";
 import { ReportOutput } from "./ReportOutput";
 import { Method, ViewSettings } from "./Results";
 import { Totals, PositionTables } from "./EngineeringTables";
@@ -688,7 +690,7 @@ function App() {
                       </div>
                       <div>
                         <dt>Оформление отчёта</dt>
-                        <dd>{assessment.completeness} · {assessment.filled} из {assessment.total}</dd>
+                        <dd>{documentReadiness(record).summary}</dd>
                       </div>
                       <div>
                         <dt>Численная политика</dt>
@@ -702,6 +704,10 @@ function App() {
                   </section>
                 </>
               )}
+              {page === "Отчёт" && <ReportReadiness record={record} edit={field => {
+                setPage("Испытание");
+                requestAnimationFrame(() => document.getElementById("meta-" + field)?.focus());
+              }}/>}
               {page !== "Испытание" && !current && (
                 <section className="panel">
                   <h2>Нет актуального результата</h2>

@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 
 import pymupdf
 from playwright.sync_api import sync_playwright
+from scenarios import complete_report_fields
 
 
 def button(page, label):
@@ -68,6 +69,7 @@ def verify(args, directory, chromium):
         checked["browser"] = page.evaluate("navigator.userAgent")
         checked["secureContext"] = page.evaluate("isSecureContext")
         button(page, "Загрузить пример T06").click()
+        complete_report_fields(page)
         checked["initialMetrics"] = calculate(page)
         button(page, "Открыть предварительный отчёт").click()
         button(page, "Зафиксировать снимок отчёта").click()
@@ -113,6 +115,7 @@ def verify(args, directory, chromium):
         });""")
         page = open_file(context)
         button(page, "Загрузить пример T06").click()
+        complete_report_fields(page)
         checked["deniedMetrics"] = calculate(page)
         button(page, "Сохранить испытание").click()
         status = page.locator('.local-save-status[data-state="unavailable"]')

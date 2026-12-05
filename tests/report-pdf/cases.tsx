@@ -50,6 +50,8 @@ async function main() {
   req.origin = { kind: "synthetic", sourceId: "PDF-QA-" + name };
   req.inputs.axis.fullTravelMm = "2000";
   let record = newRecord(req.trialId);
+  for (const f of fields.filter(f => ["title", "date", "model", "serial"].includes(f.key)))
+    record = updateRecord(record, req.inputs, { key: f.key, value: field(f) });
   if (name === "full") {
     for (const f of fields) record = updateRecord(record, req.inputs, { key: f.key, value: field(f) });
     record = updateRecord(record, req.inputs, {

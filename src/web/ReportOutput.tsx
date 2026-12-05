@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Report } from "./Results";
 import { pdfBlob } from "../reporting/pdf/render";
-import { exportGate, pdfFilename } from "../reporting/pdf/export";
+import { documentReadiness, incompleteReportMessage } from "../reporting/readiness";
+import { reportActionGate, pdfFilename } from "../reporting/pdf/export";
 import type { ReportSnapshot } from "../reporting/snapshot";
 import type { Issuance } from "../storage/reports";
 import notices from "../../docs/meeting-03/pdf-notices.txt?raw";
@@ -25,13 +26,17 @@ export function ReportOutput({
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const [preview, setPreview] = useState("");
-  const gate = useRef(exportGate()),
+  const ready = documentReadiness(snapshot.record).ready;
+  const gate = useRef(reportActionGate()),
     attached = useRef(true),
     container = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     attached.current = true;
     let closed: HTMLDetailsElement[] = [];
     function expand() {
+      if (!container.current) return;
+      container.current.dataset.printable = String(ready && isLive());
+      if (container.current.dataset.printable !== "true") return;
       closed = Array.from(
         container.current?.querySelectorAll<HTMLDetailsElement>("article details:not([open])") ?? [],
       );
@@ -40,6 +45,7 @@ export function ReportOutput({
       });
     }
     function restore() {
+      if (container.current) delete container.current.dataset.printable;
       closed.forEach((el) => {
         el.open = false;
       });
@@ -52,24 +58,25 @@ export function ReportOutput({
       window.removeEventListener("beforeprint", expand);
       window.removeEventListener("afterprint", restore);
     };
-  }, []);
-  useEffect(
+  }, [ready, isLive]);
+  useLayoutEffect(
     () => () => {
       if (preview) URL.revokeObjectURL(preview);
     },
     [preview],
   );
 
-  async function act(action: "preview" | "download" | "print" | "fix") {
+  async function act(action: "preview" | "download" | "print" | "fix" | "open") {
     const live = () => attached.current && isLive();
     if (busy) return;
     setMessage(action === "print" ? "Подготовка печати…" : action === "fix" ? "Проверка снимка…" : "Формирование PDF…");
     try {
       await gate.current(
+        snapshot, action === "fix" ? "fix" : "issue",
         validate,
         live,
         async () => {
-          if (action === "print" || action === "fix") return null;
+          if (action === "print" || action === "fix" || action === "open") return null;
           if (
             typeof URL.createObjectURL !== "function" ||
             (action === "download" && !("download" in document.createElement("a")))
@@ -86,6 +93,16 @@ export function ReportOutput({
           if (action === "print") {
             window.print();
             onIssue?.(snapshot, "print-requested");
+            setMessage("");
+            return;
+          }
+          if (action === "open") {
+            if (!preview) return;
+            const link = document.createElement("a");
+            link.href = preview;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.click();
             setMessage("");
             return;
           }
@@ -117,7 +134,7 @@ export function ReportOutput({
     } catch (error) {
       if (attached.current)
         setMessage(
-          error instanceof Error && /^(Запись изменилась|Этот браузер|Браузер вернул)/.test(error.message)
+          error instanceof Error && (error.message === incompleteReportMessage || /^(Запись изменилась|Этот браузер|Браузер вернул)/.test(error.message))
             ? error.message
             : "Браузеру не удалось сформировать полный документ. Повторите действие или используйте «Распечатать отчёт».",
         );
@@ -129,30 +146,30 @@ export function ReportOutput({
         <style>{`@page vsz-report { @bottom-center { content: "${snapshot.reportId}"; font: 8pt sans-serif; } }`}</style>}
       <div className="paper-controls">
         <div className="actions" aria-label="Действия с отчётом">
+          <button className="primary" onClick={() => act("download")} disabled={busy || !ready}>
+            Скачать отчёт PDF
+          </button>
+          <button onClick={() => act("preview")} disabled={busy || !ready}>
+            Предпросмотр PDF
+          </button>
+          <button onClick={() => act("print")} disabled={busy || !ready}>
+            Распечатать отчёт
+          </button>
           {onFix && <button onClick={() => act("fix")} disabled={busy || fixed}>
             {fixed ? "Снимок в истории испытания" : "Зафиксировать снимок отчёта"}
           </button>}
-          <button onClick={() => act("preview")} disabled={busy}>
-            Предпросмотр отчёта
-          </button>
-          <button className="primary" onClick={() => act("download")} disabled={busy}>
-            Скачать отчёт PDF
-          </button>
-          <button onClick={() => act("print")} disabled={busy}>
-            Распечатать отчёт
-          </button>
         </div>
         <p role="status">{message}</p>
-        {preview && (
+        {ready && preview && (
           <section className="panel">
             <h2>Печатный предпросмотр · A4</h2>
             <object data={preview} type="application/pdf" aria-label="Страницы предварительного отчёта">
               <p>Встроенный просмотр PDF недоступен в этом браузере.</p>
             </object>
             <div className="actions">
-              <a href={preview} target="_blank" rel="noreferrer">
+              <button onClick={() => act("open")} disabled={busy || !ready}>
                 Открыть PDF в отдельной вкладке
-              </a>
+              </button>
               <button
                 onClick={() => {
                   setPreview("");
@@ -165,6 +182,7 @@ export function ReportOutput({
           </section>
         )}
       </div>
+      <p className="report-print-notice">{ready ? "Откройте актуальный отчёт и выберите «Распечатать отчёт»." : incompleteReportMessage + "."}</p>
       <Report snapshot={snapshot} />
       <details className="paper-controls">
         <summary>Лицензии компонентов PDF</summary>
