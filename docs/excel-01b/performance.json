@@ -1,0 +1,41 @@
+{
+  "fixture": {
+    "positions": 2048,
+    "uniqueReadings": 20480,
+    "length128": 20459,
+    "length4096": 21,
+    "history": [
+      128,
+      128,
+      512
+    ],
+    "canonicalBytes": 6001535
+  },
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "logicalCpu": 9,
+  "memoryMiB": 9967,
+  "viewport": [
+    1440,
+    960
+  ],
+  "processor": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "sampler": "Chromium process tree, sum RSS every 50 ms; shared pages counted per process",
+  "browser": "158.0.8127.0",
+  "export": {
+    "seconds": 4.954,
+    "baseRssMiB": 640.1,
+    "peakRssMiB": 959.7,
+    "samples": 97
+  },
+  "xlsxBytes": 486433,
+  "cancelExportSeconds": 0.135,
+  "previewSeconds": 3.406,
+  "openIncludingPreview": {
+    "seconds": 6.952,
+    "baseRssMiB": 452.4,
+    "peakRssMiB": 789.0,
+    "samples": 136
+  },
+  "cancelOpenSeconds": 0.14,
+  "257Runs": "explicit refusal, selection retained; explicit sources download verified"
+}
