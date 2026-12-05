@@ -97,7 +97,7 @@ def engineer(b, pw, args, tmp, url):
     button(p, "Новый расчёт").click()
     label(p, title)
     p.locator("#meta-number").fill("QA-X-1500")
-    p.locator("#meta-operator").fill("Учебный исполнитель")
+    p.locator("#meta-date").fill("2024-02-29")
     metadata(p, "machine")
     for key, val in {"model": "Модель учебная", "serial": "QA-SYN-1500", "scale": "Шкала X"}.items():
         p.locator("#meta-" + key).fill(val)
@@ -239,7 +239,7 @@ def history(b, pw, args, tmp, url):
     p = new_page(c, url)
     button(p, "Загрузить пример T06").click()
     label(p, name)
-    p.locator("#meta-operator").fill("Учебный исполнитель А")
+    p.locator("#meta-notes").fill("Примечание А")
     bare = issue_download(p, args.output / ("02-t06" + SUFFIX), sources=True)["payload"]
     m1 = calculate(p)
     assert [m1[k] for k in ("B", "Bbar", "M")] == ["4", "0.8", "2"]
@@ -258,7 +258,7 @@ def history(b, pw, args, tmp, url):
     second = db(p, name)["value"]
     nav(p, "Испытание")
     metadata(p, "trial")
-    p.locator("#meta-operator").fill("Учебный исполнитель Б")
+    p.locator("#meta-notes").fill("Примечание Б")
     third_run, third_report, _ = fix_pdf(p, tmp / "new-name.pdf")
     save(p)
     last = db(p, name)["value"]
@@ -269,9 +269,9 @@ def history(b, pw, args, tmp, url):
     assert first_run != second_run == third_run and len({first_report, second_report, third_report}) == 3
     assert last["runs"] == second["runs"] and last["runs"][0] == initial["runs"][0]
     assert last["reports"][:2] == second["reports"] and last["reports"][0] == initial["reports"][0]
-    assert [r["reportSnapshot"]["record"]["reportMeta"]["operator"] for r in last["reports"]] == [
-        "Учебный исполнитель А"
-    ] * 2 + ["Учебный исполнитель Б"]
+    assert [r["reportSnapshot"]["record"]["reportMeta"]["notes"] for r in last["reports"]] == [
+        "Примечание А"
+    ] * 2 + ["Примечание Б"]
     c.close()
     c = b.start(profile)
     p = new_page(c, url)

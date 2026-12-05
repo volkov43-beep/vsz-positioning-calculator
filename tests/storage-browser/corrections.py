@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 import fitz
-from scenarios import (Browser, button, calculate, db, expand, historical, label, library, nav,
+from scenarios import (Browser, button, calculate, complete_report_fields, db, expand, historical, label, library, nav,
                        new_page, open_record, raw_field, record, save, save_report, snap, static_site)
 
 
@@ -28,6 +28,8 @@ def conflict(browser, profile, url, removed, baseline, evidence):
     name = 'Учебный конфликт Б.1'
     button(a, "Загрузить пример T06").click()
     label(a, name)
+    if a.locator("#basic-metadata").count():
+        complete_report_fields(a)
     save(a)
     parent = db(a, name)['value']['trial']['trialId']
     b = new_page(c, url)

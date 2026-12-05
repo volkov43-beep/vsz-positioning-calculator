@@ -1,3 +1,5 @@
+import { legacyReportVersion } from "../reporting/outputVersion";
+import { documentReadiness } from "../reporting/readiness";
 import logo from "./assets/vsz-round.webp?inline";
 import type { ReportSnapshot } from "../reporting/snapshot";
 import { fields, groups, type Group } from "./reportFields";
@@ -37,6 +39,15 @@ export function ViewSettings({
   );
 }
 
+function completeness(snapshot: ReportSnapshot) {
+  if (snapshot.outputVersion === legacyReportVersion) {
+    const { completeness, filled, total } = snapshot.assessment;
+    return `${completeness} · ${filled} из ${total}`;
+  }
+  const { ready, summary } = documentReadiness(snapshot.record);
+  return ready ? summary : "Реквизиты неполные · " + summary;
+}
+
 export function Method({ snapshot: s }: { snapshot: ReportSnapshot }) {
   return (
     <section className="panel eng-panel">
@@ -74,7 +85,7 @@ export function Method({ snapshot: s }: { snapshot: ReportSnapshot }) {
         <div>
           <dt>Реквизиты</dt>
           <dd>
-            {s.assessment.completeness} · {s.assessment.filled} из {s.assessment.total}
+            {completeness(s)}
           </dd>
         </div>
       </dl>
@@ -112,7 +123,7 @@ function RecordSections({ snapshot: s }: { snapshot: ReportSnapshot }) {
           <summary>{groups[group]}</summary>
           <dl className="facts">
             {fields
-              .filter((f) => f.group === group && relevant(s.record, f))
+              .filter((f) => f.group === group && (s.outputVersion === legacyReportVersion || f.key !== "operator") && relevant(s.record, f))
               .map((f) => {
                 const raw = fieldValue(s.record, f);
                 return (
@@ -151,6 +162,7 @@ function RecordSections({ snapshot: s }: { snapshot: ReportSnapshot }) {
 }
 
 export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
+  const legacy = s.outputVersion === legacyReportVersion;
   const { record, result } = s,
     { axis } = result.inputSnapshot;
   return (
@@ -163,9 +175,9 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
       <section className="panel eng-panel">
         <p className="paper-brand"><img src={logo} alt="" width="36" height="36" />ВСЗ · Вятский станкостроительный завод · ГОСТ 27843–2006</p>
         <h2>Предварительный расчётный отчёт</h2>
-        <p className="eng-report-title">{record.reportMeta.title || "Испытание оси " + axis.name}</p>
+        <p className="eng-report-title">{legacy ? record.reportMeta.title || "Испытание оси " + axis.name : record.reportMeta.title?.trim() || "Название испытания не указано"}</p>
         <dl className="facts">
-          <div>
+          {legacy ? <><div>
             <dt>Испытание</dt>
             <dd>
               {record.reportMeta.number || "Номер не указан"} · {record.reportMeta.date || "Дата не указана"}
@@ -178,7 +190,12 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
           <div>
             <dt>Станок</dt>
             <dd>{record.machine.name || "Не указан"}</dd>
-          </div>
+          </div></> : <>
+            <div><dt>Дата испытания</dt><dd>{record.reportMeta.date || "Не указано"}</dd></div>
+            <div><dt>Модель станка</dt><dd>{record.machine.model?.trim() ? record.machine.model : "Не указано"}</dd></div>
+            <div><dt>Заводской номер</dt><dd>{record.machine.serial?.trim() ? record.machine.serial : "Не указано"}</dd></div>
+            <div><dt>Инвентарный номер</dt><dd>{record.machine.inventory?.trim() ? record.machine.inventory : "Не указано"}</dd></div>
+          </>}
           <div>
             <dt>Ось / полный ход</dt>
             <dd>
@@ -205,7 +222,7 @@ export function Report({ snapshot: s }: { snapshot: ReportSnapshot }) {
           <div>
             <dt>Полнота реквизитов</dt>
             <dd>
-              {s.assessment.completeness} · {s.assessment.filled} из {s.assessment.total}
+              {completeness(s)}
             </dd>
           </div>
         </dl>

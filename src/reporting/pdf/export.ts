@@ -1,3 +1,5 @@
+import { requireDocumentReady } from "../readiness";
+import { reportOutputVersion } from "../outputVersion";
 import type { ReportSnapshot } from "../snapshot";
 
 export function pdfFilename(s: ReportSnapshot) {
@@ -33,4 +35,21 @@ export function exportGate() {
       onBusy?.(false);
     }
   };
+}
+
+// A historical report remains readable, but the application only issues the current presentation.
+export function requireIssuableSnapshot(snapshot: ReportSnapshot) {
+  requireDocumentReady(snapshot.record);
+  if (snapshot.outputVersion !== reportOutputVersion || snapshot.record.trialId !== snapshot.runKey.trialId)
+    throw Error("Запись изменилась. Обновите предпросмотр отчёта.");
+}
+
+export function reportActionGate() {
+  const gate = exportGate();
+  return <T>(snapshot: ReportSnapshot, action: "issue" | "fix", validate: () => Promise<boolean>,
+    live: () => boolean, generate: () => Promise<T>, deliver: (output: T) => void, busy?: (value: boolean) => void) =>
+    gate(async () => {
+      if (action === "issue") requireIssuableSnapshot(snapshot);
+      return validate();
+    }, live, generate, deliver, busy);
 }

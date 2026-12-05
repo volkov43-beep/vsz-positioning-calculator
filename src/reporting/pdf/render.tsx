@@ -6,10 +6,12 @@ import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { Report } from "../../web/Results";
 import type { ReportSnapshot } from "../snapshot";
+import { requireIssuableSnapshot } from "./export";
 import { pdfDefinition } from "./layout";
 
 let fontsReady = false;
 export async function pdfBlob(snapshot: ReportSnapshot) {
+  requireIssuableSnapshot(snapshot);
   if (!fontsReady) {
     pdfMake.addVirtualFileSystem({
       "Report.ttf": regular.split(",")[1],

@@ -15,7 +15,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.report-print-notice { display: none; }
 @media print {
+  main:has(.report-output) > :not(.report-output),
+  .historical-report,
+  .report-output:not([data-printable="true"]) .eng-report { display: none !important; }
+  .report-output:not([data-printable="true"]) .report-print-notice { display: block; }
   @page vsz-report {
     size: A4 landscape;
     margin: 13mm 13mm 16mm;

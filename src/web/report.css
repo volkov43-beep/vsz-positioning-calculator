@@ -109,3 +109,36 @@
 .eng-report .facts dd {
   white-space: pre-line;
 }
+.report-readiness ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr));
+  gap: .75rem;
+  list-style: none;
+  margin: .75rem 0;
+  padding: 0;
+}
+.report-readiness li {
+  display: grid;
+  align-content: space-between;
+  gap: .35rem;
+  padding: .65rem .8rem;
+  border-inline-start: 3px solid var(--border-strong);
+  background: var(--background);
+}
+.report-readiness li strong { font-size: .875rem; color: var(--text-secondary); }
+.report-readiness [data-status=present] { border-color: var(--success); }
+.report-readiness [data-status=present] strong { color: var(--success); }
+.report-readiness [data-status=invalid] strong { color: var(--error); }
+@media (min-width: 55em) {
+  .basic-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+
+.meta-field #meta-date-error { color: var(--error); overflow-wrap: anywhere; }
+@media (max-width: 32em) {
+  .report-readiness li {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: baseline;
+    gap: .65rem;
+    padding: .5rem .65rem;
+  }
+}

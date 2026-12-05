@@ -137,14 +137,14 @@ it("requires explicit assignment of a missing axis and keeps it bound while obse
 
 it("retains report metadata through navigation and resets it for a new trial, including T06", () => {
   const old = revision();
-  write(field("meta-operator"),"Учебный исполнитель");
+  write(field("meta-title"),"Контроль оси");
   write(field("meta-serial"),"СИН-01");
   expect(revision()).toBe(old);
   click("Начало"); click("Остаться в испытании");
   click("Мои испытания"); click("Испытание");
-  expect(field("meta-operator").value).toBe("Учебный исполнитель");
+  expect(field("meta-title").value).toBe("Контроль оси");
   homeDiscardingUnsavedChanges(); click("Загрузить пример T06");
-  expect(field("meta-operator").value).toBe("");
+  expect(field("meta-title").value).toBe("");
   expect(field("meta-serial").value).toBe("");
   expect(field("meta-date").value).toBe("");
   expect(field("p03-raw-up-5").value).toBe("20");

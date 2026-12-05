@@ -7,8 +7,8 @@ import { readProposal } from "./plan";
 import { readInstant, readOrigin, readRecord } from "./trial";
 import { fail, id, list, object, oneOf } from "./validation";
 
-/** Version of the report contents, including the captions, limitations, number formatter and row adapter. */
-export const reportOutputVersion = "meeting-03/1" as const;
+import { legacyReportVersion, reportOutputVersion, type ReportOutputVersion } from "../reporting/outputVersion";
+export { reportOutputVersion };
 
 export interface Issuance {
   eventId: string;
@@ -23,7 +23,7 @@ export interface StoredReport {
   recordRevision: string;
   generatedAt: string;
   kind: "calculationReport";
-  outputVersion: typeof reportOutputVersion;
+  outputVersion: ReportOutputVersion;
   reportSnapshot: Pick<ReportPreview, "runKey" | "origin" | "record" | "assessment" | "acceptedPlan">;
   issuances: Issuance[];
 }
@@ -33,7 +33,7 @@ export function freezeReport(snapshot: ReportSnapshot): StoredReport {
   const { reportId, generatedAt, runKey, origin, record, assessment, acceptedPlan } = snapshot;
   return {
     reportId, generatedAt, runId: runKey.runId, recordRevision: record.recordRevision,
-    kind: "calculationReport", outputVersion: reportOutputVersion,
+    kind: "calculationReport", outputVersion: snapshot.outputVersion,
     reportSnapshot: structuredClone({ runKey, origin, record, assessment, acceptedPlan }),
     issuances: [],
   };
@@ -71,7 +71,7 @@ export async function readReport(value: unknown, run: AxisResult): Promise<Store
   const r = object(value, path, ["reportId", "runId", "recordRevision", "generatedAt", "kind", "outputVersion", "reportSnapshot", "issuances"]);
   if (run.state !== "research-computed" || r.runId !== run.key.runId)
     fail(path + ".runId", "Для отчёта нужна соответствующая завершённая успешная попытка.");
-  if (r.kind !== "calculationReport" || r.outputVersion !== reportOutputVersion)
+  if (r.kind !== "calculationReport" || (r.outputVersion !== legacyReportVersion && r.outputVersion !== reportOutputVersion))
     fail(path, "Вид или версия представления отчёта не поддерживается.");
 
   const s = object(r.reportSnapshot, path + ".reportSnapshot", ["runKey", "origin", "record", "assessment", "acceptedPlan"]);
@@ -117,5 +117,5 @@ export async function restoreReport(value: unknown, run: AxisResult): Promise<Re
   if (run.state !== "research-computed") fail("reports[].runId", "Требуется успешная попытка.");
   const { reportId, generatedAt, reportSnapshot } = report;
   const { executionPurpose, methodStatus, budgetStatus, productionEligible } = run;
-  return materializeReport({ reportId, generatedAt, ...reportSnapshot, executionPurpose, methodStatus, budgetStatus, productionEligible }, run);
+  return materializeReport({ reportId, generatedAt, ...reportSnapshot, executionPurpose, methodStatus, budgetStatus, productionEligible }, run, report.outputVersion);
 }

@@ -277,7 +277,7 @@ def races(b, args, tmp, url):
     button(d, "Скачать файл испытания").click()
     p.wait_for_function("!!window.qaPost")
     p.locator(
-        "#meta-operator"
+        "#meta-organization"
     ).evaluate("""el=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'Учебный Б');
       el.dispatchEvent(new Event('input',{bubbles:true}))}""")
     p.evaluate("window.qaPost()")
@@ -294,7 +294,7 @@ def races(b, args, tmp, url):
     expect(p.get_by_role("dialog")).to_have_count(0)
     save(p)
     local = db(p, "Синтетика 04Г · новый контекст")
-    assert local["value"]["trial"]["reportMeta"]["operator"] == "Учебный Б"
+    assert local["value"]["trial"]["reportMeta"]["organization"] == "Учебный Б"
     # Delay the read of a different catalogue entry. While the real read is in flight,
     # navigation and another catalogue action must not win a second installation.
     library(p)
