@@ -19,7 +19,7 @@ import { hasEnteredObservations } from "../planning/changes";
 import { blockedPositionEdit, type PositionEditBlock, freshSession, guardCurrent, teachingAxisMismatch, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
 import { Editor } from "./Editor";
 import { prepareReport, type ReportSnapshot } from "../reporting/snapshot";
-import { documentReadiness } from "../reporting/readiness";
+import { documentReadiness, type RequiredField } from "../reporting/readiness";
 import { ReportReadiness } from "./ReportReadiness";
 import { ReportOutput } from "./ReportOutput";
 import { Method, ViewSettings } from "./Results";
@@ -102,6 +102,7 @@ function App() {
   const previewRef = useRef<ReportSnapshot | null>(null);
   const [preview, setPreview] = useState<ReportSnapshot | null>(null);
   const [record, setRecord] = useState<TrialRecord | null>(null);
+  const [showReportErrors, setShowReportErrors] = useState(false);
   const recordRef = useRef<TrialRecord | null>(null);
   function storeRecord(next: TrialRecord) {
     recordRef.current = next;
@@ -216,6 +217,7 @@ function App() {
     const request = sources.request;
     install(request);
     storeRecord(sources.record);
+    setShowReportErrors(false);
     installPlanning(sources.planning);
     setOpening(n => n + 1);
     setChartDirection("up");
@@ -533,6 +535,14 @@ function App() {
       if (active.current === submitted) setBusy(false);
     }
   }
+  function editReportField(field: RequiredField) {
+    setPage("Испытание");
+    requestAnimationFrame(() => {
+      const input = document.getElementById("meta-" + field);
+      input?.focus({ preventScroll: true });
+      input?.closest(".meta-field")?.scrollIntoView({ block: "center" });
+    });
+  }
   function focusInput(f: Address) {
     if (f.positionId) select(f.positionId);
     setPage("Испытание");
@@ -640,6 +650,7 @@ function App() {
             <h2 data-trial-action="">Расчётный отчёт</h2>
             {page === "Отчёт" ? current && snapshot ? (
               <ReportView><ReportOutput key={snapshot.reportId} snapshot={snapshot}
+                showErrors={showReportErrors} onIncomplete={() => setShowReportErrors(true)} edit={editReportField}
                 fixed={saved.history.reports.some(r => r.reportId === snapshot.reportId)}
                 onFix={snap => { local.fix(snap); }} onIssue={(snap, action) => { local.issued(snap, action); }}
                 isLive={() => active.current === req && recordRef.current === record && previewRef.current === snapshot}
@@ -678,7 +689,7 @@ function App() {
                   <Editor
                     key={opening}
                     onCoordinateBuffer={id => { coordinateBuffer.current = id; }}
-                    planner={<><ReportMetadata inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
+                    planner={<><ReportMetadata showErrors={showReportErrors} inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
                       <Planner reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
                     inputs={req.inputs}
                     mobile={mobile}
@@ -762,10 +773,7 @@ function App() {
                   </section>
                 </>
               )}
-              {page === "Отчёт" && <ReportReadiness record={record} edit={field => {
-                setPage("Испытание");
-                requestAnimationFrame(() => document.getElementById("meta-" + field)?.focus());
-              }}/>}
+              {page === "Отчёт" && <ReportReadiness record={record} edit={snapshot && showReportErrors ? undefined : editReportField}/>}
               {page !== "Испытание" && !current && (
                 <section className="panel">
                   <h2>Нет актуального результата</h2>

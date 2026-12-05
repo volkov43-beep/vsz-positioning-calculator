@@ -58,10 +58,7 @@ def report(page):
 def check_state(page, count):
     expect(page.locator(".report-readiness")).to_contain_text(f"Заполнено {count} из 4")
     for label in ACTIONS:
-        if count < 4:
-            expect(button(page, label)).to_be_disabled()
-        else:
-            expect(button(page, label)).to_be_enabled()
+        expect(button(page, label)).to_be_enabled()
     if count < 4:
         expect(page.locator("object[type='application/pdf']")).to_have_count(0)
 
@@ -199,12 +196,18 @@ def run(browser, url, out, tmp):
     popup.value.close()
     button(page, "Закрыть предпросмотр").click()
     expect(obj).to_have_count(0)
-    page.evaluate("window.print = () => { window.qaPrinted = true; }")
+    page.evaluate("""() => {
+        const print = window.print.bind(window);
+        window.print = () => { window.qaPrinted = true; print(); };
+    }""")
     button(page, ACTIONS[2]).click()
     page.wait_for_function("window.qaPrinted")
     print_path = tmp / "print.pdf"
     page.pdf(path=print_path, prefer_css_page_size=True)
-    document(print_path, article.get_attribute("data-report-id"), [SERIAL, INVENTORY])
+    print_pages = document(print_path, article.get_attribute("data-report-id"), [SERIAL, INVENTORY])
+    with pymupdf.open(print_path) as pdf:
+        printed = "".join(p.get_text() for p in pdf)
+        assert "Исходные наблюдения" in printed and "Заполните обязательные поля" not in printed
 
     handed = []
     page.on("download", lambda item: handed.append(item.suggested_filename))
@@ -277,7 +280,10 @@ def run(browser, url, out, tmp):
         calculate(page)
         report(page)
         check_state(page, 3)
+        button(page, ACTIONS[2]).click()
+        expect(page.locator(".report-errors li")).to_have_count(1)
         if invalid == "2023-02-29":
+            expect(page.locator(".report-errors li")).to_contain_text("проверьте дату")
             expect(page.locator(".report-readiness")).to_contain_text("Проверьте дату")
         focus_missing(page, target)
         if invalid == "2023-02-29":
@@ -286,7 +292,7 @@ def run(browser, url, out, tmp):
         page.close()
     assert not errors, errors
     print(json.dumps({"browser": browser.version, "widths": [1440, 390, 360, 320], "samplePages": pages,
-                      "sampleBytes": sample.stat().st_size, "sampleSHA256": hashlib.sha256(sample.read_bytes()).hexdigest(),
+                      "printPages": print_pages, "sampleBytes": sample.stat().st_size, "sampleSHA256": hashlib.sha256(sample.read_bytes()).hexdigest(),
                       "sampleRun": run_id, "lateDownloads": handed, "pageErrors": errors}, ensure_ascii=False))
 
 

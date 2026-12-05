@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Report } from "./Results";
 import { pdfBlob } from "../reporting/pdf/render";
-import { documentReadiness, incompleteReportMessage } from "../reporting/readiness";
+import { documentReadiness, incompleteReportMessage, type RequiredField } from "../reporting/readiness";
 import { reportActionGate, pdfFilename } from "../reporting/pdf/export";
 import type { ReportSnapshot } from "../reporting/snapshot";
 import type { Issuance } from "../storage/reports";
@@ -13,6 +13,9 @@ export function ReportOutput({
   isLive,
   validate,
   fixed = false,
+  showErrors,
+  onIncomplete,
+  edit,
   onFix,
   onIssue,
 }: {
@@ -20,13 +23,18 @@ export function ReportOutput({
   isLive: () => boolean;
   validate: () => Promise<boolean>;
   fixed?: boolean;
+  showErrors: boolean;
+  onIncomplete: () => void;
+  edit: (field: RequiredField) => void;
   onFix?: (snapshot: ReportSnapshot) => void;
   onIssue?: (snapshot: ReportSnapshot, action: Issuance["action"]) => void;
 }) {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const [preview, setPreview] = useState("");
-  const ready = documentReadiness(snapshot.record).ready;
+  const { ready, missing } = documentReadiness(snapshot.record);
+  const feedback = useRef<HTMLDivElement>(null);
+  const firstMissing = showErrors ? missing[0] : undefined;
   const gate = useRef(reportActionGate()),
     attached = useRef(true),
     container = useRef<HTMLDivElement>(null);
@@ -69,6 +77,11 @@ export function ReportOutput({
   async function act(action: "preview" | "download" | "print" | "fix" | "open") {
     const live = () => attached.current && isLive();
     if (busy) return;
+    if (action !== "fix" && !ready) {
+      onIncomplete();
+      requestAnimationFrame(() => feedback.current?.scrollIntoView({ block: "nearest" }));
+      return;
+    }
     setMessage(action === "print" ? "Подготовка печати…" : action === "fix" ? "Проверка снимка…" : "Формирование PDF…");
     try {
       await gate.current(
@@ -146,18 +159,29 @@ export function ReportOutput({
         <style>{`@page vsz-report { @bottom-center { content: "${snapshot.reportId}"; font: 8pt sans-serif; } }`}</style>}
       <div className="paper-controls">
         <div className="actions" aria-label="Действия с отчётом">
-          <button className="primary" onClick={() => act("download")} disabled={busy || !ready}>
+          <button className="primary" onClick={() => act("download")} disabled={busy}>
             Скачать отчёт PDF
           </button>
-          <button onClick={() => act("preview")} disabled={busy || !ready}>
+          <button onClick={() => act("preview")} disabled={busy}>
             Предпросмотр PDF
           </button>
-          <button onClick={() => act("print")} disabled={busy || !ready}>
+          <button onClick={() => act("print")} disabled={busy}>
             Распечатать отчёт
           </button>
           {onFix && <button onClick={() => act("fix")} disabled={busy || fixed}>
             {fixed ? "Снимок в истории испытания" : "Зафиксировать снимок отчёта"}
           </button>}
+        </div>
+        <div ref={feedback} className={firstMissing ? "report-errors" : undefined}>
+          <div role="alert" aria-atomic="true">
+            {firstMissing && <>
+              <strong>Заполните обязательные поля</strong>
+              <ul>{missing.map(group => <li key={group.field}>
+                {group.label}{group.status === "invalid" && " — проверьте дату"}
+              </li>)}</ul>
+            </>}
+          </div>
+          {firstMissing && <button onClick={() => edit(firstMissing.field)}>Заполнить недостающие сведения</button>}
         </div>
         <p role="status">{message}</p>
         {ready && preview && (
