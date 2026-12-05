@@ -134,11 +134,16 @@ function archivedActionMatches(op: PreparedWrite, report: StoredReport, payload:
 /** Distinct identity, same physical objects. Proofs bound to the parent and its history stay with it. */
 export function separateCopy(source: StoredPayload, id: {
   trialId: string; recordRevision: string; createdAt: string;
-}): StoredPayload {
+}, name?: { title: string; notes: string }): StoredPayload {
   if (source.trial.trialId === id.trialId || source.trial.recordRevision === id.recordRevision ||
       source.trial.basisRevision === id.recordRevision)
     throw new TypeError("Для копии требуются новые trialId и recordRevision.");
   const trial = structuredClone(source.trial);
+  if (name) {
+    if (trial.reportMeta.title?.trim() || !name.title.trim())
+      throw new TypeError("Название можно задать при создании копии безымянного испытания.");
+    trial.reportMeta = { ...trial.reportMeta, title: name.title, notes: name.notes };
+  }
   const { accepted, receipt, ...planning } = trial.planning;
   return {
     trial: { ...trial, trialId: id.trialId, recordRevision: id.recordRevision, createdAt: id.createdAt, updatedAt: id.createdAt, inputRevision: 1, basisRevision: id.recordRevision,
@@ -237,7 +242,10 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
         source.head.trialId === intent.trialId || source.head.storageVersion !== intent.source.storageVersion) return conflict;
     if (next.trial.recordRevision === source.payload.trial.recordRevision ||
         next.trial.recordRevision === source.payload.trial.basisRevision) return invalid;
-    return equalWire(next, separateCopy(source.payload, next.trial)) ? apply : invalid;
+    const meta = next.trial.reportMeta;
+    const name = !source.payload.trial.reportMeta.title?.trim() && meta.title?.trim()
+      ? { title: meta.title, notes: meta.notes ?? "" } : undefined;
+    return equalWire(next, separateCopy(source.payload, next.trial, name)) ? apply : invalid;
   }
   const previous = target?.payload;
   if (!previous) return conflict;

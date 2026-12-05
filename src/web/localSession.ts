@@ -192,6 +192,7 @@ export class LocalSession {
     });
     const inputsChanged = sources.request.inputRevision !== this.sources.request.inputRevision;
     this.sources = { ...sources, entryStatus: inputsChanged ? "draft" : sources.entryStatus ?? this.sources.entryStatus };
+    if (this.view.auto && !sources.record.reportMeta.title?.trim()) this.setAuto(false);
     this.enqueue("save", undefined, cleared);
   }
   completed(result: AxisResult) {
@@ -229,6 +230,7 @@ export class LocalSession {
     return true;
   }
   setAuto(value: boolean) {
+    if (value && (!this.view.storageVersion || !this.sources?.record.reportMeta.title?.trim())) return;
     this.stopTimer();
     this.publish({ auto: value });
     if (value && this.steps.length) this.schedule();
@@ -318,7 +320,9 @@ export class LocalSession {
         this.locked = null;
         this.confirmedHistory = historyCounts(step.runs, step.reports);
         const dirty = this.steps.length > 0;
-        const keepSaving = this.view.auto || this.manualDrain;
+        // A title cleared during an acknowledged write needs a fresh naming decision.
+        const nameCleared = step.sources.record.reportMeta.title?.trim() && !this.sources?.record.reportMeta.title?.trim();
+        const keepSaving = !nameCleared && (this.view.auto || this.manualDrain);
         this.publish({ state: dirty ? (keepSaving ? "saving" : "dirty") : "saved", dirty, savedAt: reply.value.savedAt,
           storageVersion: reply.value.storageVersion, error: "" });
         if (dirty && !keepSaving) return false;
@@ -330,7 +334,7 @@ export class LocalSession {
     }
   }
   /** A conflict copy starts from this tab's raw sources, never from the concurrent winning version. */
-  fork(): Promise<LocalConfirmedTrial | null> {
+  fork(name?: { title: string; notes: string }): Promise<LocalConfirmedTrial | null> {
     if (this.forking) return this.forking;
     const sources = this.sources, epoch = this.epoch;
     if (!sources || this.inFlight) return Promise.resolve(null);
@@ -341,7 +345,7 @@ export class LocalSession {
         if (!this.forkWork) {
           const trial = await captureTrial(sources.request, sources.record, sources.planning, sources.entryStatus);
           const payload = separateCopy({ trial, runs: [], reports: [] }, { trialId: crypto.randomUUID(),
-            recordRevision: crypto.randomUUID(), createdAt: new Date().toISOString() });
+            recordRevision: crypto.randomUUID(), createdAt: new Date().toISOString() }, name);
           const db = await this.db.list();
           if (epoch !== this.epoch) return null;
           if (!db.ok) { this.failed(db); return null; }

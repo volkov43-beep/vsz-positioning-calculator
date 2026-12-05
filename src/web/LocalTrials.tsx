@@ -21,6 +21,10 @@ function savedTime(iso: string) {
   return Number.isFinite(time.getTime()) ? clock.format(time) : "неизвестно";
 }
 
+function trialDate(iso: string) {
+  return <time dateTime={iso}>{iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1")}</time>;
+}
+
 function PrivacyDetails() {
   return <details className="local-privacy">
     <summary>Где хранятся данные</summary>
@@ -41,6 +45,8 @@ export interface SaveControlsProps {
   savedAt: string | null;
   auto: boolean;
   message?: string;
+  onCatalogue?(): void;
+  autoAvailable?: boolean;
   onSave(): void;
   onAuto(enabled: boolean): void;
   onLatest(): void;
@@ -48,7 +54,7 @@ export interface SaveControlsProps {
   onStay(): void;
 }
 
-export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, pendingHistory, hasHistory, onSave, onAuto, onLatest, onFork, onStay }: SaveControlsProps) {
+export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, pendingHistory, hasHistory, onCatalogue, autoAvailable = true, onSave, onAuto, onLatest, onFork, onStay }: SaveControlsProps) {
   const noticeId = useId();
   const [showChoices, setShowChoices] = useState(true);
   const firstChoice = useRef<HTMLButtonElement>(null);
@@ -60,6 +66,7 @@ export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, 
   useEffect(() => { if (state !== "conflict") setShowChoices(true); }, [state]);
   const failed = state === "error" || state === "unavailable";
   return <section data-trial-action="" className="local-save panel" aria-label="Локальное сохранение">
+    <h2>Испытание</h2>
     <div className="local-save-status" role="status" aria-atomic="true" data-state={state}>
       <strong>{stateLabel[state]}</strong>
       {savedAt && <span>Последнее сохранение <time dateTime={savedAt}>{savedTime(savedAt)}</time></span>}
@@ -69,8 +76,9 @@ export function SaveControls({ state, savedAt, auto, message, enteredCount = 0, 
     <div className="local-save-actions">
       {state !== "conflict" && <button type="button" onClick={onSave} disabled={state === "saving"}
         aria-describedby={!savedAt ? noticeId : undefined}>{failed ? "Повторить сохранение" : "Сохранить испытание"}</button>}
+      {onCatalogue && <button type="button" onClick={onCatalogue}>Мои испытания</button>}
       <label className="local-toggle">
-        <input type="checkbox" checked={auto} onChange={e => onAuto(e.target.checked)} disabled={!savedAt}/>
+        <input type="checkbox" checked={auto} onChange={e => onAuto(e.target.checked)} disabled={!savedAt || !autoAvailable}/>
         Автоматически сохранять изменения
       </label>
     </div>
@@ -154,7 +162,21 @@ export type DeleteSelection = { scope: "one"; entry: TrialListing } |
   { scope: "all"; entries: readonly TrialListing[]; stamp: CatalogueStamp };
 
 function trialTitle(entry: TrialListing) {
-  return entry.title || (entry.axis ? "Испытание оси " + entry.axis : "Испытание без названия");
+  return entry.title.trim() || "Испытание без названия";
+}
+
+export function LastTrial({ entry, busy, onOpen }: { entry: TrialListing; busy: boolean; onOpen(): void }) {
+  return <section className="panel last-trial" data-trial-action="">
+    <p className="eyebrow">Последнее сохранённое испытание</p>
+    <h2>{trialTitle(entry)}</h2>
+    <div className="last-trial-facts">
+      {entry.machine && <span>{entry.machine}</span>}
+      {entry.axis && <span>Ось {entry.axis}</span>}
+      {entry.measuredOn && <span>Дата испытания {trialDate(entry.measuredOn)}</span>}
+    </div>
+    <p>Последнее сохранение <time dateTime={entry.savedAt}>{savedTime(entry.savedAt)}</time></p>
+    <button disabled={busy} onClick={onOpen}>Продолжить испытание</button>
+  </section>;
 }
 
 function DeleteDialog({ selection, dirtyTrialId, onCancel, onConfirm }: {
@@ -207,9 +229,11 @@ export function LocalTrialList({ entries, stamp, busy, error, dirtyTrialId, onOp
         {entry.synthetic && <span className="local-synthetic">Синтетические данные</span>}
       </div>
       <dl className="local-facts">
-        <div><dt>Станок</dt><dd>{entry.machine || "Не указан"}</dd></div>
+        <div><dt>Модель станка</dt><dd>{entry.machine || "Не указан"}</dd></div>
+        {entry.serial && <div><dt>Заводской номер</dt><dd>{entry.serial}</dd></div>}
+        {entry.inventory && <div><dt>Инвентарный номер</dt><dd>{entry.inventory}</dd></div>}
         <div><dt>Ось</dt><dd>{entry.axis || "Не указана"}</dd></div>
-        <div><dt>Дата испытания</dt><dd>{entry.measuredOn || "Не указана"}</dd></div>
+        <div><dt>Дата испытания</dt><dd>{entry.measuredOn ? trialDate(entry.measuredOn) : "Не указана"}</dd></div>
         <div><dt>Сохранено</dt><dd>{entry.savedAt ? <time dateTime={entry.savedAt}>{savedTime(entry.savedAt)}</time> : "Неизвестно"}</dd></div>
         {!entry.corrupted && <>
           <div><dt>Позиции</dt><dd>{entry.positionCount}</dd></div>
@@ -218,6 +242,7 @@ export function LocalTrialList({ entries, stamp, busy, error, dirtyTrialId, onOp
           <div><dt>История</dt><dd>Расчётов {entry.runCount}, отчётов {entry.reportCount}</dd></div>
         </>}
       </dl>
+      {entry.notes?.trim() && <p className="trial-notes">{entry.notes}</p>}
       {entry.corrupted && <p className="local-problem">Запись повреждена. Остальные испытания доступны отдельно.</p>}
       <div className="local-actions">
         <button type="button" onClick={() => onOpen(entry)} disabled={busy || entry.corrupted}>Открыть</button>

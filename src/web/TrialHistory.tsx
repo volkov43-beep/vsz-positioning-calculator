@@ -3,6 +3,7 @@ import type { ReportSnapshot } from "../reporting/snapshot";
 import { restoreReport, type StoredReport } from "../storage/reports";
 import { restoreRunResult, type StoredRun } from "../storage/runs";
 import { diagnosticAddress, directions, metrics } from "./model";
+import { ReportView } from "./ReportView";
 import { Report } from "./Results";
 import "./history.css";
 
@@ -36,7 +37,7 @@ function SourceRows({ run }: { run: StoredRun }) {
           <dl>{[...position.observations[d]].sort((a, b) => a.repeat - b.repeat).map(o =>
             <div key={o.repeat}>
               <dt>№{o.repeat}</dt>
-              <dd><code>{o.raw === null ? "нет значения (null)" : o.raw === "" ? "пустая строка" :
+              <dd><code>{o.raw === null ? "нет значения" : o.raw === "" ? "пустая строка" :
                 o.raw.trim() ? o.raw : JSON.stringify(o.raw)}</code> {o.sourceUnit === "mm" ? "мм" : "мкм"}</dd>
             </div>)}</dl>
         </div>)}
@@ -69,7 +70,7 @@ function SavedReport({ report, run }: { report: StoredReport; run: StoredRun }) 
   return (
     <section className="history-report-entry" aria-label="Зафиксированный отчёт">
       <p><strong>{report.reportSnapshot.record.reportMeta.number || "Расчётный отчёт"}</strong> · <When at={report.generatedAt}/></p>
-      <p>ID снимка · <code>{report.reportId}</code></p>
+      <details><summary>Служебные сведения снимка</summary><code>{report.reportId}</code></details>
       {report.issuances.length > 0 && <details><summary>Выдачи ({report.issuances.length})</summary>
         <ul>{report.issuances.map(issue => <li key={issue.eventId} data-event-id={issue.eventId}>
           <When at={issue.at}/> · {issue.action === "pdf-handed-to-browser" ? "PDF передан браузеру" : "Запрошена печать"}
@@ -83,7 +84,7 @@ function SavedReport({ report, run }: { report: StoredReport; run: StoredRun }) 
         {expanded && <section className="historical-report" aria-label="Исторический отчёт">
           <h3>Исторический отчёт</h3>
           {error ? <p role="alert">Не удалось открыть снимок этой редакции.</p> :
-            snapshot ? <Report snapshot={snapshot}/> : <p role="status">Открываем снимок…</p>}
+            snapshot ? <ReportView><Report snapshot={snapshot}/></ReportView> : <p role="status">Открываем снимок…</p>}
         </section>}
       </div>
     </section>
@@ -96,13 +97,13 @@ function HistoryRun({ run, reports, at }: { run: StoredRun; reports: StoredRepor
     <details className="history-run" data-run-id={run.runId} onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary>Редакция {run.inputRevision} · {attemptLabel[run.state]} · <When at={at}/> · Отчётов {reports.length}</summary>
       {expanded && <>
-        <dl className="facts history-details">
+        <details><summary>Служебные сведения расчёта</summary><dl className="facts history-details">
           <div><dt>Попытка (runId)</dt><dd><code>{run.runId}</code></dd></div>
           <div><dt>Метод и профиль</dt><dd>{run.sdMethod} · Proposed · {run.profileId}, версия {run.profileVersion}</dd></div>
           <div><dt>Версии расчёта</dt><dd>{run.algorithmVersion} · {run.numericalPolicyVersion}</dd></div>
           <div><dt>SHA-256 входов</dt><dd><code>{run.inputDigest}</code></dd></div>
           <div><dt>Происхождение</dt><dd>{run.origin.kind === "synthetic" ? "Синтетические данные · " + run.origin.sourceId : "Ручной ввод"}</dd></div>
-        </dl>
+        </dl></details>
         {run.state === "research-computed" ?
           <section aria-label="Исторические характеристики оси">
             <h3>Исторические характеристики оси, мкм</h3>
@@ -112,7 +113,7 @@ function HistoryRun({ run, reports, at }: { run: StoredRun; reports: StoredRepor
               </div>)}</dl>
           </section> :
           run.errors.map(issue => <div className="error" key={issue.diagnosticId}>
-            <strong>{issue.message}</strong><p>{diagnosticAddress(issue.field)} · {issue.code}</p><p>{issue.action}</p>
+            <strong>{issue.message}</strong><p>{diagnosticAddress(issue.field)}</p><p>{issue.action}</p><details><summary>Служебные сведения</summary>{issue.code}</details>
           </div>)}
         <details><summary>Исходные наблюдения попытки</summary><SourceRows run={run}/></details>
         {reports.map(report => <SavedReport key={report.reportId} report={report} run={run}/>)}
