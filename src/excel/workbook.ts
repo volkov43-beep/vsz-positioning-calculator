@@ -1,6 +1,6 @@
 import { demoProfile } from "../core/contracts";
 import type { AxisRequest } from "../core/axis";
-import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
+import { snapshotDigest } from "../core/snapshot";
 import { readExchangeFile, type VerifiedFile } from "../storage/exchange";
 import { parseJsonBytes } from "../storage/json";
 import { serializeTrialFile, validatePayload, type StoredPayload } from "../storage/file";
@@ -10,7 +10,7 @@ import { freshSession } from "../web/planModel";
 import { newRecord } from "../web/reportRecord";
 import { checkHistoryBudget, packArchive, unpackArchive, type Archive } from "./archive";
 import { blankProjection, blankRow, observations, projectField, projectTrial, readVisible, storedFact, type Visible } from "./projection";
-import { fieldsV1, format, kinds, matrixStart, measurementAddress, sheetList, version, type Kind } from "./schema";
+import { fieldsV1, format, kinds, matrixStart, measurementAddress, sheetList, temperatureStart, version, type Kind } from "./schema";
 
 export interface Workbook {
   format: typeof format; version: typeof version; kind: Kind; caption: string; sheets: string[];
@@ -51,7 +51,19 @@ export function compareProjection(base: Visible, current: Visible): Difference {
   }
   for (const f of fieldsV1)
     if (base.fields[f.key] !== current.fields[f.key]) change(f.group, f.sheet + "!C" + f.row, f.physical);
-  if (canonicalSnapshot(base.temperatures) !== canonicalSnapshot(current.temperatures)) change("Температурные точки", "Условия");
+  const temperatureColumns = [["location", "B"], ["start", "C"], ["end", "D"]] as const;
+  for (let i = 0; i < Math.max(base.temperatures.length, current.temperatures.length); i++) {
+    const before = base.temperatures[i], after = current.temperatures[i];
+    const row = temperatureStart + i;
+    const count = addresses.length;
+    for (const [key, column] of temperatureColumns) {
+      if ((before?.[key] ?? null) !== (after?.[key] ?? null))
+        change("Температурные точки", "Условия!" + column + row);
+    }
+    // A logical point can consist entirely of null cells. Preserve the structural change.
+    if ((!before || !after) && addresses.length === count)
+      change("Температурные точки", `Условия!B${row}:D${row}`);
+  }
   if (base.rows.length !== current.rows.length) change("Состав позиций", "Измерения", true);
   for (const [i, row] of current.rows.entries()) {
     const prior = base.rows[i];

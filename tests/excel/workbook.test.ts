@@ -159,6 +159,22 @@ describe("Редактирование", () => {
     const v = structuredClone(full.visible); v.temperatures.push({ location:"Стол", start:"20,0", end:"21.00" });
     expect(compareProjection(full.visible,v).groups).toEqual(["Температурные точки"]);
   });
+  const first = { location: "Стол", start: "20.01", end: "20.02" };
+  const second = { location: "Опора", start: "21.01", end: "21.02" };
+  const partial = { location: "Кожух", start: null, end: "22.875" };
+  const blank = { location: null, start: null, end: null };
+  it.each([
+    { label: "конец первой точки", before: [first, second], after: [{ ...first, end: "20.025" }, second], cells: ["D72"] },
+    { label: "два поля", before: [first, second], after: [{ ...first, start: "20.010" }, { ...second, end: "22.125" }], cells: ["C72", "D73"] },
+    { label: "добавление", before: [first, second], after: [first, second, partial], cells: ["B74", "D74"] },
+    { label: "удаление", before: [first, second], after: [first], cells: ["B73", "C73", "D73"] },
+    { label: "удаление частичной точки", before: [first, partial], after: [first], cells: ["B73", "D73"] },
+    { label: "явный пустой текст", before: [partial], after: [{ ...partial, start: "" }], cells: ["C72"] },
+    { label: "пустая строка модели", before: [first], after: [first, blank], cells: ["B73:D73"] },
+  ])("возвращает адреса температурных точек — $label", ({ before, after, cells }) => {
+    const diff = compareProjection({ ...full.visible, temperatures: before }, { ...full.visible, temperatures: after });
+    expect(diff).toEqual({ groups: ["Температурные точки"], addresses: cells.map(c => "Условия!" + c), physicalReview: false });
+  });
   it("проверяет обе строки каждой позиции и порядок строк", async () => {
     const w = structuredClone(full);
     w.visible.rows[2].target = "500.00000000000000001";

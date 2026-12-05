@@ -13,6 +13,9 @@ P = "http://schemas.openxmlformats.org/package/2006/relationships"
 CT = "http://schemas.openxmlformats.org/package/2006/content-types"
 SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 XQ = "{" + X + "}"
+ESCAPE_START = re.compile(r"_(?=[xX][0-9a-fA-F]{4}_)")
+# Calc can write a bare space escape or collapse two tokens sharing an underscore.
+CALC_AMBIGUOUS = re.compile(r"_[xX](?:0020_|[0-9a-fA-F]{4}_[xX][0-9a-fA-F]{4}_)")
 
 
 def element(tag, **attrs):
@@ -39,7 +42,12 @@ def write(sheet, column, row, value):
     set_value(get_cell(sheet, column, row), value)
 
 
-def set_value(cell, value):
+def write_text(parent, value):
+    escaped = ESCAPE_START.sub("_x005F_", value).replace("\r", "_x000D_")
+    ET.SubElement(parent, XQ + "t", {SPACE: "preserve"}).text = escaped
+
+
+def set_value(cell, value, *, input_text=False):
     for child in list(cell):
         cell.remove(child)
     cell.attrib.pop("t", None)
@@ -48,10 +56,23 @@ def set_value(cell, value):
     if type(value) is int:
         ET.SubElement(cell, XQ + "v").text = str(value)
         return
-    # Protect literal OOXML escapes and carriage returns. XML otherwise normalises CR on read.
-    escaped = re.sub(r"_(?=[xX][0-9a-fA-F]{4}_)", "_x005F_", value).replace("\r", "_x000D_")
     cell.set("t", "inlineStr")
-    ET.SubElement(ET.SubElement(cell, XQ + "is"), XQ + "t", {SPACE: "preserve"}).text = escaped
+    inline = ET.SubElement(cell, XQ + "is")
+    if input_text and CALC_AMBIGUOUS.search(value):
+        # Keep the underscore in its own text run. Its explicit input colour
+        # matches the cell and prevents Calc from merging the runs on save.
+        start = 0
+        for match in ESCAPE_START.finditer(value):
+            if start < match.start():
+                write_text(ET.SubElement(inline, XQ + "r"), value[start:match.start()])
+            run = ET.SubElement(inline, XQ + "r")
+            ET.SubElement(ET.SubElement(run, XQ + "rPr"), XQ + "color", rgb="FF215B42")
+            write_text(run, "_")
+            start = match.end()
+        if start < len(value):
+            write_text(ET.SubElement(inline, XQ + "r"), value[start:])
+    else:
+        write_text(inline, value)
 
 
 def write_source(sheet, column, row, value):
@@ -59,7 +80,7 @@ def write_source(sheet, column, row, value):
         value = "«»"
     elif value == "«»" or (isinstance(value, str) and value.startswith("\\")):
         value = "\\" + value
-    write(sheet, column, row, value)
+    set_value(get_cell(sheet, column, row), value, input_text=True)
 
 
 def expand(sheet, start, stride, count):
@@ -183,10 +204,8 @@ def build(master, schema, dto, output):
         wb.remove(existing)
     names = element("definedNames")
     wb.insert(wb.index(sheets) + 1, names)
-    print_areas = ["$B$2:$C$18", "$B$2:$D$21", f"$B$2:$M${max(7, start - 1 + 2 * len(rows))}",
-                   f"$B$2:$D${tstart + max(1, len(visible['temperatures'])) - 1}"]
-    for i, area in enumerate(print_areas):
-        ET.SubElement(names, XQ + "definedName", name="_xlnm.Print_Area", localSheetId=str(i)).text = "'" + dto["sheets"][i] + "'!" + area
+    # With no explicit print areas the whole workbook prints to its used rows,
+    # including positions and temperature points copied below the original form.
     ET.SubElement(names, XQ + "definedName", name="_xlnm.Print_Titles", localSheetId="2").text = "'Измерения'!$1:$7"
     for i, sheet in enumerate(roots, 1):
         if i <= 4:

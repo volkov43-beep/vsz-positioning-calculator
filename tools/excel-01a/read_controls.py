@@ -9,6 +9,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 from lxml import etree as ET
 from openpyxl import load_workbook
+from openpyxl.reader.excel import ExcelReader
+from openpyxl.xml.constants import SHARED_STRINGS
 
 WORK = ("Инструкция", "Испытание", "Измерения", "Условия")
 X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -126,17 +128,47 @@ def package_check(data, limits, master):
         require(len(xml_views) in (5, 6), "Число листов")
 
 
-def literal(cell):
-    if cell.value is None and cell.data_type in ("n", "inlineStr"):
-        # Excel can omit <t> on rewrite. No stored string means a physical blank.
-        return None
-    require(cell.data_type in {"s", "inlineStr"} and isinstance(cell.value, str),
-            f"{cell.parent.title}!{cell.coordinate} — введите исходную запись как текст")
-    return re.sub(r"_[xX]([0-9a-fA-F]{4})_", lambda m: chr(int(m[1], 16)), cell.value)
+def xml_text(item, calc_saved):
+    # Each <t> is an ST_Xstring. Decode it once, before joining formatting runs.
+    def decode(match):
+        # The verified Calc exporter writes actual spaces as XML whitespace but
+        # can emit a plain literal _x0020_ without protecting the underscore.
+        if calc_saved and match[0].lower() == "_x0020_":
+            return match[0]
+        return chr(int(match[1], 16))
+
+    nodes = item.findall(X + "t") + item.findall(X + "r/" + X + "t")
+    return "".join(re.sub(r"_[xX]([0-9a-fA-F]{4})_", decode, t.text or "") for t in nodes)
 
 
-def source_text(cell):
-    value = literal(cell)
+def string_cells(source, reader, calc_saved):
+    # openpyxl 3.1.5 strips even plain 'x005F_' from shared strings and joins
+    # inline runs. Use its workbook relationships and types, but the original XML for text.
+    cells, shared = {}, []
+    with ZipFile(source) as archive:
+        part = reader.package.find(SHARED_STRINGS)
+        if part is not None:
+            with archive.open(part.PartName.lstrip("/")) as stream:
+                for _, item in ET.iterparse(stream, tag=X + "si", resolve_entities=False, load_dtd=False):
+                    shared.append(xml_text(item, calc_saved))
+                    item.clear()
+        for sheet, rel in reader.parser.find_sheets():
+            with archive.open(rel.target) as stream:
+                for _, cell in ET.iterparse(stream, tag=X + "c", resolve_entities=False, load_dtd=False):
+                    key = (sheet.name, cell.get("r"))
+                    if cell.get("t") == "inlineStr":
+                        item = cell.find(X + "is")
+                        if item is not None:
+                            cells[key] = xml_text(item, calc_saved)
+                    elif cell.get("t") == "s":
+                        index = int(cell.findtext(X + "v"))
+                        require(0 <= index < len(shared), "!".join(key) + " — индекс общей строки")
+                        cells[key] = shared[index]
+                    cell.clear()
+    return cells
+
+
+def source_value(value):
     if value == "«»":
         return ""
     if isinstance(value, str) and (value == "\\«»" or value.startswith("\\\\")):
@@ -148,16 +180,34 @@ def read_book(path, schema, master=MASTER):
     require(path.suffix.lower() == ".xlsx" and path.stat().st_size <= schema["limits"]["fileBytes"], "Размер или тип файла")
     data = path.read_bytes()
     package_check(data, schema["limits"], master)
-    wb = load_workbook(BytesIO(data), data_only=False, keep_links=False)
-    return project_loaded_workbook(wb, schema, master)
+    return project_workbook(BytesIO(data), schema, master)
 
 
-def project_loaded_workbook(wb, schema, master=MASTER):
+def project_workbook(source, schema, master=MASTER, *, calc_saved=False):
+    reader = ExcelReader(source, data_only=False, keep_links=False)
+    reader.read()
+    wb = reader.wb
+    strings = string_cells(source, reader, calc_saved)
+
+    def cell_value(cell):
+        return strings.get((cell.parent.title, cell.coordinate), cell.value)
+
+    def literal(cell):
+        if cell.value is None and cell.data_type in ("n", "inlineStr"):
+            return None
+        key = (cell.parent.title, cell.coordinate)
+        require(cell.data_type in {"s", "inlineStr"} and key in strings,
+                "!".join(key) + " — введите исходную запись как текст")
+        return strings[key]
+
+    def source_text(cell):
+        return source_value(literal(cell))
+
     layout = load_workbook(master, data_only=False)
     sheets = wb.sheetnames
     require(sheets[:5] == [*WORK, "_ВСЗ"] and len(sheets) <= 6, "Структура книги")
     meta = wb["_ВСЗ"]
-    require([meta[f"A{n}"].value for n in (1, 2, 3)] == ["format", "version", "kind"], "Структура _ВСЗ")
+    require([cell_value(meta[f"A{n}"]) for n in (1, 2, 3)] == ["format", "version", "kind"], "Структура _ВСЗ")
     require(all(c.value is None or (c.row <= 3 and c.column <= 2) for row in meta.iter_rows() for c in row),
             "Дополнительная запись на листе _ВСЗ")
     kind = literal(meta["B3"])
@@ -177,7 +227,7 @@ def project_loaded_workbook(wb, schema, master=MASTER):
     rows = []
     for n in range(start, matrix.max_row + 1, 2):
         ordinal = matrix[f"B{n}"].value
-        require(type(ordinal) is int and matrix[f"C{n + 1}"].value == "Единица", f"Измерения!B{n} — неполная пара строк")
+        require(type(ordinal) is int and cell_value(matrix[f"C{n + 1}"]) == "Единица", f"Измерения!B{n} — неполная пара строк")
         rows.append({"ordinal": ordinal, "target": source_text(matrix[f"C{n}"]),
                      "values": [source_text(matrix[c + str(n)]) for c in "DEFGHIJKLM"],
                      "units": [literal(matrix[c + str(n + 1)]) for c in "DEFGHIJKLM"]})
@@ -205,16 +255,16 @@ def project_loaded_workbook(wb, schema, master=MASTER):
                 if c.coordinate not in editable[name] and c.value is not None:
                     if name == "Измерения" and c.row >= start:
                         continue
-                    require(wb[name][c.coordinate].value == c.value, name + "!" + c.coordinate + " — изменена подпись")
+                    require(cell_value(wb[name][c.coordinate]) == c.value, name + "!" + c.coordinate + " — изменена подпись")
         for row in wb[name].iter_rows():
             for c in row:
                 if c.value is not None and c.coordinate not in editable[name]:
-                    require(c.value == static[c.coordinate].value, name + "!" + c.coordinate + " — неизвестное поле")
+                    require(cell_value(c) == static[c.coordinate].value, name + "!" + c.coordinate + " — неизвестное поле")
 
     archive = None
     if kind != "template":
         s = wb["_Архив"]
-        require([s[f"A{n}"].value for n in (1, 2, 3)] == ["bytes", "count", "digest"] and s.max_column == 3, "_Архив — заголовки")
+        require([cell_value(s[f"A{n}"]) for n in (1, 2, 3)] == ["bytes", "count", "digest"] and s.max_column == 3, "_Архив — заголовки")
         require(all(c.value is None or (c.row <= 3 and c.column <= 2) or c.row >= 5 for row in s.iter_rows() for c in row),
                 "Дополнительная запись в заголовке _Архив")
         archive = {"bytes": s["B1"].value, "count": s["B2"].value, "digest": literal(s["B3"]),
@@ -234,6 +284,10 @@ def check_authored_layout(path, schema):
     w = load_workbook(path)
     matrix = w["Измерения"]
     require(matrix.freeze_panes == "D8" and matrix.page_setup.orientation == "landscape" and matrix.print_title_rows == "$1:$7", "Заголовки/печать матрицы")
+    for sheet in (matrix, w["Условия"]):
+        setup = sheet.page_setup
+        require(not sheet.print_area and setup.paperSize == 9 and setup.fitToWidth == 1 and setup.fitToHeight == 0
+                and sheet.sheet_properties.pageSetUpPr.fitToPage, sheet.title + " — автоматическая область печати A4")
     for f in schema["fields"]:
         c = w[f["sheet"]]["C" + str(f["row"])]
         require(c.number_format == "@" and c.fill.fgColor.rgb == "FFF0F8F3", "Текстовый формат/цвет " + c.coordinate)

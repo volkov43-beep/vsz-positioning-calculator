@@ -19,7 +19,7 @@ def run(*args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="Каталог для пяти книг (по умолчанию временный)")
-    parser.add_argument("--office", action="store_true", help="Дополнительно проверить пересохранение в LibreOffice")
+    parser.add_argument("--office", action="store_true", help="Пересохранить в Calc, сверить черновики и печать книги в PDF")
     args = parser.parse_args()
     with TemporaryDirectory() as tmp:
         model = Path(tmp) / "model"
@@ -37,4 +37,4 @@ if __name__ == "__main__":
         run(sys.executable, HERE / "verify_edits.py", model, output)
         run("node", HERE / "control.mjs", "check-edits", model)
         if args.office:
-            run(sys.executable, HERE / "office_resave.py", model)
+            run(sys.executable, HERE / "office_resave.py", model, output)

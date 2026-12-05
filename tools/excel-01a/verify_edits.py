@@ -30,7 +30,7 @@ def run(model_dir, books):
     work.mkdir(exist_ok=True)
     cases = []
 
-    def check(name, expected, group=None, physical=False, error=None, data=None):
+    def check(name, expected, group=None, physical=False, error=None, data=None, **evidence):
         path = work / (name + ".xlsx")
         if data is not None:
             with ZipFile(path, "w", ZIP_DEFLATED) as z:
@@ -45,7 +45,7 @@ def run(model_dir, books):
             return
         require(error is None, name + " должен был дать отказ независимого читателя")
         (work / (name + ".json")).write_text(json.dumps(dto, ensure_ascii=False))
-        cases.append(dict(name=name, state=expected, group=group, physical=physical))
+        cases.append(dict(name=name, state=expected, group=group, physical=physical, **evidence))
 
     def changed_part(index, edit):
         key = f"xl/worksheets/sheet{index}.xml"
@@ -125,7 +125,72 @@ def run(model_dir, books):
     build(master, schema, dto, work / (name + ".xlsx"))
     actual = read_book(work / (name + ".xlsx"), schema)
     require(actual == dto, "Потеря написания, даты, единицы или номера в физическом файле")
-    check(name, "template")
+    check(name, "template", expectedRows=dto["visible"]["rows"])
+
+    # Identical source text in the two physical string representations.
+    row = dict(ordinal=1, target="001.00", units=["мм", "мкм"] * 5,
+               values=["_x0031_", "_x000D_", "A\rB", "_x005F_", "_x00aF_", "_xFFFF_",
+                       "_x0020_", "A_x0031__x000D_B", "x005F_", "_x005F_x0031_"])
+    dto["visible"]["rows"] = [row]
+    inline_file = work / "literal-inline.xlsx"
+    build(master, schema, dto, inline_file)
+    check("literal-inline", "template", expectedRows=[row])
+    with ZipFile(inline_file) as z:
+        shared_parts = {name: z.read(name) for name in z.namelist()}
+    matrix_part = "xl/worksheets/sheet3.xml"
+    shared_part = "xl/sharedStrings.xml"
+    matrix = ET.fromstring(shared_parts[matrix_part])
+    strings = ET.fromstring(shared_parts[shared_part])
+    for col in "DEFGHIJKLM":
+        cell = get_cell(matrix, col, 8)
+        require(cell.get("t") == "inlineStr", "Ожидалась inlineStr в " + col + "8")
+        item = cell.find(XQ + "is")
+        item.tag = XQ + "si"
+        index = len(strings)
+        strings.append(item)
+        cell.set("t", "s")
+        ET.SubElement(cell, XQ + "v").text = str(index)
+    shared_parts.update({matrix_part: xml(matrix), shared_part: xml(strings)})
+    check("literal-shared", "template", data=shared_parts, expectedRows=[row])
+
+    # Former writer profile and plain manual input: compare a literal space
+    # escape with a real ASCII space after the first native Calc save.
+    with ZipFile(inline_file) as z:
+        plain_parts = {name: z.read(name) for name in z.namelist()}
+    matrix = ET.fromstring(plain_parts[matrix_part])
+    write(matrix, "J", 8, "_x0020_")
+    write(matrix, "M", 8, " ")
+    plain_row = copy.deepcopy(row)
+    plain_row["values"][9] = " "
+    check("plain-calc-space", "template", data=plain_parts | {matrix_part: xml(matrix)}, expectedRows=[plain_row])
+
+    # Exercise all four hex digits without creating 65,536 individual test files.
+    chunks = ["|".join(f"_x{code:04X}_" for code in range(start, start + 64)) for start in range(0, 65536, 64)]
+    rows = []
+    for start in range(0, len(chunks), 10):
+        values = chunks[start:start + 10]
+        rows.append(dict(ordinal=len(rows) + 1, target=str(start), units=["мм"] * 10,
+                         values=values + [None] * (10 - len(values))))
+    dto["visible"]["rows"] = rows
+    build(master, schema, dto, work / "all-escape-codes.xlsx")
+    check("all-escape-codes", "template", expectedRows=rows)
+
+    control = json.loads((model_dir / "temperature-control.json").read_text())
+    def temperature_edit(name, addresses, edit):
+        dto = copy.deepcopy(control)
+        edit(dto["visible"]["temperatures"])
+        build(master, schema, dto, work / (name + ".xlsx"))
+        check(name, "changed", "Температурные точки", addresses=["Условия!" + a for a in addresses])
+
+    def two_fields(points):
+        points[0]["start"] = "20.010"
+        points[1]["end"] = "22.125"
+
+    temperature_edit("temperature-end", ["D72"], lambda points: points[0].update(end="20.025"))
+    temperature_edit("temperature-two-fields", ["C72", "D73"], two_fields)
+    temperature_edit("temperature-add", ["B74", "D74"],
+                     lambda points: points.append(dict(location="Кожух", start=None, end="22.875")))
+    temperature_edit("temperature-remove", ["B73", "C73", "D73"], lambda points: points.pop())
     (work / "cases.json").write_text(json.dumps(cases, ensure_ascii=False))
     print(len(cases), "вариантов XLSX")
 
