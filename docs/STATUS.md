@@ -40,6 +40,7 @@
 | DESIGN-01 | [Фирменное оформление пяти разделов](iterations/design-01.md). 821 тест и браузерная проверка пройдены. Готово к визуальному согласованию. |
 | EXCEL-01А и 01А.1 | Контракт, пять книг и [исправления формата](iterations/excel-01a-1.md) вошли в `main` через [PR №22](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/22). Исходный SHA для интеграции — `75f81261d58057c9eae5e6517ab0465ef9a35eba`. |
 | EXCEL-01Б | Три действия Excel работают в редакторе, в сборке Pages и в автономном HTML. 943/943 тестов, 33 физических сценария редактирования и 3 сценария печати. Целевой настольный Microsoft Excel — **Ожидает проверки на ВСЗ**. [Протокол](iterations/excel-01b.md) · [Draft PR №23](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/23). |
+| UX-02.1 | **Ожидает проверки владельцем.** Подсказки у трёх действий отчёта и переход к первому полю проверены в 18 браузерных сценариях. 944/944 тестов. [Отчёт и мобильные скриншоты](iterations/ux-02-1.md) · [Draft PR №24](https://github.com/volkov43-beep/vsz-positioning-calculator/pull/24). |
 
 ## Открытые инженерные вопросы
 
