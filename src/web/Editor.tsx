@@ -8,19 +8,21 @@ import { hasEnteredObservations } from "../planning/changes";
 import type { PositionEditBlock } from "./planModel";
 import { classify, inspectInputs, type Diagnostic, type Field } from "./inputValidation";
 
+const desktopPageSize = 256;
 const repeats = [1, 2, 3, 4, 5] as const;
 
 type CellProps<T extends string | null> = Omit<ComponentProps<"input">, "value" | "onChange" | "onFocus"> & {
   status: Field;
   reveal: boolean;
   bufferCoordinate?: boolean;
+  onCoordinateBuffer?(id: string | null): void;
   setEditing: (id?: string) => void;
   value: T;
   onValueChange: (raw: T | string) => void;
   unitCaption?: string;
 };
 
-function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, ...props }: CellProps<T>) {
+function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, onCoordinateBuffer, ...props }: CellProps<T>) {
   const before = useRef(value);
   const [buffer, setBuffer] = useState<string | null>(null);
   const { id } = status;
@@ -29,7 +31,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
   function finishCoordinate(commit = true) {
     if (bufferCoordinate && buffer !== null) {
       if (commit && buffer !== value) onValueChange(buffer);
-      setBuffer(null);
+      setBuffer(null); onCoordinateBuffer?.(null);
     }
     setEditing(undefined);
   }
@@ -51,10 +53,11 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
         onFocus={() => { before.current = value; }}
         onBlur={(event) => {
           const next = event.relatedTarget;
+          if (bufferCoordinate && buffer !== null && next instanceof Element && next.closest("[data-excel-action]")) return;
           finishCoordinate(!(next instanceof Element && next.closest("[data-trial-action]")));
         }}
         onChange={(event) => {
-          if (bufferCoordinate) setBuffer(event.currentTarget.value);
+          if (bufferCoordinate) { setBuffer(event.currentTarget.value); onCoordinateBuffer?.(event.currentTarget.value !== value ? id : null); }
           else {
             setEditing(id);
             onValueChange(event.currentTarget.value);
@@ -64,7 +67,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
           if (event.key === "Escape") {
             event.preventDefault();
             setEditing(undefined);
-            if (bufferCoordinate) setBuffer(null);
+            if (bufferCoordinate) { setBuffer(null); onCoordinateBuffer?.(null); }
             else if (before.current !== value) onValueChange(before.current);
           } else {
             if (event.key === "Enter") {
@@ -104,6 +107,7 @@ const coordinateLabel = { empty: "нет", editing: "ввод", "valid-numeric":
 
 interface Props {
   planner?: ReactNode;
+  onCoordinateBuffer?(id: string | null): void;
   bindMissingAxis?: (name: string) => void;
   inputs: AxisInputs;
   mobile: boolean;
@@ -123,7 +127,7 @@ interface Props {
   busy: boolean;
 }
 export function Editor({
-  planner,
+  planner, onCoordinateBuffer,
   bindMissingAxis,
   inputs,
   mobile,
@@ -175,7 +179,19 @@ export function Editor({
     }
   }
   const travel = useMemo(() => travelEntry(inputs.axis.fullTravelMm), [inputs.axis.fullTravelMm]);
-  const p = rows.find((row) => row.positionId === selected) ?? rows[0];
+  const selectedIndex = Math.max(0, rows.findIndex(row => row.positionId === selected));
+  const p = rows[selectedIndex];
+  const firstVisible = Math.floor(selectedIndex / desktopPageSize) * desktopPageSize;
+  const paged = !mobile && rows.length > desktopPageSize;
+  const visibleRows = paged ? rows.slice(firstVisible, firstVisible + desktopPageSize) : rows;
+  function focusAcrossPage(event: KeyboardEvent<HTMLInputElement>, index: number, field: "raw" | "targetMm") {
+    const next = rows[index];
+    if (!next) return;
+    event.preventDefault();
+    select(next.positionId);
+    const id = field === "raw" ? fieldId(next.positionId, "raw", "down", 5) : fieldId(next.positionId, "targetMm");
+    requestAnimationFrame(() => document.getElementById(id)?.focus());
+  }
   function edit(id: string, transform: (old: PositionInput) => PositionInput) {
     change({ ...inputs, positions: rows.map((row) => (row.positionId === id ? transform(row) : row)) });
   }
@@ -191,16 +207,24 @@ export function Editor({
         status={fields.get(id)!}
         reveal={reviewed}
         setEditing={setEditing}
-        bufferCoordinate={protectedTarget}
+        bufferCoordinate={protectedTarget} onCoordinateBuffer={onCoordinateBuffer}
         aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : protectedTarget ? "coordinate-protection" : undefined}
         aria-label={row.positionId + " координата, мм"}
         value={row.targetMm}
+        onKeyDown={e => {
+          if (paged && e.shiftKey && e.key === "Tab" && row === visibleRows[0])
+            focusAcrossPage(e, firstVisible - 1, "raw");
+        }}
         placeholder="мм"
         onValueChange={(targetMm) => edit(row.positionId, (old) => ({ ...old, targetMm }))}
       />
     );
   }
   function move(e: KeyboardEvent<HTMLInputElement>, row: PositionInput, d: Direction, repeat: number) {
+    if (paged && e.key === "Tab" && !e.shiftKey && d === "down" && repeat === 5 && row === visibleRows.at(-1)) {
+      focusAcrossPage(e, firstVisible + visibleRows.length, "targetMm");
+      return;
+    }
     const i = rows.findIndex((r) => r.positionId === row.positionId);
     let dest = i,
       col = (d === "up" ? 0 : 5) + repeat - 1;
@@ -360,6 +384,12 @@ export function Editor({
         {error?.direction && error.repeat === undefined && (
           <p id="series-note" className="field-note"><span aria-hidden="true">⚠ </span>Проверьте пять исходных наблюдений серии {diagnosticAddress(error)}.</p>
         )}
+        {paged && <div className="local-actions" aria-label="Страницы матрицы">
+          <button disabled={!firstVisible} onClick={() => select(rows[firstVisible - desktopPageSize].positionId)}>Предыдущие позиции</button>
+          <span>Позиции {firstVisible + 1}–{firstVisible + visibleRows.length} из {rows.length}</span>
+          <button disabled={firstVisible + visibleRows.length >= rows.length}
+            onClick={() => select(rows[firstVisible + desktopPageSize].positionId)}>Следующие позиции</button>
+        </div>}
         {mobile ? (
           p && (
             <div className="mobile-pos" key={p.positionId}>
@@ -412,7 +442,7 @@ export function Editor({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <Fragment key={row.positionId}>
                     <tr data-selected={row.positionId === selected}
                       onFocusCapture={() => select(row.positionId)}>

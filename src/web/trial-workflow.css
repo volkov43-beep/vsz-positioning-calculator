@@ -42,3 +42,7 @@
 @media (max-width: 34em) {
   .local-trial .local-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.excel-changes { overflow: auto; max-height: 45vh; }
+.excel-changes table { border-collapse: collapse; width: 100%; }
+.excel-changes th, .excel-changes td { text-align: left; padding: .4rem; border-bottom: 1px solid #bbc8cf; overflow-wrap: anywhere; }
