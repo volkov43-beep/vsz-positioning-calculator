@@ -151,6 +151,23 @@ describe("storage transaction contract", () => {
     expect(decideWrite(await prepareWrite(intent), v)).toEqual(invalid);
   });
 
+  it("names an independent copy of a legacy record while CAS still checks its parent and all inputs", async () => {
+    const original = await data(true);
+    delete original.trial.reportMeta.title;
+    const id = { trialId: crypto.randomUUID(), recordRevision: crypto.randomUUID(), createdAt: new Date().toISOString() };
+    const name = { title: "Копия после ремонта", notes: "Для сравнения" };
+    const copy = separateCopy(original, id, name);
+    const op = { ...key(copy), kind: "copy" as const, expectedStorageVersion: null,
+      source: { trialId: original.trial.trialId, storageVersion: "v1" }, candidate: copy };
+    const v = { ...view(original), target: null, source: view(original).target };
+    expect(decideWrite(await prepareWrite(op), v)).toEqual(yes);
+    expect(original.trial.reportMeta.title).toBeUndefined();
+    expect(copy.trial.reportMeta).toMatchObject(name);
+    expect(decideWrite(await prepareWrite(op), { ...v, source: view(original, "v2").target })).toEqual(conflict);
+    copy.trial.inputs.positions[0].observations.up[0].raw = "17";
+    expect(decideWrite(await prepareWrite(op), v)).toEqual(invalid);
+  });
+
   it("protects measured targets and instrument identity even with a newer revision and a checkpoint", async () => {
     const p = await data();
     for (const mutate of [

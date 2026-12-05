@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { useTrialNaming, type TrialName } from "../../src/web/TrialNaming";
 import { LeaveTrialDialog, LocalTrialList, SaveControls, type LocalTrialListProps, type SaveControlsProps } from "../../src/web/LocalTrials";
 
 let root: Root;
@@ -108,4 +109,39 @@ it("shows the failure in the navigation dialog and leaves discard as a distinct 
   expect(props.onDiscard).not.toHaveBeenCalled();
   click("Сохранить и продолжить");
   expect(props.onSave).toHaveBeenCalledOnce();
+});
+
+it("displays model, both machine numbers, notes and a temporary label for an unnamed trial", () => {
+  const old = { ...record, title: "  ", serial: "С-10", inventory: "И-20", notes: "После ремонта" };
+  act(() => root.render(<LocalTrialList {...listProps} entries={[old]}/>));
+  expect(host.querySelector("article h2")?.textContent).toBe("Испытание без названия");
+  expect(host.querySelector("article time")?.getAttribute("datetime")).toBe(old.measuredOn);
+  for (const text of [old.machine, old.serial, old.inventory, old.notes, "02.12.2026", "7 из 50"])
+    expect(host.querySelector("article")?.textContent).toContain(text);
+});
+
+function NamingTest({ meta, done }: { meta: Partial<TrialName>; done(value: TrialName | null): void }) {
+  const naming = useTrialNaming();
+  return <><button onClick={() => { void naming.request(meta).then(done); }}>Начать сохранение</button>{naming.dialog}</>;
+}
+
+it.each(["", "   "])("requires a nonblank title before accepting a save, then allows cancellation (%j)", async title => {
+  const done = vi.fn();
+  act(() => root.render(<NamingTest meta={{ title, notes: "Старая заметка" }} done={done}/>));
+  click("Начать сохранение");
+  expect(host.querySelector("textarea")?.value).toBe("Старая заметка");
+  click("Сохранить испытание");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("Введите название");
+  expect(done).not.toHaveBeenCalled();
+  await act(async () => click("Отмена"));
+  expect(done).toHaveBeenCalledExactlyOnceWith(null);
+  expect(host.querySelector("dialog")).toBeNull();
+});
+
+it("uses the existing title and notes without a second prompt", async () => {
+  const done = vi.fn(), meta = { title: "Проверка оси", notes: "После обслуживания" };
+  act(() => root.render(<NamingTest meta={meta} done={done}/>));
+  await act(async () => click("Начать сохранение"));
+  expect(done).toHaveBeenCalledExactlyOnceWith(meta);
+  expect(host.querySelector("dialog")).toBeNull();
 });

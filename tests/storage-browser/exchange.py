@@ -71,7 +71,8 @@ def issue_download(page, destination, sources=False, *, opener='Скачать �
     if screenshot:
         snap(page, screenshot, 'export-preview', dialog)
     with page.expect_download(timeout=20000) as pending:
-        button(dialog, 'Скачать JSON').click()
+        # The historical baseline is also opened by targeted_corrections.py --baseline.
+        dialog.get_by_role('button', name=re.compile('^(Скачать файл испытания|Скачать JSON)$')).click()
     download = pending.value
     assert not download.failure()
     name = download.suggested_filename
@@ -337,7 +338,9 @@ def invalid_files(browser, work, urls, files, evidence):
     def reject(path, code):
         pick(p,path)
         dialogue = p.get_by_role('dialog')
-        expect(dialogue.get_by_role('alert')).to_contain_text(code, timeout=20000)
+        expect(dialogue.get_by_role('alert')).to_be_visible(timeout=20000)
+        dialogue.get_by_text('Служебные сведения', exact=True).click()
+        expect(dialogue.locator('details[open] code')).to_contain_text(code)
         assert not button(dialogue,OPEN).count() and not button(dialogue,DISCARD).count()
         if path.name.startswith('altered-result-rehashed'):
             expect(dialogue).to_contain_text('расходится с расчётом ядра')
@@ -361,7 +364,7 @@ def invalid_files(browser, work, urls, files, evidence):
     nav(p,'Испытание')
     raw_field(p,3,'up',5).fill('−0,00100')
     pick(p,negative/('changed-raw-old-hash'+SUFFIX))
-    expect(p.get_by_role('dialog').get_by_role('alert')).to_contain_text('FILE_INTEGRITY')
+    expect(p.get_by_role('dialog').get_by_role('alert')).to_contain_text('Контрольная сумма не совпадает')
     expect(button(p,DISCARD)).to_have_count(0)
     button(p.get_by_role('dialog'),'Отмена').click()
     expect(raw_field(p,3,'up',5)).to_have_value('−0,00100')
@@ -381,7 +384,7 @@ def conflicts(browser, work, urls, files, evidence):
     trial = original['value']['trial']
     # Same IDs and revisions, equal sources, different history.
     d = preview(p,bare)
-    expect(d).to_contain_text('SAVE_CONFLICT')
+    expect(d).to_contain_text('Версии испытания расходятся')
     expect(d).to_contain_text('расчётов 1, отчётов 1')
     snap(p,evidence,'history-conflict',d.locator('.file-conflict'))
     button(d,'Отмена').click()
@@ -391,7 +394,7 @@ def conflicts(browser, work, urls, files, evidence):
     different = files/('conflict-same-revision'+SUFFIX)
     different.write_bytes(seal(collision))
     d = preview(p,different)
-    expect(d).to_contain_text('SAVE_CONFLICT')
+    expect(d).to_contain_text('Версии испытания расходятся')
     button(d,COPY).click()
     expect(p.locator('dialog[open]')).to_have_count(0)
     fork = issue_download(p,work/('fork'+SUFFIX))['payload']
@@ -411,7 +414,7 @@ def conflicts(browser, work, urls, files, evidence):
     superseding = db(a,title)
     button(d,SAME).click()
     expect(d).to_contain_text('Предпросмотр обновлён')
-    expect(d).to_contain_text('SAVE_CONFLICT')
+    expect(d).to_contain_text('Версии испытания расходятся')
     expect(button(d,COPY)).to_be_visible()
     button(d,'Отмена').click()
     assert db(a,title) == superseding
@@ -457,7 +460,7 @@ def dirty_navigation(browser, work, urls, files):
         if(this.name==='snapshots'){IDBObjectStore.prototype.put=orig;
         r.addEventListener('success',()=>this.transaction.abort())} return r}}""")
     button(d,'Сохранить локально и продолжить').click()
-    expect(d.get_by_role('alert')).to_contain_text('SAVE_FAILED')
+    expect(d.get_by_role('alert')).to_contain_text('Текущие данные остаются')
     assert db(p,'Учебный переход') == last
     button(d,'Остаться в испытании').click()
     expect(raw_field(p,2,'up',1)).to_have_value('22,00')
@@ -500,9 +503,9 @@ def late_operations(browser, work, urls, files):
     exp=p.get_by_role('dialog',name='Скачать файл испытания')
     downloads=[]
     p.on('download',lambda d: downloads.append(d.suggested_filename))
-    button(exp,'Скачать JSON').click()
+    button(exp,'Скачать файл испытания').click()
     p.wait_for_function('!!window.releaseWrite')
-    expect(button(exp,'Скачать JSON')).to_be_disabled()
+    expect(button(exp,'Скачать файл испытания')).to_be_disabled()
     release_calc()
     p.locator('data[data-metric]').first.wait_for(state='attached')
     p.evaluate('() => window.releaseWrite()')
@@ -510,14 +513,14 @@ def late_operations(browser, work, urls, files):
     assert downloads == [] and p.evaluate('window.heldWrites') == 1
     button(exp,'Обновить предпросмотр').click()
     with p.expect_download() as event:
-        button(exp,'Скачать JSON').click()
+        button(exp,'Скачать файл испытания').click()
     event.value.save_as(work/'fresh-after-race.json')
     assert len(checked(work/'fresh-after-race.json')['payload']['runs']) == 1
     assert len(downloads) == 1
     nav(p,'Испытание')
     hold_worker()
     button(p,'Скачать файл испытания').click()
-    button(exp,'Скачать JSON').click()
+    button(exp,'Скачать файл испытания').click()
     p.wait_for_function('!!window.releaseWrite')
     # Inject a normal input event while the modal has focus to exercise the final revision guard.
     raw_field(p,4,'down',1).evaluate("""f => {

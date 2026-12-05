@@ -31,13 +31,16 @@ import "./planner.css";
 import { IndexedTrialRepository, type LocalTrial, type TrialListing } from "../storage/indexedDb";
 import { restoreTrial } from "../storage/trial";
 import { LocalSession, type LocalSources } from "./localSession";
-import { LocalTrialList, SaveControls, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
+import { LocalTrialList, SaveControls, LastTrial, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
 import { countEntered } from "../storage/trial";
 import { rememberInputTargets, rememberPlanTargets, rememberPositionIds } from "../storage/positionHistory";
 import { TrialExchange, type FileOpening } from "./TrialExchange";
 import { TrialHistory } from "./TrialHistory";
 import { useTrialCatalogue, valueOf } from "./trialCatalogue";
+import { useTrialNaming } from "./TrialNaming";
+import { ReportView } from "./ReportView";
 import "./corporate.css";
+import "./trial-workflow.css";
 
 type Page = "Мои испытания" | "Начало" | "Испытание" | "Результаты" | "Отчёт";
 type Issue = ReturnType<CoreIssue["diagnostic"]>;
@@ -299,15 +302,46 @@ function App() {
       });
     } else go(to);
   }
-  function saveCurrent() {
-    if (page === "Отчёт" && previewRef.current) local.fix(previewRef.current);
+  const naming = useTrialNaming();
+  const awaitingPreview = useRef<{ record: TrialRecord; finish(value: boolean): void } | null>(null);
+  // Naming invalidates only the report preview. Use the regular preview when it is ready.
+  useEffect(() => {
+    const pending = awaitingPreview.current;
+    if (!pending) return;
+    const ready = preview && preview.record.recordRevision === pending.record.recordRevision;
+    if (!ready && !problem && current && record === pending.record && page === "Отчёт") return;
+    awaitingPreview.current = null;
+    pending.finish(record === pending.record && page === "Отчёт");
+  }, [preview, record, current, page, problem]);
+
+  async function saveCurrent(withReport = page === "Отчёт"): Promise<boolean | null> {
+    const original = recordRef.current;
+    if (!original) return false;
+    const name = await naming.request(original.reportMeta);
+    if (!name) return null;
+    if (recordRef.current !== original) return false;
+    if (!original.reportMeta.title?.trim()) {
+      const next = revise({ ...original, reportMeta: { ...original.reportMeta, ...name } }, "description");
+      storeRecord(next);
+      setProblem("");
+      changed();
+      if (withReport && current) {
+        const ready = await new Promise<boolean>(finish => { awaitingPreview.current = { record: next, finish }; });
+        if (!ready) return false;
+      }
+    }
+    if (withReport && previewRef.current) local.fix(previewRef.current);
     return local.save();
   }
   async function saveAndLeave() {
     const transition = leave;
     if (!transition || actionLock.current) return;
     let success = false;
-    await operate(async () => { success = await saveCurrent(); });
+    await operate(async () => {
+      const result = await saveCurrent();
+      if (result === null) setLeave(null);
+      success = result === true;
+    });
     if (!success || local.getSnapshot().dirty) return;
     setLeave(null);
     transition.proceed("saved");
@@ -505,6 +539,8 @@ function App() {
   const removeTarget = confirm && typeof confirm === "object" ? confirm.positionId : null;
   const removeInput = req?.inputs.positions.find(row => row.positionId === removeTarget);
   const assessment = req && record ? assessRecord(record, req.inputs, planning) : null;
+  const latest = catalogue.entries.find(entry => !entry.corrupted);
+  const inWorkspace = page !== "Начало" && page !== "Мои испытания";
   const viewingOutput = page === "Результаты" || page === "Отчёт";
   const snapshot = preview && preview.record.recordRevision === record?.recordRevision &&
     preview.runKey.runId === current?.key.runId && preview.runKey.inputDigest === current?.key.inputDigest ? preview : null;
@@ -555,60 +591,79 @@ function App() {
           <span>{warning}</span>
         </div>
         {page === "Начало" && <Home start={start} />}
-        <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
-          install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
+        {page === "Начало" && latest && <LastTrial entry={latest} busy={operationBusy} onOpen={() => openSaved(latest.trialId)}/>}
+        {inWorkspace && req && record && (
+          <div className="page-heading">
+            <div>
+              <p className="eyebrow">
+                {req.origin.kind === "synthetic" ? "Синтетические данные · " + req.origin.sourceId : "Ручной ввод"}
+              </p>
+              <h1 ref={heading} tabIndex={-1}>
+                {page === "Испытание"
+                  ? record.reportMeta.title?.trim() || "Испытание оси"
+                  : page === "Результаты"
+                    ? (record.reportMeta.title?.trim() ? "Результаты расчёта · " + record.reportMeta.title : "Результаты расчёта")
+                    : "Расчётный отчёт"}
+              </h1>
+            </div>
+            <div className="revision-group">
+              {viewingOutput && current && snapshot && <span className="output-current">Актуальный расчёт</span>}
+              <span className="revision">Редакция {req.inputRevision}</span>
+            </div>
+          </div>
+        )}
+        <div className={inWorkspace ? "trial-workflow" + (page === "Отчёт" ? " trial-workflow-report" : "") : "trial-file-only"}>
+          {inWorkspace && req && record && (
+            <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
+              onCatalogue={() => navigate("Мои испытания")} autoAvailable={!!record.reportMeta.title?.trim()}
+              onSave={() => { void saveCurrent(); }} onAuto={enabled => { local.setAuto(enabled); }}
+              pendingHistory={pendingHistory}
+              enteredCount={saved.state === "conflict" ? countEntered(req.inputs) : undefined}
+              hasHistory={saved.history.runs.length > 0 || !!pendingHistory?.runs}
+              onLatest={() => openSaved(req.trialId)} onStay={() => {}}
+              onFork={() => { void operate(async () => {
+                const meta = recordRef.current?.reportMeta;
+                if (!meta) return;
+                const name = await naming.request(meta);
+                if (!name || recordRef.current?.reportMeta !== meta) return;
+                const copy = await local.fork(meta.title?.trim() ? undefined : name);
+                if (copy) showTrial(restoreTrial(copy.payload.trial), copy);
+              }); }}/>
+          )}
+          <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
+            saveCurrent={() => saveCurrent(false)} install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
+          {inWorkspace && req && record && <section className="trial-report-group" aria-label="Расчётный отчёт">
+            <h2 data-trial-action="">Расчётный отчёт</h2>
+            {page === "Отчёт" ? current && snapshot ? (
+              <ReportView><ReportOutput key={snapshot.reportId} snapshot={snapshot}
+                fixed={saved.history.reports.some(r => r.reportId === snapshot.reportId)}
+                onFix={snap => { local.fix(snap); }} onIssue={(snap, action) => { local.issued(snap, action); }}
+                isLive={() => active.current === req && recordRef.current === record && previewRef.current === snapshot}
+                validate={() => isCurrentAxisResult(snapshot.result, req)} /></ReportView>
+            ) : <p data-trial-action="">Скачивание PDF и печать доступны после подготовки отчёта.</p> : <>
+              <p>Просмотрите результаты, скачайте отчёт PDF или распечатайте его.</p>
+              <button data-trial-action="" className={page === "Результаты" ? "primary" : undefined}
+                onClick={() => navigate("Отчёт")}>Перейти к отчёту</button>
+            </>}
+          </section>}
+        </div>
         {page === "Начало" ? (
-          <>
             <section className="home-note">
               <h2>Синтетический пример T06</h2>
               <p>В примере пять позиций и 50 измерений. Рассчитайте ось, затем измените в p03 пятый повтор ↑ с 20 на 0 и сравните B и B̄ после пересчёта. T06 демонстрирует арифметику. Учебный план в разделе «Испытание» демонстрирует выбор координат.</p>
             </section>
-            {catalogue.entries[0] && !catalogue.entries[0].corrupted && <section className="panel" data-trial-action="">
-              <h2>Последнее сохранённое испытание</h2>
-              <p>{catalogue.entries[0].title || "Испытание оси " + catalogue.entries[0].axis} · {catalogue.entries[0].positionCount} поз.</p>
-              <button disabled={operationBusy} onClick={() => openSaved(catalogue.entries[0].trialId)}>Продолжить испытание</button>
-            </section>}
-          </>
         ) : page === "Мои испытания" ? (
           <>
             <h1 ref={heading} tabIndex={-1}>Мои испытания</h1>
             <LocalTrialList entries={catalogue.entries} stamp={catalogue.stamp} busy={operationBusy || catalogue.busy}
               error={catalogue.error} dirtyTrialId={saved.dirty ? req?.trialId ?? null : null}
               onNew={() => start(false)} onOpen={entry => openSaved(entry.trialId)}
-              onCopy={entry => { void operate(async () => { await catalogue.copy(entry); await catalogue.refresh(); }); }}
+              onCopy={entry => { void operate(async () => { await catalogue.copy(entry, naming.request); await catalogue.refresh(); }); }}
               onDelete={removeLocal} onClear={clearLocal} confirmAgain={confirmAgain} onConfirmAgainShown={() => setConfirmAgain(null)} onRefresh={() => { void catalogue.refresh(); }}/>
           </>
         ) : (
           req && record && assessment && (
             <>
-              <div className="page-heading">
-                <div>
-                  <p className="eyebrow">
-                    {req.origin.kind === "synthetic" ? "Синтетические данные · " + req.origin.sourceId : "Ручной ввод"}
-                  </p>
-                  <h1 ref={heading} tabIndex={-1}>
-                    {page === "Испытание"
-                      ? "Испытание оси"
-                      : page === "Результаты"
-                        ? "Результаты расчёта"
-                        : "Расчётный отчёт"}
-                  </h1>
-                </div>
-                <div className="revision-group">
-                  {viewingOutput && current && snapshot && <span className="output-current">Актуальный расчёт</span>}
-                  <span className="revision">Редакция {req.inputRevision}</span>
-                </div>
-              </div>
-              <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
-                onSave={() => { void saveCurrent(); }} onAuto={enabled => { local.setAuto(enabled); }}
-                pendingHistory={pendingHistory}
-                enteredCount={saved.state === "conflict" ? countEntered(req.inputs) : undefined}
-                hasHistory={saved.history.runs.length > 0 || !!pendingHistory?.runs}
-                onLatest={() => openSaved(req.trialId)} onStay={() => {}}
-                onFork={() => { void operate(async () => {
-                  const copy = await local.fork();
-                  if (copy) showTrial(restoreTrial(copy.payload.trial), copy);
-                }); }}/>
               {stale && !current && (
                 <p className="stale" role="status">
                   Данные изменены — требуется пересчёт
@@ -733,16 +788,10 @@ function App() {
                       <SingleDirection snapshot={snapshot} mode={chartDirection} setMode={setChartDirection} />
                       <PositionTables snapshot={snapshot} />
                       <Method snapshot={snapshot} />
-                      <button onClick={() => go("Отчёт")}>Открыть предварительный отчёт</button>
                     </>
                   )}
                 </>
               )}
-              {page === "Отчёт" && current && snapshot && <ReportOutput key={snapshot.reportId} snapshot={snapshot}
-                fixed={saved.history.reports.some(r => r.reportId === snapshot.reportId)}
-                onFix={snap => { local.fix(snap); }} onIssue={(snap, action) => { local.issued(snap, action); }}
-                isLive={() => active.current === req && recordRef.current === record && previewRef.current === snapshot}
-                validate={() => isCurrentAxisResult(snapshot.result, req)} />}
               {viewingOutput && current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
             </>
           )
@@ -761,6 +810,7 @@ function App() {
         pendingHistory={pendingHistory && Object.values(pendingHistory).some(Boolean) ? pendingHistory : undefined}
         firstSave={!saved.savedAt} onSave={() => { void saveAndLeave(); }} onStay={() => setLeave(null)}
         onDiscard={() => { setLeave(null); leave.proceed("discard"); }}/>}
+      {naming.dialog}
       <dialog ref={dialog} aria-labelledby="dialog-title" aria-describedby="dialog-message" onCancel={() => setConfirm(null)}>
         <h2 id="dialog-title">Удалить позицию {removeTarget}?</h2>
         <p id="dialog-message">

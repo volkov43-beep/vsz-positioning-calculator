@@ -69,10 +69,13 @@ def verify(args, directory, chromium):
         checked["secureContext"] = page.evaluate("isSecureContext")
         button(page, "Загрузить пример T06").click()
         checked["initialMetrics"] = calculate(page)
-        button(page, "Открыть предварительный отчёт").click()
+        button(page, "Перейти к отчёту").click()
         button(page, "Зафиксировать снимок отчёта").click()
         checked["pdf"] = download(page, directory / "synthetic.pdf")
         button(page, "Сохранить испытание").click()
+        naming = page.get_by_role("dialog", name="Сохранение испытания")
+        naming.get_by_role("textbox", name="Название испытания").fill("Автономная проверка T06")
+        button(naming, "Сохранить испытание").click()
         page.locator('.local-save-status[data-state="saved"]').wait_for()
         checked["savedAt"] = page.locator(".local-save-status time").get_attribute("datetime")
         assert checked["savedAt"]
@@ -85,7 +88,8 @@ def verify(args, directory, chromium):
         page.locator(".trial-history > summary").click()
         page.locator(".history-run > summary").click()
         assert page.locator('[data-history-metric="B"]').get_attribute("value") == "4"
-        button(page, "Открыть исторический отчёт").click()
+        issued = page.locator(".history-report-entry").filter(has_text="Выдачи (1)")
+        button(issued, "Открыть исторический отчёт").click()
         saved = page.locator(".historical-report article")
         saved.wait_for()
         assert page.get_by_text("Выдачи (1)", exact=True).is_visible()
@@ -103,7 +107,7 @@ def verify(args, directory, chromium):
         assert page.get_by_role("heading", name="Нет актуального результата").is_visible()
         button(page, "К измерениям").click()
         checked["recalculatedMetrics"] = calculate(page)
-        button(page, "Открыть предварительный отчёт").click()
+        button(page, "Перейти к отчёту").click()
         checked["newRun"] = page.locator(".report-output article").get_attribute("data-run")
         assert checked["newRun"] and checked["newRun"] != checked["historicalRun"]
 
@@ -115,10 +119,13 @@ def verify(args, directory, chromium):
         button(page, "Загрузить пример T06").click()
         checked["deniedMetrics"] = calculate(page)
         button(page, "Сохранить испытание").click()
+        naming = page.get_by_role("dialog", name="Сохранение испытания")
+        naming.get_by_role("textbox", name="Название испытания").fill("Автономная проверка T06")
+        button(naming, "Сохранить испытание").click()
         status = page.locator('.local-save-status[data-state="unavailable"]')
         status.wait_for()
         checked["onDeniedAccess"] = status.inner_text()
-        button(page, "Открыть предварительный отчёт").click()
+        button(page, "Перейти к отчёту").click()
         checked["deniedPdf"] = download(page, directory / "synthetic-without-indexeddb.pdf")
 
     assert not errors, errors

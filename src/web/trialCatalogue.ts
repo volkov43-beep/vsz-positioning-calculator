@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { IndexedTrialRepository, TrialListing } from "../storage/indexedDb";
 import { prepareWrite, separateCopy, type CatalogueStamp, type StorageReply } from "../storage/repository";
+import type { TrialName } from "./TrialNaming";
 
 export function valueOf<T>(reply: StorageReply<T>): T {
   if (reply.ok) return reply.value;
@@ -20,7 +21,7 @@ export function useTrialCatalogue(repo: IndexedTrialRepository, visible: boolean
     const serial = ++sequence.current;
     setBusy(true);
     try {
-      const list = valueOf(await repo.list());
+      const list = valueOf(await repo.list(true));
       if (sequence.current !== serial) return;
       setEntries(list.entries);
       setStamp(list.stamp);
@@ -45,15 +46,18 @@ export function useTrialCatalogue(repo: IndexedTrialRepository, visible: boolean
     if (!stamp) throw new Error("Обновите каталог перед операцией.");
     return stamp.generation;
   }
-  async function copy(entry: TrialListing) {
+  async function copy(entry: TrialListing, requestName: (meta: TrialName) => Promise<TrialName | null>) {
     const currentGeneration = generation();
     const saved = valueOf(await repo.read(entry.trialId));
     if (!saved || saved.storageVersion !== entry.storageVersion || currentGeneration !== saved.generation)
       throw new Error("Выбранное испытание изменилось. Обновите список перед копированием.");
+    const meta = saved.payload.trial.reportMeta;
+    const name = await requestName({ title: meta.title ?? "", notes: meta.notes ?? "" });
+    if (!name) return;
     const trialId = crypto.randomUUID();
     const candidate = separateCopy(saved.payload, {
       trialId, recordRevision: crypto.randomUUID(), createdAt: new Date().toISOString(),
-    });
+    }, meta.title?.trim() ? undefined : name);
     const op = await prepareWrite({ kind: "copy", generation: currentGeneration, trialId,
       expectedStorageVersion: null, operationId: crypto.randomUUID(), source: {
         trialId: entry.trialId, storageVersion: entry.storageVersion,

@@ -17,6 +17,9 @@ const token = () => crypto.randomUUID();
 export interface TrialListing extends ReadVersion {
   title: string;
   machine: string;
+  serial?: string;
+  inventory?: string;
+  notes?: string;
   axis: string;
   measuredOn: string;
   savedAt: string;
@@ -129,7 +132,8 @@ function supportedSchema(db: IDBDatabase) {
 function listing(payload: StoredPayload) {
   const { inputs, machine, reportMeta, origin } = payload.trial;
   return {
-    title: reportMeta.title || reportMeta.number || "", machine: machine.inventory || machine.serial || machine.model || machine.name || "",
+    title: reportMeta.title ?? "", notes: reportMeta.notes ?? "", machine: machine.model ?? "",
+    serial: machine.serial ?? "", inventory: machine.inventory ?? "",
     axis: inputs.axis.name, measuredOn: reportMeta.date || "", synthetic: origin.kind === "synthetic",
     positionCount: inputs.positions.length, enteredCount: countEntered(inputs), ready: checkAxisInputs(inputs).valid,
     runCount: payload.runs.length, reportCount: payload.reports.length,
@@ -152,6 +156,7 @@ function catalogueRow(row: TrialListing & StoredHead): TrialListing {
     head(row, row.trialId);
     if (!utc(row.savedAt) || ![row.title, row.machine, row.axis, row.measuredOn].every(x => typeof x === "string") ||
         ![row.positionCount,row.enteredCount,row.runCount,row.reportCount].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        [row.serial, row.inventory, row.notes].some(value => value !== undefined && typeof value !== "string") ||
         typeof row.ready !== "boolean" || typeof row.synthetic !== "boolean") throw corrupt();
     const { deleted: _, ...summary } = row;
     return summary;
@@ -193,7 +198,7 @@ export class IndexedTrialRepository implements TrialRepository {
         if (!factory) throw Error();
         r = factory.open(name, trialDbVersion);
       } catch {
-        throw inaccessible("В этом контексте браузера IndexedDB недоступна. Испытание остаётся в открытой вкладке.");
+        throw inaccessible("Локальное хранилище недоступно в этом браузере. Испытание остаётся в открытой вкладке.");
       }
       let abandoned = false;
       const abandon = (message: string) => { abandoned = true; reject(inaccessible(message)); };
@@ -237,13 +242,36 @@ export class IndexedTrialRepository implements TrialRepository {
     if (this.connection) void this.connection.then(db => db.close(), () => {});
     this.connection = null;
   }
-  list() {
-    return reply(async () => transaction(await this.database(), ["meta", "heads"], "readonly", async tx => {
-      const [stamp, heads] = await Promise.all([readStamp(tx), request(tx.objectStore("heads").getAll())]);
-      const entries = heads.filter(row => row.deleted !== true).map(catalogueRow)
-        .sort((a,b) => b.savedAt.localeCompare(a.savedAt) || a.trialId.localeCompare(b.trialId));
-      return { stamp, entries };
-    }));
+  list(includeLegacyDetails = false) {
+    return reply(async () => {
+      const db = await this.database();
+      const { stamp, rows } = await transaction(db, ["meta", "heads", "snapshots"], "readonly", async tx => {
+        const [stamp, heads] = await Promise.all([readStamp(tx), request(tx.objectStore("heads").getAll())]);
+        const rows = await Promise.all(heads.filter(row => !row.deleted).map(async row => {
+          const entry = catalogueRow(row);
+          // Older summaries conflated title/number and model/serial. Read their matching
+          // snapshot in the same transaction without changing the catalogue or its timestamps.
+          const legacy = includeLegacyDetails && !entry.corrupted && entry.notes === undefined;
+          const snapshot: LocalSnapshot | undefined = legacy
+            ? await request(tx.objectStore("snapshots").get(entry.trialId)) : undefined;
+          return { entry, legacy, snapshot };
+        }));
+        return { stamp, rows };
+      });
+      const entries: TrialListing[] = [];
+      for (const { entry, legacy, snapshot } of rows) {
+        if (!legacy) entries.push(entry);
+        else {
+          try {
+            const saved = await unpack(snapshot, entry, stamp.generation);
+            entries.push({ ...entry, ...listing(saved.payload) });
+          } catch {
+            entries.push({ ...entry, title: "Повреждённая локальная запись", corrupted: true });
+          }
+        }
+      }
+      return { stamp, entries: entries.sort((a,b) => b.savedAt.localeCompare(a.savedAt) || a.trialId.localeCompare(b.trialId)) };
+    });
   }
   readHead(trialId: string) {
     return reply(async () => transaction(await this.database(), ["heads"], "readonly", async tx =>

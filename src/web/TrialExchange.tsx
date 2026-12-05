@@ -20,6 +20,7 @@ interface Props {
   database: IndexedTrialRepository;
   hasTrial: boolean;
   openingBlocked: boolean;
+  saveCurrent(): Promise<boolean | null>;
   install(opening: FileOpening): void;
 }
 type Candidate = { name: string; file: VerifiedFile; target: FileTarget; version: number };
@@ -27,7 +28,7 @@ type ExportPreview = NonNullable<ReturnType<typeof exportSummary>>;
 const delivered = "Файл испытания передан браузеру для скачивания";
 const needsCopy = (target: FileTarget) => ["different", "deleted", "unreadable"].includes(target.kind);
 
-export function TrialExchange({ local, database, hasTrial, openingBlocked, install }: Props) {
+export function TrialExchange({ local, database, hasTrial, openingBlocked, saveCurrent, install }: Props) {
   const saved = useSyncExternalStore(local.subscribe, local.getSnapshot);
   const [exporting, setExporting] = useState<ExportPreview | null>(null);
   const [scope, setScope] = useState<ExportScope>("history");
@@ -36,6 +37,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
   const [decision, setDecision] = useState(false);
   const [working, setWorking] = useState("");
   const [error, setError] = useState("");
+  const [diagnostic, setDiagnostic] = useState("");
   const [message, setMessage] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   const job = useRef<AbortController | null>(null);
@@ -53,12 +55,20 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
   }
   function failure(e: unknown, op: AbortController) {
     if (op.signal.aborted) return;
-    const detail = e instanceof FileValidationError ? e.code + " · " + e.message :
-      e instanceof Error ? e.message : "SAVE_FAILED · Операция не завершена.";
-    const next = exporting ? "Вернитесь к предпросмотру и проверьте состав файла." :
-      decision ? "Останьтесь в испытании, повторите сохранение или скачайте текущую работу." :
-      "Выберите исправный файл формата vsz-trial 1.0 или откройте исходный файл в совместимой сборке.";
-    setError(detail + " Текущие данные не заменены. " + next);
+    const raw = e instanceof Error ? e.message : "";
+    const code = e instanceof FileValidationError ? e.code : raw.split(" · ")[0];
+    const explanations: Record<string, string> = {
+      FILE_STRUCTURE: "Файл содержит неполные или несовместимые данные.",
+      FILE_INTEGRITY: "Контрольная сумма не совпадает. Выберите исходную копию файла.",
+      FILE_VERSION: "Версия файла не поддерживается этой сборкой.",
+      FILE_RESOURCE_LIMIT: "Файл превышает допустимый размер или объём данных.",
+      DIGEST_UNAVAILABLE: "Браузеру не удалось проверить контрольную сумму.",
+      SAVE_CONFLICT: "Запись в каталоге изменилась. Проверьте сохранённую версию.",
+      SAVE_FAILED: "Браузеру не удалось завершить операцию с файлом.",
+    };
+    const detail = explanations[code] ?? (/^[А-ЯЁ]/.test(raw) ? raw : "Не удалось обработать файл испытания.");
+    setDiagnostic(e instanceof FileValidationError ? e.code + " · " + raw : raw);
+    setError(detail + " Текущие данные остаются в этой вкладке.");
   }
   function cancel() {
     job.current?.abort();
@@ -106,15 +116,21 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
     const op = begin(choice === "save" ? "Сохранение текущего испытания…" : "Проверка редакций…");
     if (!op) return;
     try {
-      if (choice === "save" && (!await local.save() || local.getSnapshot().dirty)) {
-        const state = local.getSnapshot();
-        const code = state.state === "conflict" ? "SAVE_CONFLICT" : "SAVE_FAILED";
-        throw new Error(code + " · " + (state.error || "Текущая запись не сохранена."));
+      const reviewed = candidate.version === local.fileVersion;
+      let version = candidate.version;
+      if (choice === "save" && reviewed) {
+        // The naming dialog accepts one descriptive edit. Any other change still
+        // invalidates the reviewed preview, including a run completing during a save.
+        if (!local.filePreview()?.record.reportMeta.title?.trim()) version++;
+        const result = await saveCurrent();
+        if (result === null) { cancel(); return; }
+        if (!result || local.getSnapshot().dirty)
+          throw new Error(local.getSnapshot().error || "Текущая запись не сохранена.");
       }
       if (op.signal.aborted) return;
       const target = await inspectFileTarget(database, candidate.file);
       if (op.signal.aborted) return;
-      if (candidate.version !== local.fileVersion || !sameFileTarget(target, candidate.target)) {
+      if (version !== local.fileVersion || !sameFileTarget(target, candidate.target)) {
         setCandidate({ ...candidate, version: local.fileVersion, target }); setDecision(false);
         setMessage("Редакция в этой вкладке или в каталоге изменилась. Предпросмотр обновлён. Проверьте данные и подтвердите открытие.");
         return;
@@ -142,9 +158,12 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
   const exportStale = exporting && exporting.version !== local.fileVersion;
   const activeDialog = !!exporting || selecting;
   const feedback = <>{working && <p role="status">{working}</p>}{error && <p className="local-problem" role="alert">{error}</p>}
+    {error && diagnostic && <details><summary>Служебные сведения</summary><code>{diagnostic}</code></details>}
     {message && <p role="status">{message}</p>}</>;
   const pending = decision ? local.pendingHistory() : null;
-  return <section className="file-exchange" data-trial-action="" aria-label="Переносимый файл испытания">
+  return <section className="file-exchange" data-trial-action="" aria-label="Работа с файлами исходных данных">
+    <h2>Работа с файлами исходных данных</h2>
+    <p>Файл испытания позволяет восстановить измерения и продолжить работу в этом или другом браузере.</p>
     <div className="local-actions">
       <button type="button" disabled={openingBlocked} onClick={() => picker.current?.click()}>Открыть файл испытания</button>
       {hasTrial && <button type="button" disabled={openingBlocked} onClick={exportPreview}>Скачать файл испытания</button>}
@@ -158,7 +177,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, insta
       {exportStale && <p role="status">Рабочая редакция изменилась. Обновите предпросмотр.</p>}
       <div className="local-actions"><button onClick={cancel}>Отмена</button>
         {exportStale ? <button onClick={exportPreview} disabled={!!working}>Обновить предпросмотр</button> :
-          <button className="primary" disabled={!!working} onClick={() => void download()}>Скачать JSON</button>}</div>
+          <button className="primary" disabled={!!working} onClick={() => void download()}>Скачать файл испытания</button>}</div>
     </LocalDialog> : selecting && <LocalDialog title={decision ? "Сохранить текущие правки перед открытием?" : "Предпросмотр файла испытания"} onCancel={cancel}>
       {candidate && !decision && <ImportFacts name={candidate.name} file={candidate.file} target={candidate.target}/>}
       {decision && <p>У текущего испытания есть несохранённые изменения. Перед переходом их можно сохранить в этом браузере или скачать отдельным файлом.

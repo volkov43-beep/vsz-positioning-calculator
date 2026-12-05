@@ -152,13 +152,13 @@ def layouts(b, args, tmp, url):
     path = tmp / "new-version.json"
     path.write_bytes(seal(altered))
     d = preview(p, path)
-    expect(d).to_contain_text("SAVE_CONFLICT")
+    expect(d).to_contain_text("Версии испытания расходятся")
     check("importConflict")
     p.keyboard.press("Escape")
     assert db(p, title)["value"] == env["payload"]
     path.write_bytes(b"")
     pick(p, path)
-    expect(p.get_by_role("dialog").get_by_role("alert")).to_contain_text("FILE_STRUCTURE")
+    expect(p.get_by_role("dialog").get_by_role("alert")).to_contain_text("Файл содержит неполные или несовместимые данные")
     check("fileError")
     p.keyboard.press("Escape")
     expect(button(p, "Открыть файл испытания")).to_be_focused()
@@ -274,7 +274,7 @@ def races(b, args, tmp, url):
     p.on("download", lambda item: downloads.append(item.suggested_filename))
     button(p, "Скачать файл испытания").click()
     d = p.get_by_role("dialog")
-    button(d, "Скачать JSON").click()
+    button(d, "Скачать файл испытания").click()
     p.wait_for_function("!!window.qaPost")
     p.locator(
         "#meta-operator"
@@ -346,7 +346,7 @@ def receiving(b, args, tmp, url):
     save(p)
     changed = stores(p)
     old = preview(p, source)
-    expect(old).to_contain_text("SAVE_CONFLICT")
+    expect(old).to_contain_text("Версии испытания расходятся")
     button(old, "Отмена").click()
     assert stores(p) == changed and len(changed["snapshots"]) == 2
     c.close()

@@ -154,8 +154,45 @@ describe("очередь сохранения локального испыта�
     expect(session.getSnapshot()).toMatchObject({ state: "saved", dirty: false, storageVersion: "s3" });
   });
 
+  it("does not enable autosave before the first confirmation or on an unnamed legacy record", async () => {
+    const db = new Memory(), s = sources(), session = new LocalSession(db, () => null);
+    session.start(s);
+    session.setAuto(true);
+    expect(session.getSnapshot().auto).toBe(false);
+    expect(db.calls).toHaveLength(0);
+    // Simulate an old record which pre-dates the UI naming requirement.
+    await session.save();
+    session.open(db.entries.get(s.request.trialId)!);
+    session.setAuto(true);
+    expect(session.getSnapshot().auto).toBe(false);
+    const named = { ...s, record: revise({ ...s.record, reportMeta: { title: "Ось X" } }, "description") };
+    session.changed(named);
+    await session.save();
+    session.setAuto(true);
+    expect(session.getSnapshot().auto).toBe(true);
+    session.changed({ ...named, record: revise({ ...named.record, reportMeta: { title: " " } }, "description") });
+    expect(session.getSnapshot()).toMatchObject({ auto: false, dirty: true });
+    expect(db.entries.get(s.request.trialId)?.payload.trial.reportMeta.title).toBe("Ось X");
+  });
+
+  it("keeps a cleared title in memory if it arrives during the first manual write", async () => {
+    const db = new Memory(), s = sources(), session = new LocalSession(db, () => null);
+    const started = deferred(), acknowledge = deferred();
+    db.afterCommit = () => { started.done(); return acknowledge.promise; };
+    s.record.reportMeta.title = "Исходное название";
+    session.start(s);
+    const saving = session.save();
+    await started.promise;
+    session.changed({ ...s, record: revise({ ...s.record, reportMeta: { title: "   " } }, "description") });
+    acknowledge.done();
+    expect(await saving).toBe(false);
+    expect(session.getSnapshot()).toMatchObject({ state: "dirty", dirty: true });
+    expect(db.entries.get(s.request.trialId)?.payload.trial.reportMeta.title).toBe("Исходное название");
+  });
+
   it("при отключении автосохранения заканчивает начатую операцию и оставляет следующий ввод в памяти", async () => {
     const db = new Memory(), s = sources(), session = new LocalSession(db, () => null, undefined, 1);
+    s.record.reportMeta.title = "Проверка автосохранения";
     session.start(s);
     await session.save();
     const started = deferred(), done = deferred(), settled = deferred();
