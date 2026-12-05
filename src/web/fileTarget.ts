@@ -1,4 +1,3 @@
-import type { VerifiedFile } from "../storage/exchange";
 import type { IndexedTrialRepository, LocalConfirmedTrial } from "../storage/indexedDb";
 
 export type FileTarget =
@@ -9,7 +8,7 @@ export type FileTarget =
 
 type Repository = Pick<IndexedTrialRepository, "fileSlot" | "read">;
 
-export async function inspectFileTarget(repo: Repository, file: VerifiedFile): Promise<FileTarget> {
+export async function inspectFileTarget(repo: Repository, file: { digest: string; payload: { trial: { trialId: string } } }): Promise<FileTarget> {
   const id = file.payload.trial.trialId;
   const slot = await repo.fileSlot(id);
   if (!slot.ok) return { kind: slot.code === "STORAGE_UNAVAILABLE" ? "offline" : "unreadable", reason: slot.message };

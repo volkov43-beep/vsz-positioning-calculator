@@ -6,6 +6,7 @@ import { parseJsonBytes } from "../storage/json";
 import { serializeTrialFile, validatePayload, type StoredPayload } from "../storage/file";
 import { readTrial, type StoredTrial } from "../storage/trial";
 import { fail, FileValidationError, object } from "../storage/validation";
+import { classify } from "../web/inputValidation";
 import { freshSession } from "../web/planModel";
 import { newRecord } from "../web/reportRecord";
 import { checkHistoryBudget, packArchive, unpackArchive, type Archive } from "./archive";
@@ -42,38 +43,37 @@ export async function exportWorkbook(payload: StoredPayload, scope: "sources" | 
 }
 
 export interface Difference { groups: string[]; addresses: string[]; physicalReview: boolean }
-export function compareProjection(base: Visible, current: Visible): Difference {
+type DisplayValue = string | number | null;
+export interface CellChange { group: string; address: string; before: DisplayValue; after: DisplayValue }
+export function compareProjection(base: Visible, current: Visible, details?: CellChange[]): Difference {
   const changes = new Set<string>();
   const addresses: string[] = [];
   let physical = false;
-  function change(label: string, address: string, identity = false) {
-    changes.add(label); addresses.push(address); physical ||= identity;
+  function compare(group: string, address: string, before: DisplayValue, after: DisplayValue, identity = false) {
+    if (before === after) return;
+    changes.add(group); addresses.push(address); physical ||= identity;
+    details?.push({ group, address, before, after });
   }
   for (const f of fieldsV1)
-    if (base.fields[f.key] !== current.fields[f.key]) change(f.group, f.sheet + "!C" + f.row, f.physical);
+    compare(f.group, f.sheet + "!C" + f.row, base.fields[f.key], current.fields[f.key], f.physical);
   const temperatureColumns = [["location", "B"], ["start", "C"], ["end", "D"]] as const;
   for (let i = 0; i < Math.max(base.temperatures.length, current.temperatures.length); i++) {
     const before = base.temperatures[i], after = current.temperatures[i];
-    const row = temperatureStart + i;
-    const count = addresses.length;
-    for (const [key, column] of temperatureColumns) {
-      if ((before?.[key] ?? null) !== (after?.[key] ?? null))
-        change("Температурные точки", "Условия!" + column + row);
-    }
-    // A logical point can consist entirely of null cells. Preserve the structural change.
+    const row = temperatureStart + i, count = addresses.length;
+    for (const [key, column] of temperatureColumns)
+      compare("Температурные точки", "Условия!" + column + row, before?.[key] ?? null, after?.[key] ?? null);
     if ((!before || !after) && addresses.length === count)
-      change("Температурные точки", `Условия!B${row}:D${row}`);
+      compare("Температурные точки", `Условия!B${row}:D${row}`, before ? "Пустая точка" : null, after ? "Пустая точка" : null);
   }
-  if (base.rows.length !== current.rows.length) change("Состав позиций", "Измерения", true);
-  for (const [i, row] of current.rows.entries()) {
-    const prior = base.rows[i];
-    if (!prior) continue;
-    if (prior.ordinal !== row.ordinal) change("Порядок позиций", "Измерения!B" + (matrixStart + 2 * i), true);
-    if (prior.target !== row.target) change("Координаты", "Измерения!C" + (matrixStart + 2 * i), true);
-    row.values.forEach((value, k) => {
-      if (value !== prior.values[k]) change("Наблюдения", measurementAddress(i, k));
-      if (row.units[k] !== prior.units[k]) change("Единицы наблюдений", measurementAddress(i, k, true), true);
-    });
+  for (let i = 0; i < Math.max(base.rows.length, current.rows.length); i++) {
+    const before = base.rows[i], after = current.rows[i], n = matrixStart + 2 * i;
+    compare(before && after ? "Порядок позиций" : "Состав позиций", "Измерения!B" + n,
+      before?.ordinal ?? null, after?.ordinal ?? null, true);
+    compare("Координаты", "Измерения!C" + n, before?.target ?? null, after?.target ?? null, true);
+    for (let k = 0; k < 10; k++) {
+      compare("Наблюдения", measurementAddress(i, k), before?.values[k] ?? null, after?.values[k] ?? null);
+      compare("Единицы наблюдений", measurementAddress(i, k, true), before?.units[k] ?? null, after?.units[k] ?? null, true);
+    }
   }
   const measured = (v: Visible) => v.rows.some(r => r.values.some(raw => raw !== null && raw !== ""));
   return { groups: [...changes], addresses, physicalReview: physical && (measured(base) || measured(current)) };
@@ -94,7 +94,7 @@ function dateWarnings(date: string | null, archived?: string | null): string[] {
   return fail("Испытание!C7", "Введите существующую дату текстом ГГГГ-ММ-ДД.");
 }
 
-async function review(input: unknown): Promise<Reviewed> {
+async function review(input: unknown, details?: CellChange[]): Promise<Reviewed> {
   const w = object(input, "Книга", ["format", "version", "kind", "sheets", "caption", "visible", "archive"]);
   if (w.format !== format || w.version !== version) fail("_ВСЗ!B2", "Версия книги не поддерживается.", "FILE_VERSION");
   const kind = w.kind;
@@ -115,7 +115,7 @@ async function review(input: unknown): Promise<Reviewed> {
   if (kind === "sources" && (file.payload.runs.length || file.payload.reports.length))
     fail("_Архив", "В исходных данных обнаружена история.");
   const baseline = projectTrial(file.payload.trial);
-  const difference = compareProjection(baseline, visible);
+  const difference = compareProjection(baseline, visible, details);
   const warnings = dateWarnings(visible.fields.date, baseline.fields.date);
   return { state: difference.groups.length ? "changed" : "unchanged", kind, difference, file, visible, warnings,
     token: await snapshotDigest([kind, file.digest, visible]) };
@@ -124,9 +124,23 @@ async function review(input: unknown): Promise<Reviewed> {
 /** No payload escapes from preview. Only prepareCandidate can produce an importable aggregate. */
 export async function previewWorkbook(input: unknown) {
   try {
-    const r = await review(input);
+    const changes: CellChange[] = [];
+    const r = await review(input, changes);
     const difference = r.state === "template" ? { groups: [], addresses: [], physicalReview: false } : r.difference;
-    return { state: r.state, token: r.token, warnings: r.warnings, ...difference };
+    const { fields, rows } = r.visible;
+    const file = r.state === "template" ? null : r.file;
+    let entered = 0, errors = 0;
+    for (const row of rows) for (const [i, raw] of row.values.entries()) {
+      if (raw === "" || raw === null) continue;
+      entered++;
+      if (classify(raw, row.units[i] === "мм" ? "mm" : "um", false, "um").state !== "valid-numeric") errors++;
+    }
+    return { state: r.state, token: r.token, warnings: r.warnings, ...difference, changes,
+      kind: r.state === "template" ? "template" as const : r.kind, title: fields.title, axis: fields.axisName,
+      positions: rows.length, entered, errors,
+      runs: file?.payload.runs.length ?? 0, reports: file?.payload.reports.length ?? 0,
+      issuances: file?.payload.reports.reduce((n, report) => n + report.issuances.length, 0) ?? 0,
+      identity: r.state === "unchanged" ? { digest: r.file.digest, payload: { trial: { trialId: r.file.payload.trial.trialId } } } : null };
   } catch (e) {
     return { state: "rejected" as const, code: e instanceof FileValidationError ? e.code : "CHECK_FAILED",
       address: e instanceof FileValidationError ? e.path : undefined, message: e instanceof Error ? e.message : "Не удалось проверить книгу." };
@@ -173,3 +187,5 @@ export async function prepareCandidate(input: unknown, decision: ImportDecision)
     fail("Принадлежность измерений", "Подтвердите принадлежность измерений указанному оборудованию, координатам, единицам и направлениям.");
   return draftFromVisible(r.visible, r.state === "template" ? { kind: "measurement" } : r.file.payload.trial.origin);
 }
+
+export type ExcelPreview = Exclude<Awaited<ReturnType<typeof previewWorkbook>>, { state: "rejected" }>;

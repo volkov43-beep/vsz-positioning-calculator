@@ -7,7 +7,11 @@ export function processFile(command: ExchangeCommand, signal: AbortSignal): Prom
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new FileWorker({ name: "vsz-trial" });
+    const timeout = setTimeout(() => {
+      close(); reject(new Error("Обработка превысила две минуты. Проверьте объём книги и повторите попытку."));
+    }, 120_000);
     function close() {
+      clearTimeout(timeout);
       signal.removeEventListener("abort", abort);
       worker.terminate();
     }

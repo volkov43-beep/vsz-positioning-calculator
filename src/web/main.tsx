@@ -167,6 +167,7 @@ function App() {
   const [opening, setOpening] = useState(0);
   const [confirmAgain, setConfirmAgain] = useState<DeleteSelection | null>(null);
   const [leave, setLeave] = useState<{ proceed: (choice: "clean" | "saved" | "discard") => void } | null>(null);
+  const coordinateBuffer = useRef<string | null>(null);
   const [operationBusy, setOperationBusy] = useState(false);
   const actionLock = useRef(false);
   const [database] = useState(() => new IndexedTrialRepository({ onVersionChange: () =>
@@ -202,6 +203,7 @@ function App() {
     return () => window.removeEventListener("beforeunload", guard);
   }, [saved.dirty, saved.state]);
   function go(to: Page) {
+    coordinateBuffer.current = null;
     setPage(to);
     window.scrollTo(0, 0);
     requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
@@ -632,7 +634,7 @@ function App() {
                 if (copy) showTrial(restoreTrial(copy.payload.trial), copy);
               }); }}/>
           )}
-          <TrialExchange local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
+          <TrialExchange coordinateBuffer={() => coordinateBuffer.current} local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
             saveCurrent={() => saveCurrent(false)} install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>
           {inWorkspace && req && record && <section className="trial-report-group" aria-label="Расчётный отчёт">
             <h2 data-trial-action="">Расчётный отчёт</h2>
@@ -675,6 +677,7 @@ function App() {
                 <>
                   <Editor
                     key={opening}
+                    onCoordinateBuffer={id => { coordinateBuffer.current = id; }}
                     planner={<><ReportMetadata inputs={req.inputs} record={record} planning={planning} assessment={assessment} save={change => changeMetadata(req.trialId, change)}/>
                       <Planner reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/></>}
                     inputs={req.inputs}
