@@ -33,14 +33,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function source() {
+async function source(title = "Контроль оси") {
   const request = draft(true);
   request.runId = crypto.randomUUID();
   request.inputs.positions[2].observations.up[4].raw = "0,0200";
   request.inputs.positions[2].observations.up[4].sourceUnit = "mm";
   const result = await calculateAxis(request);
   const record = newRecord(request.trialId);
-  record.reportMeta = { number: "Архив-04", title: "Контроль оси", date: "2024-02-29" };
+  record.reportMeta = { number: "Архив-04", title, date: "2024-02-29" };
   record.machine = { model: "Учебная модель", serial: "00-А" };
   const snapshot = await prepareReport(record, request, result, freshSession(), () => true);
   if (!snapshot) throw new Error("Expected a current T06 report");
@@ -117,7 +117,7 @@ it("records only explicit fixation and completed handoffs, and refuses stale act
     static revokeObjectURL() {}
   });
   await act(async () => root.render(<ReportOutput snapshot={snapshot} validate={async () => live} isLive={() => live}
-    onFix={fix} onIssue={issue}/>));
+    showErrors={false} onIncomplete={vi.fn()} edit={vi.fn()} onFix={fix} onIssue={issue}/>));
   expect(fix).not.toHaveBeenCalled();
   await act(async () => button("Предпросмотр PDF").click());
   expect(issue).not.toHaveBeenCalled();
@@ -137,4 +137,31 @@ it("records only explicit fixation and completed handoffs, and refuses stale act
   expect(fix).toHaveBeenCalledOnce();
   expect(issue).toHaveBeenCalledTimes(2);
   expect(document.body.textContent).toContain("Запись изменилась");
+});
+
+it("offers the missing field for each incomplete issue action and still allows fixation", async () => {
+  const { snapshot } = await source(" ");
+  const edit = vi.fn(), onIncomplete = vi.fn(), onFix = vi.fn(), validate = vi.fn(async () => true);
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  const render = (showErrors: boolean) => act(async () => root.render(
+    <ReportOutput snapshot={snapshot} isLive={() => true} validate={validate}
+      showErrors={showErrors} onIncomplete={onIncomplete} edit={edit} onFix={onFix}/>
+  ));
+  await render(false);
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe("");
+  for (const label of ["Скачать отчёт PDF", "Предпросмотр PDF", "Распечатать отчёт"]) {
+    expect(button(label).disabled).toBe(false);
+    await act(async () => button(label).click());
+  }
+  expect(onIncomplete).toHaveBeenCalledTimes(3);
+  expect(validate).not.toHaveBeenCalled();
+  expect(onFix).not.toHaveBeenCalled();
+  await render(true);
+  const alert = document.querySelector('[role="alert"]')!;
+  expect(alert.textContent).toContain("Заполните обязательные поля");
+  expect(Array.from(alert.querySelectorAll("li"), li => li.textContent)).toEqual(["Название испытания"]);
+  await act(async () => button("Заполнить недостающие сведения").click());
+  expect(edit).toHaveBeenCalledExactlyOnceWith("title");
+  await act(async () => button("Зафиксировать снимок отчёта").click());
+  expect(onFix).toHaveBeenCalledExactlyOnceWith(snapshot);
 });

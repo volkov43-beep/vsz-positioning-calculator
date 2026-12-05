@@ -91,6 +91,9 @@ async function main() {
   createRoot(document.getElementById("root")!).render(
     <ReportOutput
       snapshot={snapshot}
+      showErrors={false}
+      onIncomplete={() => { throw Error("Контрольный снимок должен быть готов к выдаче"); }}
+      edit={() => { throw Error("В контрольном снимке нет редактируемых реквизитов"); }}
       isLive={() => true}
       validate={() => isCurrentAxisResult(result, req)}
     />,

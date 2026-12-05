@@ -4,6 +4,13 @@ export const incompleteReportMessage = "Для скачивания отчёта
 export type RequiredField = "title" | "date" | "model" | "serial";
 type Status = "present" | "missing" | "invalid";
 
+const prompts: Record<RequiredField, string> = {
+  title: "Укажите название испытания",
+  date: "Укажите дату испытания",
+  model: "Укажите модель станка",
+  serial: "Укажите заводской или инвентарный номер",
+};
+
 export function dateStatus(raw: string): Status {
   if (!raw.trim()) return "missing";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw) || raw.startsWith("0000")) return "invalid";
@@ -19,8 +26,11 @@ export function documentReadiness({ reportMeta, machine }: TrialRecord) {
     { field: "model", label: "Модель станка", status: machine.model?.trim() ? "present" : "missing" },
     { field: "serial", label: "Заводской или инвентарный номер", status: machine.serial?.trim() || machine.inventory?.trim() ? "present" : "missing" },
   ];
-  const filled = groups.filter(group => group.status === "present").length;
-  return { groups, filled, ready: filled === groups.length,
+  const missing = groups.filter(group => group.status !== "present").map(group => ({
+    ...group, hint: group.status === "invalid" ? "Выберите существующую календарную дату" : prompts[group.field],
+  }));
+  const filled = groups.length - missing.length;
+  return { groups, missing, filled, ready: filled === groups.length,
     summary: `Заполнено ${filled} из ${groups.length} обязательных групп сведений` };
 }
 

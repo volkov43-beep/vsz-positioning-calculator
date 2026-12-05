@@ -3,7 +3,7 @@ import type { TrialRecord } from "./reportRecord";
 
 const statuses = { present: "Указано", missing: "Не указано", invalid: "Проверьте дату" };
 
-export function ReportReadiness({ record, edit }: { record: TrialRecord; edit: (field: RequiredField) => void }) {
+export function ReportReadiness({ record, edit }: { record: TrialRecord; edit?: (field: RequiredField) => void }) {
   const { groups, summary } = documentReadiness(record);
   const first = groups.find(group => group.status !== "present");
   return <section className="panel report-readiness paper-controls" aria-labelledby="report-readiness">
@@ -12,7 +12,7 @@ export function ReportReadiness({ record, edit }: { record: TrialRecord; edit: (
     <ul>{groups.map(group => <li key={group.field} data-status={group.status}>
       <span>{group.label}</span><strong>{statuses[group.status]}</strong>
     </li>)}</ul>
-    {first && <><p>{incompleteReportMessage}.</p>
+    {first && edit && <><p>{incompleteReportMessage}.</p>
       <button onClick={() => edit(first.field)}>Заполнить недостающие сведения</button></>}
   </section>;
 }

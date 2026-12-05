@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dateStatus } from "../reporting/readiness";
+import { dateStatus, documentReadiness } from "../reporting/readiness";
 import type { AxisInputs } from "../core/axis";
 import { hasEnteredObservations } from "../planning/changes";
 import { fields, groups, type FieldDefinition, type Group } from "./reportFields";
@@ -10,29 +10,34 @@ const basicLabels = {
   title: "Название испытания", date: "Дата испытания", model: "Модель станка",
   serial: "Заводской номер", inventory: "Инвентарный номер", notes: "Краткое описание",
 };
-const basicFields = Object.entries(basicLabels).map(([key, label]) => ({
-  ...fields.find(f => f.key === key)!, label, optional: key === "notes",
-}));
 
 const answers = { unknown:"Неизвестно", yes:"Да", no:"Нет", na:"Не применяется" };
 type Save = (change: MetadataChange) => void;
 
-function MetadataField({ f, record, measured, save }: { f: FieldDefinition; record: TrialRecord; measured: boolean; save: Save }) {
+function MetadataField({ f, record, measured, save, hint, sharedHintId }: {
+  f: FieldDefinition; record: TrialRecord; measured: boolean; save: Save; hint?: string; sharedHintId?: string;
+}) {
   const raw = fieldValue(record,f), id = "meta-" + f.key;
   const [pending, setPending] = useState("");
   // A native date control displays an empty value for an invalid imported string.
   const invalidDate = f.kind === "date" && dateStatus(raw) === "invalid";
+  const localHint = invalidDate ? `В записи указано «${raw}». Выберите существующую календарную дату.` : hint;
+  const hintId = localHint ? id + "-error" : sharedHintId;
+  const hintText = localHint && <small className="meta-error" id={hintId}>{localHint}</small>;
   const bind = { id, value: raw, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     save({ key:f.key, value:e.target.value }) };
   if (f.identity && measured) {
     const bound = !!raw.trim();
     const identityField = {
-      id, value: bound ? raw : pending, readOnly: bound, "aria-describedby": "meta-identity-note",
+      id, value: bound ? raw : pending, readOnly: bound,
+      "aria-invalid": hintId ? true : undefined,
+      "aria-describedby": hintId ? hintId + " meta-identity-note" : "meta-identity-note",
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPending(e.target.value),
     };
     return <div className="meta-field">
       <label htmlFor={id}>{f.label}</label>
       {f.kind === "long" ? <textarea {...identityField} rows={2} /> : <input {...identityField} />}
+      {hintText}
       {!bound && <button disabled={!pending.trim()} onClick={() => save({key:f.key, value:pending, sameObject:true})}>Записать для этого же объекта</button>}
     </div>;
   }
@@ -41,10 +46,10 @@ function MetadataField({ f, record, measured, save }: { f: FieldDefinition; reco
     {f.kind === "fact" ? <select {...bind}>{Object.entries(answers).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select>
       : f.kind === "unit" ? <select {...bind}><option value="">Выберите единицу</option><option>мм/мин</option><option>м/мин</option></select>
       : f.kind === "long" ? <textarea {...bind} rows={2}/>
-      : <input {...bind} aria-invalid={invalidDate || undefined} aria-describedby={invalidDate ? "meta-date-error" : undefined}
+      : <input {...bind} aria-invalid={hintId ? true : undefined} aria-describedby={hintId}
           type={f.kind === "time" || f.kind === "date" ? f.kind : "text"}
           inputMode={f.kind === "year" ? "numeric" : ["positive","nonnegative","percent"].includes(f.kind ?? "") ? "decimal" : undefined} />}
-    {invalidDate && <small id="meta-date-error">В записи указано «{raw}». Выберите существующую календарную дату.</small>}
+    {hintText}
   </div>;
 }
 
@@ -62,12 +67,22 @@ export function PlanRecordInfo({ plan, status }: { plan: PlanSession["accepted"]
       <li key={p.positionId}>{p.positionId} · {p.executableMm ?? p.rawMm} мм · {{manual:"из матрицы",proposed:"предложена", "edited-proposal":"правка инженера"}[p.origin]}</li>)}</ul></details>
   </div>;
 }
-export function ReportMetadata({ inputs, record, assessment, planning, save }: {
-  inputs: AxisInputs; record: TrialRecord; assessment: RecordAssessment; planning: PlanSession; save: Save;
+export function ReportMetadata({ inputs, record, assessment, planning, save, showErrors }: {
+  inputs: AxisInputs; record: TrialRecord; assessment: RecordAssessment; planning: PlanSession; save: Save; showErrors: boolean;
 }) {
   const plan = acceptedFor(record,inputs,planning);
   const measured = inputs.positions.some(hasEnteredObservations);
   const points = record.conditions.temperatures;
+  const missing = showErrors ? documentReadiness(record).missing : [];
+  const numberHint = missing.find(group => group.field === "serial")?.hint;
+  const numberHintId = numberHint ? "meta-number-error" : undefined;
+  function basicField(key: keyof typeof basicLabels) {
+    const field = { ...fields.find(f => f.key === key)!, label: basicLabels[key], optional: key === "notes" };
+    const number = key === "serial" || key === "inventory";
+    return <MetadataField f={field} measured={measured} record={record} save={save}
+      hint={number ? undefined : missing.find(group => group.field === key)?.hint}
+      sharedHintId={number ? numberHintId : undefined}/>;
+  }
   function focusMissing(group: Group, key: string) {
     const section = document.getElementById("meta-group-" + group) as HTMLDetailsElement;
     section.open = true;
@@ -78,8 +93,17 @@ export function ReportMetadata({ inputs, record, assessment, planning, save }: {
     <h2 id="basic-metadata">Основные сведения об испытании</h2>
     <p>Для выдачи отчёта укажите название, дату, модель станка и хотя бы один из двух номеров.</p>
     {measured && <p className="field-note" id="meta-identity-note">Есть измерения. Недостающие идентификаторы можно привязать к этому же объекту. Для замены станка, оси, прибора, компонентов системы, источника или знака начните новое испытание.</p>}
-    <div className="meta-grid basic-fields">{basicFields.map(f =>
-      <MetadataField key={f.key} f={f} measured={measured} record={record} save={save}/>)}</div>
+    <div className="meta-grid basic-fields">
+      {basicField("title")}
+      {basicField("date")}
+      {basicField("model")}
+      <div className="meta-number-group" role="group" aria-label="Номер станка" aria-describedby={numberHintId}>
+        {numberHint && <small className="meta-error" id={numberHintId}>{numberHint}</small>}
+        {basicField("serial")}
+        {basicField("inventory")}
+      </div>
+      {basicField("notes")}
+    </div>
   </section>
   <details className="panel metadata"><summary><strong>Дополнительные реквизиты и условия испытания</strong></summary>
     {!!additional.length && <details className="meta-missing"><summary>Что заполнить или уточнить ({additional.length})</summary>

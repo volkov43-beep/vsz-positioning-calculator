@@ -165,7 +165,7 @@ input[aria-required=true], .key-required { background: var(--surface); border-co
 .measurement-cell[data-state=empty] input:not([aria-invalid=true]) { background: var(--surface); border: 1px dashed var(--control); }
 .measurement-cell[data-state=valid-numeric] input:not([data-review-series]) { background: var(--success-bg); border-color: #759585; color: var(--text-primary); }
 .measurement-cell[data-state=editing] input { border-color: var(--blue); background: #f1f6fc; }
-.measurement-cell input[aria-invalid=true], input[aria-invalid=true], .key-error { color: var(--error); border: 2px solid var(--error); background: var(--error-bg); }
+.measurement-cell input[aria-invalid=true], .basic-fields input[aria-invalid=true], input[aria-invalid=true], .key-error { color: var(--error); border: 2px solid var(--error); background: var(--error-bg); }
 .measurement-cell input[data-diagnostic], .measurement-cell input[data-review-series] { color: var(--warning); background: var(--warning-bg); border: 2px solid var(--warning); }
 .measurement-cell small.cell-note { color: var(--error); }
 .measurement-cell[data-state=numeric-rejected] small { color: var(--warning); }

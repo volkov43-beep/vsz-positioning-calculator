@@ -17,7 +17,8 @@
 }
 .report-print-notice { display: none; }
 @media print {
-  main:has(.report-output) > :not(.report-output),
+  main:has(.report-output) > :not(.report-output, :has(.report-output)),
+  .trial-workflow-report > section:not(.trial-report-group),
   .historical-report,
   .report-output:not([data-printable="true"]) .eng-report { display: none !important; }
   .report-output:not([data-printable="true"]) .report-print-notice { display: block; }
