@@ -1,3 +1,4 @@
+import { checkSources } from "./measurementSource";
 import { supported } from "../web/ux03gData/schema";
 import { checkBindings } from "./protocol";
 import type { AxisResult } from "../core/axis";
@@ -79,6 +80,7 @@ export async function readReport(value: unknown, run: AxisResult): Promise<Store
   const s = object(r.reportSnapshot, path + ".reportSnapshot", ["runKey", "origin", "record", "assessment", "acceptedPlan"]);
   const record = readRecord(s.record, path + ".reportSnapshot.record");
   checkBindings(record,run.inputSnapshot,path+".reportSnapshot.record.protocol");
+  await checkSources(record.protocol?.imports);
   if (!supported(record) || record.trialId !== run.key.trialId || record.recordRevision !== r.recordRevision ||
       canonicalSnapshot(s.runKey) !== canonicalSnapshot(run.key))
     fail(path + ".reportSnapshot", "Расчётный ключ, испытание или редакция отчёта расходятся.");

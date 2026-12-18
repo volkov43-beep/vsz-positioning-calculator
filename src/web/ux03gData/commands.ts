@@ -1,3 +1,4 @@
+import { planReady, projectInputs } from "../ux03gMeasurements/projection";
 import type { Observation } from "../../core/contracts";
 import { nextRevision, revisionLimitMessage } from "../../planning/revision";
 import { recorded } from "../../storage/protocol";
@@ -56,7 +57,7 @@ function finish(c: FormContext, record: TrialRecord, effect: Impact | "measureme
 function withProtocol(c: FormContext, p: Protocol, effect: Impact | "measurement") {
   const record: TrialRecord = { ...c.record, protocol: p };
   // The public v1 contract already encodes this exact selection without any extension.
-  if (p.entryMode === "deviation" && p.edition === "2006" && !p.coordinates.length &&
+  if (p.entryMode === "deviation" && p.edition === "2006" && !p.coordinates.length && !p.imports &&
       !Object.keys(p.fields).length && !Object.keys(p.rows).length) delete record.protocol;
   return finish(c, revise(record, effect === "description" || effect === "uncertainty" || effect === "measurement"
     ? "description" : "engineering"), effect);
@@ -148,13 +149,15 @@ export function selectBasis(c: FormContext, selection: Selection): Outcome {
     if ("entryMode" in command) {
       if (![null,"deviation","achieved"].includes(command.entryMode)) return invalid("Неизвестный вид ввода.");
       if (command.entryMode === p.entryMode) return unchanged(live);
-      if (measured || p.coordinates.length) return newTrial();
-      return withProtocol(live,{ ...p, entryMode: command.entryMode },"method");
+      if (measured || p.coordinates.length || p.imports) return newTrial();
+      return withProtocol(live,{ ...p, entryMode: command.entryMode },
+        p.entryMode === null && live.planning.receipt ? "measurement" : "method");
     }
     if (![null,"2006","2016"].includes(command.edition)) return invalid("Неизвестная редакция.");
     if (command.edition === p.edition) return unchanged(live);
     if (measured && !confirmed) return confirm("method", next => select(next,true));
-    return withProtocol(live,{ ...p, edition: command.edition },"method");
+    return withProtocol(live,{ ...p, edition: command.edition },
+      p.edition === null && live.planning.receipt ? "measurement" : "method");
   }
   return select(c,false);
 }
@@ -163,7 +166,17 @@ export type Reading = Stamp & Observation & {
   entryMode: EntryMode; positionId: string; targetMm: string; direction: "up" | "down";
 };
 
-/** Store exactly one original reading. No calculation or conversion occurs during editing. */
+/** Editing and importing share the same single revision boundary. */
+export function commitReadings(c: FormContext, p: Protocol, inputs: FormContext["request"]["inputs"]): Outcome {
+  if (p.entryMode === "achieved" && (p.projection || planReady(c.record,inputs,c.planning))) {
+    p = { ...p, projection: "decimal-g2-1" };
+    inputs = projectInputs(inputs,p.coordinates);
+  }
+  const record = p.entryMode === "deviation" && !c.record.protocol && !p.imports ? c.record : { ...c.record, protocol: p };
+  return finish(c,revise(record,"description"),"measurement",inputs);
+}
+
+/** Preserve the original, including partial decimal input. */
 export function applyReading(c: FormContext, reading: Reading): Outcome {
   const error = check(c,reading);
   if (error) return error;
@@ -182,7 +195,7 @@ export function applyReading(c: FormContext, reading: Reading): Outcome {
     if (old?.raw === raw) return unchanged(c);
     const item = { positionId,targetMm,direction,repeat,raw,sourceUnit } as const;
     const coordinates = old ? p.coordinates.map(r => r === old ? item : r) : [...p.coordinates,item];
-    return withProtocol(c,{ ...p,coordinates },"measurement");
+    return commitReadings(c,{ ...p,coordinates },inputs);
   }
   const old = row.observations[direction].find(r => r.repeat === repeat);
   if (!old) return invalid("Отсутствует адрес подхода.");
@@ -190,5 +203,5 @@ export function applyReading(c: FormContext, reading: Reading): Outcome {
   if (old.raw !== "" && old.raw !== null && old.sourceUnit !== sourceUnit) return newTrial();
   const series = row.observations[direction].map(o => o === old ? { repeat,raw,sourceUnit } : o);
   const positions = inputs.positions.map(r => r === row ? { ...row, observations: { ...row.observations,[direction]: series } } : r);
-  return finish(c,revise(c.record,"description"),"measurement",{ ...inputs, positions });
+  return commitReadings(c,p,{ ...inputs, positions });
 }

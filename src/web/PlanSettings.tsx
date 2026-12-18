@@ -21,16 +21,19 @@ export function addressLink(address: string, ids: string[]) {
   return fieldNames[address] ?? fieldNames[address.replace(/\.(basis|rawMm)$/, "")];
 }
 export function focusPlanField(id: string) {
-  const el = document.getElementById(id);
+  let el = document.getElementById(id);
+  if (id === "plan-confirm" && el instanceof HTMLInputElement && el.disabled)
+    el = document.getElementById("plan-source");
   if (!el) return;
   for (let parent = el.parentElement; parent; parent = parent.parentElement)
     if (parent instanceof HTMLDetailsElement) parent.open = true;
   el.focus();
+  el.scrollIntoView?.({ block: "center", inline: "nearest" });
 }
-export function PlanSettings({ form, change, minimum }: { form: PlanForm; change: (form: PlanForm) => void; minimum: number | null }) {
+export function PlanSettings({ form, change, minimum, invalid }: { invalid: ReadonlySet<string>; form: PlanForm; change: (form: PlanForm) => void; minimum: number | null }) {
   function field(key: TextKey, label: string, numeric = true, placeholder?: string) {
     return <label>{label}<input id={"plan-" + key} value={form[key]} placeholder={placeholder}
-      inputMode={numeric ? "decimal" : "text"} autoComplete="off" onChange={e => change({ ...form, [key]: e.target.value,
+      aria-invalid={invalid.has("plan-" + key)} inputMode={key === "count" || key === "places" ? "numeric" : numeric ? "decimal" : "text"} autoComplete="off" onChange={e => change({ ...form, [key]: e.target.value,
         ...(key === "source" ? { confirmed: false } : {}) })} /></label>;
   }
   function approach(side: "left" | "right") {
@@ -38,35 +41,32 @@ export function PlanSettings({ form, change, minimum }: { form: PlanForm; change
     const a = form[key];
     const update = (patch: Partial<Approach>) => change({ ...form, [key]: { ...a, ...patch } });
     return <fieldset><legend>{side === "left" ? "Левая цель" : "Правая цель"}</legend>
-      <label>Подход с двух сторон<select id={"plan-" + side + "-bothSides"} value={a.bothSides}
+      <label>Подход с двух сторон<select id={"plan-" + side + "-bothSides"} aria-invalid={invalid.has("plan-" + side + "-bothSides")} value={a.bothSides}
         onChange={e => update({ bothSides: e.target.value as Approach["bothSides"] })}>
         <option value="unknown">Не подтверждён</option><option value="possible">Возможен</option><option value="impossible">Невозможен</option>
       </select></label>
       {([["availableMm","Доступное движение, мм"],["requiredMm","Требуемый запас, мм"],["basis","Основание запаса"]] as const).map(([k,label]) =>
-        <label key={k}>{label}<input id={"plan-" + side + "-" + k} value={a[k] ?? ""} inputMode={k === "basis" ? "text" : "decimal"}
+        <label key={k}>{label}<input id={"plan-" + side + "-" + k} aria-invalid={invalid.has("plan-" + side + "-" + k)} value={a[k] ?? ""} inputMode={k === "basis" ? "text" : "decimal"}
           onChange={e => update({ [k]: e.target.value || null })} /></label>)}
     </fieldset>;
   }
   return <>
+    <h3>Параметры оси</h3>
     <div className="plan-fields plan-basics">
-      {field("count","Количество позиций",true,minimum ? String(minimum) + " · по рекомендации" : "По рекомендации")}
+      {field("source","Источник полного хода",false,"Паспорт, раздел")}
+      <label className="plan-check"><input id="plan-confirm" type="checkbox" checked={form.confirmed} disabled={!form.source.trim()}
+        onChange={e => change({ ...form, confirmed: e.target.checked })} />Ход сверен с источником</label>
+      {field("system","Система координат",false)}{field("positive","Положительное направление",false)}
       {field("start","Начало участка, мм")}{field("end","Конец участка, мм")}
+      {field("left","Левая крайняя цель, мм")}{field("right","Правая крайняя цель, мм")}
+      <label>Выбор позиций<select id="plan-choice" value={form.choice} aria-invalid={invalid.has("plan-choice")}
+        onChange={e => change({ ...form, choice: e.target.value as PlanForm["choice"] })}>
+        <option value="unknown">Не установлен</option><option value="free">Свободный</option><option value="fixed">Фиксированный</option>
+      </select></label>
+      {field("count","Количество позиций",true,minimum ? "Авто · " + minimum : "По рекомендации")}
+      {field("constraint","Ограничения размещения",false)}
     </div>
-    <details className="plan-fold"><summary>Паспорт, система координат и крайние цели</summary>
-      <p>Возьмите полный ход из документации станка. Измерительный участок задайте в принятой системе координат.</p>
-      <div className="plan-fields">
-        {field("source","Источник полного хода",false)}
-        <label className="plan-check"><input id="plan-confirm" type="checkbox" checked={form.confirmed} disabled={!form.source.trim()}
-          onChange={e => change({ ...form, confirmed: e.target.checked })} />Ход сверен с указанным источником</label>
-        {field("system","Система координат",false)}{field("positive","Положительное направление",false)}
-        {field("left","Левая крайняя цель, мм")}{field("right","Правая крайняя цель, мм")}
-        <label>Выбор позиций<select id="plan-choice" value={form.choice} onChange={e => change({ ...form, choice: e.target.value as PlanForm["choice"] })}>
-          <option value="unknown">Не установлен</option><option value="free">Свободный</option><option value="fixed">Фиксированный</option>
-        </select></label>
-        {field("constraint","Ограничения размещения",false)}
-      </div>
-      <p className="hint">Крайние цели — первая и последняя точки внутри участка. Укажите обе явно. Для фиксированных целей можно проверить координаты из матрицы.</p>
-    </details>
+    <p className="hint">Для подбора выберите свободное размещение. При фиксированных целях укажите основание и введите координаты вручную.</p>
     <details className="plan-fold"><summary>Сетка станка и условия реверса</summary>
       <p>Укажите известные параметры. Для сетки нужны начало и положительный шаг. Половина шага округляется дальше от начала сетки.</p>
       <div className="plan-fields">

@@ -91,6 +91,7 @@ export function v1Limitations(payload: StoredPayload): string[] {
   const reasons: string[] = [];
   if (p) {
     reasons.push("выбор редакции и вида ввода");
+    if (p.imports) reasons.push("первичные книги и история импорта");
     if (p.coordinates.length) reasons.push("достигнутые координаты");
     reasons.push(...Object.keys(p.fields), ...Object.keys(p.rows));
   }

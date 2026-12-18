@@ -1,127 +1,218 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AxisRequest } from "../core/axis";
-import { editCoordinate, exampleRows, propose, proposeRows, recommendCount, sourceRow, type ActiveTrial, type PlanRow, type Proposal } from "../planning";
-import { activeTrial, emptyPlanForm, passport, planRequest, protectionMessage, teachingForm, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
-import { MethodHelp, PlanSettings } from "./PlanSettings";
+import { editCoordinate, exampleRows, maxPositions, propose, proposeRows, recommendCount, sourceRow, type PlanRow } from "../planning";
+import { activeTrial, emptyPlanForm, passport, planRequest, protectionMessage, teachingAxisMismatch, teachingForm, type CommitPlan, type PlanForm, type PlanSession } from "./planModel";
+import { addressLink, focusPlanField, MethodHelp, PlanSettings } from "./PlanSettings";
 import { PlanPreview } from "./PlanPreview";
+import { Accepted, Illustration, Targets } from "./ux03gPlan/Overview";
+import { blankRow, countValue, manualRows, matchingPlan, orderByTarget, outdated, reopen, unsupported } from "./ux03gPlan/review";
+
+import { PlanEdits } from "./ux03gPlan/edits";
 
 interface Props {
+  edits?: PlanEdits;
   reservedIds?: ReadonlySet<string>;
   req: AxisRequest;
   session: PlanSession;
   change: (form: PlanForm) => PlanSession | null;
   commit: CommitPlan;
 }
-export function Planner({ req, session, change, commit, reservedIds = new Set<string>() }: Props) {
-  const [plan, setPlan] = useState<Proposal | null>(null);
-  const [rows,setRows] = useState<PlanRow[]>([]);
-  const [edited,setEdited] = useState(false);
-  const [pending,setPending] = useState(false);
-  const [message,setMessage] = useState("");
+type Mode = "generate" | "manual" | "example" | "matrix" | "check" | "restore";
+
+export function Planner({ req, session, change, commit, edits: owner, reservedIds = new Set<string>() }: Props) {
+  const [standalone] = useState(() => new PlanEdits(req.trialId));
+  const edits = owner ?? standalone;
+  useSyncExternalStore(edits.subscribe, edits.version, edits.version);
+  const preview = edits.proposal?.preview;
+  const focusAfterRender = useRef("");
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [replacement, setReplacement] = useState<Mode>();
   const ticket = useRef(0);
-  const original = useRef<PlanRow[]>([]);
-  const beforeExample = useRef<PlanForm | null>(null);
-  const form = session.form;
+  const { form, receipt } = session;
   const active = activeTrial(req, session, reservedIds);
-  const pass = passport(req.inputs.axis,form);
-  const recommendation = recommendCount(pass);
-  const conditional = !pass.travelConfirmed && pass.fullTravelMm?.trim() && recommendation.profile.state === "undetermined"
-    ? recommendCount({ ...pass, travelConfirmed: true, travelSource: "Условная оценка" }).minimum : null;
-  const base = plan?.request.base;
-  const stale = !!base && (base.trialId !== req.trialId || base.inputRevision !== req.inputRevision);
-  const unchecked = edited || (!!base && base.conditionsVersion !== active.conditionsVersion);
-  useEffect(() => () => { ticket.current++; }, []);
-  function invalidate() { ticket.current++; setPending(false); setMessage(""); }
+  const pass = passport(req.inputs.axis, form);
+  const restriction = unsupported(req.inputs);
+  const rec = recommendCount({ ...pass, kind: req.inputs.axis.kind });
+  const minimum = restriction ? null : rec.minimum;
+  const requested = countValue(form.count, minimum);
+  const plan = preview?.plan;
+  const stale = !!preview && outdated(active, preview.plan, preview.inputs);
+  const dirty = !!preview && (preview.dirty || preview.plan.request.base.conditionsVersion !== active.conditionsVersion);
+  const checked = !!plan && !dirty && !stale;
+  const accepted = matchingPlan(req,session);
+  const current = !!accepted && receipt?.trialId === req.trialId && receipt.proposalVersion === accepted.version
+    && receipt.conditionsVersion === accepted.request.base.conditionsVersion && receipt.conditionsVersion === active.conditionsVersion;
+  const selected = preview?.rows.length || (!preview && current ? accepted.count : requested);
+  const errors = new Set<string>();
+  if (checked) for (const f of plan.findings) for (const a of f.addresses) {
+    const link = addressLink(a, []);
+    if (link) errors.add(link[0]);
+  }
+  const state = stale ? "Предложение устарело" : dirty ? "Есть правки" : restriction || plan && plan.state !== "draft"
+    ? "Нужна проверка" : plan ? "Предпросмотр" : accepted ? current ? "Принят" : "Условия изменены" : "План не принят";
+
+  useLayoutEffect(() => () => { ticket.current++; edits.interrupt(); }, [edits]);
+  useLayoutEffect(() => {
+    if (preview && focusAfterRender.current) {
+      focusPlanField(focusAfterRender.current);
+      focusAfterRender.current = "";
+    }
+  }, [preview]);
+  function invalidate() { ticket.current++; setPending(false); setMessage(""); setReplacement(undefined); }
   function settings(next: PlanForm) {
     if (!change(next)) return false;
+    edits.interrupt();
     invalidate();
     return true;
   }
-  async function inspect(mode: "generate" | "example" | "matrix" | "check") {
-    let source = form, current: ActiveTrial = active;
-    if (mode === "example") {
-      source = teachingForm();
-      const next = change(source);
+  function dismiss(text: string) {
+    invalidate(); edits.dismiss(); setMessage(text);
+  }
+  function cancel() {
+    if (form.example && edits.priorExample && !change(edits.priorExample)) return;
+    dismiss("Предложение отменено. Матрица измерений сохранена.");
+    requestAnimationFrame(() => focusPlanField("plan-propose"));
+  }
+
+  async function inspect(mode: Mode, confirmed = false) {
+    if (pending || restriction || (mode === "check" && (!preview || stale))) return;
+    if (!confirmed && mode !== "check" && preview?.changed) {
+      setReplacement(mode);
+      requestAnimationFrame(() => focusPlanField("plan-keep"));
+      return;
+    }
+    setReplacement(undefined);
+    const count = countValue(form.count, minimum ?? 5);
+    if (mode === "manual" && !count) {
+      setMessage("Для ручного ввода укажите от 2 до 2048 строк или очистите количество.");
+      focusPlanField("plan-count"); return;
+    }
+    let source = session;
+    if (mode === "example" || mode === "restore" && accepted && !current) {
+      const next = change(mode === "example" ? teachingForm() : reopen(accepted!));
       if (!next) return;
-      if (!form.example) beforeExample.current = form;
-      current = activeTrial(req, next, reservedIds);
+      if (mode === "example" && !form.example) edits.priorExample = form;
+      source = next;
     }
     const id = ++ticket.current;
+    edits.mark("checking",req,source,preview);
     setMessage(""); setPending(true);
     try {
-      const request = await planRequest(current, source);
-      const result = mode === "generate" ? await propose(request, reservedIds) : await proposeRows(request,
-        mode === "check" ? rows : mode === "example" ? exampleRows : req.inputs.positions.map(p => ({
-          positionId: p.positionId, rawMm: p.targetMm, origin: "manual" as const,
-        })), reservedIds);
+      const request = await planRequest(activeTrial(req, source, reservedIds), source.form);
+      const rows = mode === "check" ? preview!.rows : mode === "manual" ? manualRows(count!, form)
+        : mode === "example" ? exampleRows : mode === "restore" ? accepted!.positions.map(sourceRow)
+        : req.inputs.positions.map(p => ({ positionId: p.positionId, rawMm: p.targetMm, origin: "manual" as const }));
+      const result = mode === "generate" ? await propose(request, reservedIds) : await proposeRows(request, rows, reservedIds);
       if (id !== ticket.current) return;
       const nextRows = result.positions.map(sourceRow);
-      if (mode !== "check") original.current = nextRows;
-      setRows(nextRows); setPlan(result); setEdited(false);
-      requestAnimationFrame(() => document.getElementById("plan-preview-title")?.focus());
+      focusAfterRender.current = nextRows.length && mode !== "check" ? "plan-row-0" : "plan-preview-title";
+      edits.mark(mode === "manual" ? "editing" : "reviewed",req,source,{
+        series: mode === "check" ? preview!.series : edits.version(),
+        plan: result, inputs: req.inputs, rows: nextRows, dirty: mode === "manual",
+        initial: mode === "check" ? preview!.initial : nextRows, changed: mode === "check" && preview!.changed });
     } catch {
       if (id === ticket.current) setMessage("Проверка плана прервана. Проверьте доступность Web Crypto и повторите попытку.");
-    } finally { if (id === ticket.current) setPending(false); }
+    } finally { if (id === ticket.current) { edits.interrupt(); setPending(false); } }
   }
-  function edit(i: number, raw: string) {
-    invalidate(); setRows(prev => prev.map((row,j) => {
-      if (i !== j || row.rawMm === raw) return row;
-      return row.origin === "manual" ? { ...row, origin: "edited-proposal", rawMm: raw, originalProposalMm: row.rawMm } : editCoordinate(row, raw);
-    })); setEdited(true);
+
+  function revise(rows: PlanRow[], initial = preview!.initial) {
+    invalidate();
+    edits.mark("editing",req,session,{ ...preview!, rows, initial, dirty: true, changed: true });
   }
-  function undo(i: number) {
-    invalidate(); setRows(prev => prev.map((row,j) => i === j ? original.current[i] : row)); setEdited(true);
+  function edit(i: number, raw?: string) {
+    if (!preview) return;
+    revise(preview.rows.map((r,j) => j !== i ? r : raw === undefined ? preview.initial[i] : editCoordinate(r,raw)));
   }
-  function dismiss(text: string) {
-    invalidate(); setPlan(null); setRows([]); setEdited(false); setMessage(text);
+  function resize(remove?: number) {
+    if (!preview) return;
+    const update = (rows: PlanRow[]) => remove === undefined ? [...rows, blankRow()] : rows.filter((_,i) => i !== remove);
+    const rows = update(preview.rows);
+    if (rows.length < 2 || rows.length > maxPositions || !settings({ ...form, count: String(rows.length) })) return;
+    revise(rows, update(preview.initial));
+  }
+  function sort() {
+    if (!preview) return;
+    const order = orderByTarget(preview.rows);
+    if (!order) { void inspect("check"); return; }
+    revise(order.map(i => preview.rows[i]), order.map(i => preview.initial[i]));
   }
   async function apply() {
-    if (!plan || pending || stale || unchecked) return;
+    if (!checked || pending || restriction || plan.state !== "draft" || teachingAxisMismatch(req.inputs.axis, plan, form.example)) return;
     const id = ++ticket.current;
     const wanted = () => id === ticket.current;
+    edits.mark("applying",req,session,preview);
     setPending(true);
     try {
-      const state = await commit(active,plan,wanted);
+      const result = await commit(active,plan,wanted);
       if (!wanted()) return;
-      if (state === "applied" || state === "conditions" || state === "already") {
-        beforeExample.current = null;
-        dismiss(state === "applied" ? "План применён. Перейдите к измерениям." : state === "conditions" ?
-          "Условия плана обновлены. Числовые входы и редакция сохранены." : "Этот план уже применён.");
-        requestAnimationFrame(() => document.getElementById("positions")?.focus());
-      } else setMessage(state === "protected" ? protectionMessage : "Применение остановлено. Проверьте актуальные данные и предложение.");
+      if (result === "applied" || result === "conditions" || result === "already") {
+        dismiss(result === "applied" ? "План применён. Цели переданы в матрицу." : result === "conditions" ?
+          "Условия плана обновлены. Числовые входы сохранены." : "Этот план уже применён.");
+        requestAnimationFrame(() => focusPlanField("plan-accepted"));
+      } else {
+        setMessage(result === "protected" ? protectionMessage : "Применение остановлено. Проверьте актуальные данные и предложение.");
+        requestAnimationFrame(() => focusPlanField("plan-message"));
+      }
     } catch { if (wanted()) setMessage("Применение прервано. Действующие измерения сохранены."); }
-    finally { if (wanted()) setPending(false); }
+    finally { if (wanted()) { edits.interrupt(); setPending(false); } }
   }
-  const paramsEntered = recommendation.minimum && pass.name.trim() && form.start && form.end && form.left && form.right && form.system.trim() && form.positive.trim();
+
   return <section className="panel planner" aria-labelledby="planner-title">
-    <div className="section-title"><h2 id="planner-title">План целевых позиций</h2><span>Ось {pass.name || "—"} · {pass.fullTravelMm || "—"} мм</span></div>
-    <p className="plan-intro">Поможем определить количество и предварительное расположение позиций. Перед испытанием инженер должен проверить достижимость координат и условия подхода с двух направлений.</p>
-    {form.example && <p className="stale">Синтетический пример предварительного плана. Достижимость и условия испытания реального станка не подтверждены.</p>}
-    <div className="plan-recommend" aria-live="polite">
-      <strong>{recommendation.minimum ? "Рекомендуется не менее " + recommendation.minimum + " позиций" :
-        recommendation.profile.state === "outside" ? "Ход вне поддерживаемого профиля" : conditional ? "Если ход будет подтверждён — от " + conditional + " позиций" : "Ориентир — не менее 5 позиций"}</strong>
-      <span>{recommendation.minimum ? "По полному ходу " + pass.fullTravelMm + " мм · проектное правило" : recommendation.profile.state === "outside" ?
-        "Короткоходовой план доступен до 2000 мм включительно. Для длинной оси требуется другая процедура." : "Для точной рекомендации укажите полный ход, источник и подтвердите значение."}</span>
+    <div className="section-title"><h2 id="planner-title">План целевых позиций</h2>
+      <span className="g6-status" role="status">{state}</span></div>
+    {message && <p id="plan-message" className="plan-message" tabIndex={-1} role="status">{message}</p>}
+    {accepted && !preview && <Accepted plan={accepted} current={current} edit={() => inspect("restore")}/>}
+    {form.example && <p className="stale">Учебный план для оси X с ходом 1 000 мм. Достижимость на станке не подтверждена.
+      <button className="plan-link" onClick={() => {
+        if (!settings(session.manualForm ?? emptyPlanForm())) return;
+        dismiss("Открыты параметры текущего испытания.");
+      }}>К параметрам испытания</button></p>}
+    <div className="g6-layout">
+      <div className="g6-card"><PlanSettings form={form} change={settings} minimum={minimum} invalid={errors}/></div>
+      <div className="g6-card plan-recommend">
+        <h3>Подбор для оси {pass.name || "—"}</h3>
+        <p>Полный ход · <b>{pass.fullTravelMm?.trim() ? pass.fullTravelMm + " мм" : "не указан"}</b></p>
+        <dl className="g6-stats" aria-live="polite">
+          <div><dt>Минимум</dt><dd>{minimum ?? "—"}</dd></div>
+          <div><dt>Рекомендуем</dt><dd>{minimum ?? "—"}</dd></div>
+          <div><dt>{preview?.rows.length ? "В таблице" : "Выбрано"}</dt><dd>{selected ?? "—"}</dd></div>
+        </dl>
+        <p>По 5 подходов в каждом направлении{selected ? " · " + selected + " × 10 = " + selected*10 + " наблюдений" : ""}.</p>
+        {minimum ? <p>Для полного хода нужно не менее {minimum} позиций. Подбор предлагает этот минимум. Для более подробной проверки укажите больше.</p> : <p className="g6-note">{restriction || (rec.profile.state === "outside"
+            ? rec.profile.message + " Нужна другая методика." : !pass.fullTravelMm?.trim()
+              ? "Введите полный ход в поле над планировщиком. Размах целей его не заменяет."
+              : rec.findings[0]?.message)}</p>}
+        {requested && minimum && requested < minimum && <p className="stale">Добавьте ещё {minimum-requested} поз. до минимума.</p>}
+        {form.count && !requested && <p role="alert">Количество должно быть целым числом от 2 до 2048.</p>}
+        {checked && <Targets plan={plan}/>}
+        {checked && plan.state === "draft" && <button className="plan-link" onClick={() => focusPlanField("plan-preview-title")}>
+          Просмотреть и изменить координаты</button>}
+        <details className="plan-fold"><summary>Как выбрано количество</summary>
+          <p>На каждый метр полного хода L нужно 5 целей, всего не менее 5. Для L в мм берём большее из 5 и 5 × L / 1000 с округлением вверх.</p>
+          <p>При 2 000 мм минимум равен 10. Вариант с 11 позициями даёт 110 наблюдений. Проверяйте также охват участка и подход к краям.</p>
+        </details>
+        <div className="actions plan-actions">
+          <button id="plan-propose" data-ux-target="propose" className="primary" disabled={pending || !!restriction} onClick={() => inspect("generate")}>Предложить координаты</button>
+          <button disabled={pending || !!restriction} onClick={() => inspect("manual")}>Ввести вручную</button>
+          <button disabled={pending || !!restriction} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
+        </div>
+        <p className="hint">Предложение остаётся в памяти при переходе между разделами. До смены испытания примените или отмените его. Закрытие окна удалит неприменённые правки.</p>
+        <button className="plan-link" disabled={pending || !!restriction} onClick={() => inspect("example")}>Учебный план 40–960 мм</button>
+        <Illustration/>
+      </div>
     </div>
-    <PlanSettings form={form} change={settings} minimum={recommendation.minimum}/>
+    <p className="g6-note">Подбор геометрии · демо 2006, линейная ось до 2 000 мм включительно. Редакция 2016 только для справки.
+      Для угловых осей и другого цикла нужна отдельная методика. Сохранение геометрии не подтверждает применимость методики.</p>
+    {replacement && <div className="stale" role="alert">Заменить отредактированное предложение? Действующая матрица останется прежней.
+      <div className="actions"><button id="plan-keep" onClick={() => setReplacement(undefined)}>Оставить правки</button>
+        <button onClick={() => inspect(replacement,true)}>Заменить предложение</button></div></div>}
+    {!preview && edits.proposal && !pending && <p className="stale" role="alert">
+      Проверка прервана. Повторите подбор или отмените предложение. <button onClick={cancel}>Отмена</button>
+    </p>}
+    {preview && <PlanPreview key={preview.series} plan={preview.plan} teaching={form.example} active={active} rows={preview.rows} initial={preview.initial}
+      edits={dirty} stale={stale} pending={pending || !!restriction || !!replacement} edit={edit} resize={resize} sort={sort}
+      check={() => inspect("check")} apply={apply} cancel={cancel}/>}
     <MethodHelp/>
-    {recommendation.minimum && /^\d+$/.test(form.count) && Number(form.count) < recommendation.minimum &&
-      <p className="stale">Выбрано меньше позиций, чем рекомендует проектное правило для этого хода.</p>}
-    <p className="hint">{paramsEntered ? "Исходные параметры введены. Проверьте предложение." : "Для предложения нужны паспортные данные, участок и обе крайние цели."}</p>
-    <div className="actions plan-actions">
-      <button id="plan-propose" data-ux-target="propose" className="primary" disabled={pending} onClick={() => inspect("generate")}>Предложить координаты</button>
-      <button disabled={pending} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
-      <button className="plan-link" disabled={pending} onClick={() => inspect("example")}>Учебный план 40–960 мм</button>
-      {form.example && <button className="plan-link" onClick={() => { if (!settings(beforeExample.current ?? session.manualForm ?? emptyPlanForm())) return;
-        beforeExample.current = null; dismiss("Открыты параметры текущего испытания."); }}>К параметрам испытания</button>}
-    </div>
-    {message && <p className="plan-message" role="status">{message}</p>}
-    {plan && <PlanPreview plan={plan} teaching={form.example} active={active} rows={rows} edits={unchecked} stale={stale} pending={pending}
-      edit={edit} undo={undo} check={() => inspect("check")} apply={apply} cancel={() => {
-        if (beforeExample.current && !change(beforeExample.current)) return;
-        beforeExample.current = null;
-        dismiss("Предложение отменено. Матрица измерений сохранена.");
-        requestAnimationFrame(() => document.getElementById("plan-propose")?.focus());
-      }}/>}
   </section>;
 }

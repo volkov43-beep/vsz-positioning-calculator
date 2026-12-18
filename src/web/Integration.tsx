@@ -77,37 +77,7 @@ export function Basis({ context, stamp, choose }: {
     </div>
     {p.edition !== "2006" && <p>Для расчёта доступен только демонстрационный профиль 2006.
       Выбор редакции 2016 сохраняется как сведение об испытании.</p>}
-    {p.entryMode === "achieved" && <p>Координаты сохраняются в мм. Перевод в отклонения и расчёт недоступны.
+    {p.entryMode === "achieved" && <p>Координаты сохраняются в мм. Для расчёта нужен принятый план с системой координат и направлением оси.
       Для переноса используйте полную резервную копию.</p>}
-  </section>;
-}
-
-// Original readings stay out of the deviation matrix and the calculation request.
-export function Coordinates({ context, selected, select, change }: {
-  context: FormContext; selected: string; select(id: string): void;
-  change(direction: "up" | "down", repeat: number, raw: string): void;
-}) {
-  const rows = context.request.inputs.positions;
-  const row = rows.find(r => r.positionId === selected) ?? rows[0];
-  const coords = context.record.protocol?.coordinates ?? [];
-  return <section className="panel">
-    <h2>Достигнутые координаты, мм</h2>
-    {!row ? <p>Добавьте целевые позиции.</p> : <>
-      <label>Цель, мм
-        <select value={row.positionId} onChange={e => select(e.target.value)}>
-          {rows.map(r => <option key={r.positionId} value={r.positionId}>{r.positionId} · {r.targetMm || "Не задана"}</option>)}
-        </select>
-      </label>
-      {!row.targetMm.trim() && <p>Сначала укажите цель на вкладке «Целевые позиции».</p>}
-      {(["up", "down"] as const).map(direction => <fieldset key={direction} disabled={!row.targetMm.trim()}>
-        <legend>{direction === "up" ? "↑" : "↓"} · мм</legend>
-        <div className="target-list">{[1,2,3,4,5].map(repeat =>
-          <label key={repeat}>Повтор {repeat}
-            <input inputMode="decimal" value={coords.find(o => o.positionId === row.positionId &&
-              o.direction === direction && o.repeat === repeat)?.raw ?? ""}
-              onChange={e => change(direction, repeat, e.target.value)} />
-          </label>)}</div>
-      </fieldset>)}
-    </>}
   </section>;
 }

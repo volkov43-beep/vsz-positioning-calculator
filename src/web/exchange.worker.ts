@@ -1,3 +1,6 @@
+import { template, type Context, type Preview, type Selection } from "../excel/horizontal";
+import { inspect, stage, type Decision } from "./ux03gMeasurements/transfer";
+import type { StoredTrial } from "../storage/trial";
 import { describeFile, readRecovery, writeRecovery, writeExchangeFile, readExchangeFile, type ExportScope, type FileSources, type VerifiedFile } from "../storage/exchange";
 import { checkFileSize, parseJsonBytes } from "../storage/json";
 import { CoreIssue } from "../core/diagnostics";
@@ -19,12 +22,16 @@ import { readWorkbook } from "../excel/ooxml/read";
 import { writeWorkbook } from "../excel/ooxml/write";
 
 export type ExchangeCommand =
+  | { action:"blank"; context:Context; mode:Selection["mode"] }
+  | { action:"compare"; file:File; context:Context; selection:Selection; decision?:Decision }
   | { action: "read"; file: File }
   | { action: "prepare"; file: File; decision: ImportDecision }
   | { action: "template"; source?: FileSources["sources"] }
   | { action: "backup" | "json"; source: FileSources }
   | { action: "write"; source: FileSources; scope: ExportScope };
 export type ExchangeReply =
+  | { action:"comparison"; review:Preview }
+  | { action:"staged"; trial:StoredTrial }
   | { action: "read"; recovery?: boolean; file: VerifiedFile }
   | { action: "preview"; preview: ExcelPreview }
   | { action: "prepare"; payload: StoredPayload; digest: string }
@@ -33,6 +40,17 @@ export type ExchangeReply =
 
 const capture = (s: FileSources["sources"]) => captureTrial(s.request, s.record, s.planning, s.entryStatus);
 async function process(command: ExchangeCommand): Promise<ExchangeReply> {
+  if (command.action === "blank") {
+    const bytes = await template(command.context.trial,command.mode);
+    return { action:"write",blob:new Blob([bytes],{ type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }) };
+  }
+  if (command.action === "compare") {
+    const { file, context, selection, decision } = command;
+    bound(file.size,limits.fileBytes,"XLSX");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    return decision ? { action:"staged", trial:await stage(bytes,context,selection,decision) }
+      : { action:"comparison", review:await inspect(bytes,context,selection) };
+  }
   if (command.action === "template") {
     const model = command.source ? await acceptedPlanTemplate(await capture(command.source)) : emptyTemplate();
     return { action: "write", blob: await writeWorkbook(model) };

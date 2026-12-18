@@ -1,3 +1,4 @@
+import { projectionReady } from "./ux03gMeasurements/projection";
 import { impactOf, supported, type Protocol } from "./ux03gData/schema";
 import type { AxisInputs, AxisRequest } from "../core/axis";
 import { canonicalSnapshot } from "../core/snapshot";
@@ -166,7 +167,7 @@ export function missingAtRun(review: RecordAssessment, record: TrialRecord) {
 
 export function capturePreview(record: TrialRecord, request: AxisRequest, result: Success, planning: PlanSession) {
   const k = result.key;
-  if (!supported(record) || record.trialId !== request.trialId || k.trialId !== request.trialId || k.inputRevision !== request.inputRevision ||
+  if (!supported(record) || !projectionReady(record, request.inputs, planning) || record.trialId !== request.trialId || k.trialId !== request.trialId || k.inputRevision !== request.inputRevision ||
       k.runId !== request.runId || !k.inputDigest || canonicalSnapshot(request.origin) !== canonicalSnapshot(result.origin) || canonicalSnapshot(request.inputs) !== canonicalSnapshot(result.inputSnapshot))
     throw Error("Для предпросмотра нужен актуальный расчёт этого испытания.");
   return structuredClone({ reportId: crypto.randomUUID(), generatedAt: new Date().toISOString(),

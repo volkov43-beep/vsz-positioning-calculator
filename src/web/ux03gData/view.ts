@@ -1,3 +1,4 @@
+import { projectionReady } from "../ux03gMeasurements/projection";
 import { checkAxisInputs, isCurrentAxisResult } from "../../core/axis";
 import { canonicalSnapshot } from "../../core/snapshot";
 import { dateStatus, documentReadiness } from "../../reporting/readiness";
@@ -109,14 +110,15 @@ function facts(c: FormContext): FactView[] {
 export function calculationBlock(c: FormContext): string | undefined {
   const p = protocolOf(c.record);
   if (p.entryMode === null) return "Выберите вид ввода в целевых позициях";
-  if (p.entryMode === "achieved") return "Преобразование достигнутых координат ещё не подключено";
+  if (!projectionReady(c.record,c.request.inputs,c.planning))
+    return "Сверьте принятый план, систему координат и преобразование исходных значений";
   if (p.edition !== "2006") return "Выберите поддерживаемый профиль расчёта 2006";
   const check = checkAxisInputs(c.request.inputs);
   return check.valid ? undefined : check.issue.message;
 }
 export function hasCurrent(c: FormContext) {
   const { current, request } = c;
-  return !!current && supported(c.record) && request.runId !== "draft" && current.key.trialId === request.trialId &&
+  return !!current && projectionReady(c.record,request.inputs,c.planning) && supported(c.record) && request.runId !== "draft" && current.key.trialId === request.trialId &&
     request.trialId === c.record.trialId && current.key.runId === request.runId && current.key.inputRevision === request.inputRevision &&
     canonicalSnapshot(current.origin) === canonicalSnapshot(request.origin) &&
     canonicalSnapshot(current.inputSnapshot) === canonicalSnapshot(request.inputs);
