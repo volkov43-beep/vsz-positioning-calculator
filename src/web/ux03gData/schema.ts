@@ -29,7 +29,9 @@ export interface Protocol {
   edition: "2006" | "2016" | null;
   fields: Record<string, string>;
   rows: Record<string, Row[]>;
-  // Sparse primary readings, never deviations in AxisInputs.
+  projection?: "decimal-g2-1";
+  imports?: import("../../storage/measurementSource").Source[];
+  // Sparse raw coordinates. Only a checked, separate deviation projection enters AxisInputs.
   coordinates: Coordinate[];
 }
 
@@ -38,7 +40,7 @@ export function protocolOf(record: TrialRecord): Protocol {
 }
 export function supported(record: TrialRecord) {
   const p = protocolOf(record);
-  return p.entryMode === "deviation" && p.edition === "2006";
+  return p.edition === "2006" && (p.entryMode === "deviation" || p.entryMode === "achieved" && p.projection === "decimal-g2-1");
 }
 export const groupOrder: GroupId[] = ["general","instruments","corrections","regime","environment"];
 const text = (key: string, label: string): Spec => ({ key, label, kind: "text" });

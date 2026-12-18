@@ -1,3 +1,5 @@
+import { consistent } from "../web/ux03gMeasurements/projection";
+import { readSource } from "./measurementSource";
 import type { AxisInputs } from "../core/axis";
 import { canonicalSnapshot } from "../core/snapshot";
 import { hasEnteredObservations } from "../planning/changes";
@@ -18,7 +20,7 @@ function values(value: unknown, path: string, specs: Spec[], complete: boolean) 
 }
 
 export function readProtocol(value: unknown, path: string): Protocol {
-  const p = object(value,path,["version","entryMode","edition","fields","rows","coordinates"]);
+  const p = object(value,path,["version","entryMode","edition","fields","rows","coordinates"],["projection","imports"]);
   if (p.version !== 1) fail(path+".version","Версия дополнений не поддерживается.","FILE_VERSION");
   const entryMode = p.entryMode === null ? null : oneOf(p.entryMode,path+".entryMode",["deviation","achieved"]);
   const edition = p.edition === null ? null : oneOf(p.edition,path+".edition",["2006","2016"]);
@@ -51,14 +53,19 @@ export function readProtocol(value: unknown, path: string): Protocol {
     return { positionId, repeat, direction, targetMm: string(o.targetMm,at+".targetMm"),
       raw: o.raw === null ? null : string(o.raw,at+".raw"), sourceUnit: oneOf(o.sourceUnit,at+".sourceUnit",["mm"]) };
   });
-  return { version: 1, entryMode, edition, fields: values(p.fields,path+".fields",scalars.filter(s => !s.original),false),
+  const imports = Object.hasOwn(p,"imports") ? list(p.imports,path+".imports").map(readSource) : undefined;
+  if (imports && (!imports.length || imports.some(s => s.mode !== entryMode))) fail(path,"Несовместимый источник.");
+  return { version: 1, entryMode, edition, ...(imports && { imports }),
+    ...(Object.hasOwn(p,"projection") && { projection: oneOf(p.projection,path+".projection",["decimal-g2-1"]) }),
+    fields: values(p.fields,path+".fields",scalars.filter(s => !s.original),false),
     rows: groups, coordinates };
 }
 
 export function checkBindings(record: TrialRecord, inputs: AxisInputs, path: string) {
   const p = record.protocol;
   if (!p) return;
-  if (p.entryMode !== "deviation" && inputs.positions.some(hasEnteredObservations))
+  if (p.projection && !consistent(p, inputs)) fail(path,"Проекция не соответствует первичным координатам и целям.");
+  if (!p.projection && p.entryMode !== "deviation" && inputs.positions.some(hasEnteredObservations))
     fail(path, "Нельзя использовать отклонения без выбранного режима отклонений.");
   const targets = new Map(inputs.positions.map(pos => [pos.positionId,pos.targetMm]));
   for (const reading of p.coordinates)

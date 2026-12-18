@@ -1,3 +1,4 @@
+import { checkSources } from "./measurementSource";
 import { checkBindings, readProtocol } from "./protocol";
 import { nextRevision } from "../planning/revision";
 import type { AxisInputs, AxisRequest } from "../core/axis";
@@ -253,6 +254,7 @@ export async function readTrial(value: unknown): Promise<StoredTrial> {
   };
   checkBindings(trial, trial.inputs, "trial.protocol");
   await checkPlan(trial);
+  await checkSources(trial.protocol?.imports);
   return trial;
 }
 

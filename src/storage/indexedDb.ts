@@ -1,3 +1,4 @@
+import { projectionReady } from "../web/ux03gMeasurements/projection";
 import { supported } from "../web/ux03gData/schema";
 import { rememberPositionIds } from "./positionHistory";
 import { countEntered } from "./trial";
@@ -137,8 +138,8 @@ function listing(payload: StoredPayload) {
     serial: machine.serial ?? "", inventory: machine.inventory ?? "",
     axis: inputs.axis.name, measuredOn: reportMeta.date || "", synthetic: origin.kind === "synthetic",
     positionCount: inputs.positions.length,
-    enteredCount: countEntered(inputs) + (payload.trial.protocol?.coordinates.filter(c => c.raw !== null && c.raw !== "").length ?? 0),
-    ready: supported(payload.trial) && checkAxisInputs(inputs).valid,
+    enteredCount: (payload.trial.protocol?.entryMode === "achieved" ? 0 : countEntered(inputs)) + (payload.trial.protocol?.coordinates.filter(c => c.raw !== null && c.raw !== "").length ?? 0),
+    ready: supported(payload.trial) && projectionReady(payload.trial,inputs,payload.trial.planning) && checkAxisInputs(inputs).valid,
     runCount: payload.runs.length, reportCount: payload.reports.length,
   };
 }
@@ -338,7 +339,7 @@ export class IndexedTrialRepository implements TrialRepository {
     });
   }
 
-  commit(op: PreparedWrite, readCurrentReport?: ReadCurrentReport, runDates?: Readonly<Record<string,string>>) {
+  commit(op: PreparedWrite, readCurrentReport?: ReadCurrentReport, runDates?: Readonly<Record<string,string>>, stillLive?: () => boolean) {
     const dates = { ...runDates };
     return reply(async () => {
       const db = await this.database(), { intent } = op;
@@ -361,6 +362,7 @@ export class IndexedTrialRepository implements TrialRepository {
           request(receipts.get([intent.trialId,intent.operationId])), intent.kind === "copy" ? request(heads.get(intent.source.trialId)) : null]);
         const targetHead = head(rawHead,intent.trialId);
         const sourceHead = intent.kind === "copy" ? head(rawSource,intent.source.trialId) : null;
+        if (stillLive && !stillLive()) throw conflict();
         const decision = decideWrite(op, {
           generation: stamp.generation,
           priorReceipt: prior ?? null, readCurrentReport, historicalPositionIds: previous?.checkpointTargetIds,

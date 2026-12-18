@@ -1,9 +1,14 @@
-import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CalculatorShell, Readiness, focusTarget } from "./ux03gUi";
 import { applyFormCommand, applyReading, buildFormView, calculationBlock, canIssue, inputConflict,
   newForm, selectBasis, type FormCommand, type FormContext, type Outcome, type TabId, type UiAction } from "./ux03gData";
 import { hasInvalidLabels } from "./ux03gData/schema";
-import { Basis, Coordinates, EditDialog, resolveEdit, type Gate } from "./Integration";
+import { Grid } from "./ux03gMeasurements/Grid";
+import { Workbook } from "./ux03gMeasurements/Workbook";
+import { planReady, projectionReady } from "./ux03gMeasurements/projection";
+import { commitReadings } from "./ux03gData/commands";
+import { protocolOf } from "./ux03gData/schema";
+import { Basis, EditDialog, resolveEdit, type Gate } from "./Integration";
 import { createRoot } from "react-dom/client";
 import {
   calculateAxis,
@@ -13,11 +18,12 @@ import {
   type AxisResult,
   type AxisRequest,
 } from "../core/axis";
-import type { Address, CoreIssue, Direction } from "../core/diagnostics";
+import type { Address, CoreIssue } from "../core/diagnostics";
 import { prepareApply, type ActiveTrial, type Proposal } from "../planning";
 
 import { PlanRecordInfo } from "./ReportMetadata";
 import { acceptedFor, assessRecord, missingAtRun, newRecord, revise, updateRecord, type TrialRecord, type MetadataChange } from "./reportRecord";
+import { PlanEdits } from "./ux03gPlan/edits";
 import { Planner } from "./Planner";
 import { nextRevision, revisionLimitMessage } from "../planning/revision";
 import { hasEnteredObservations } from "../planning/changes";
@@ -28,15 +34,15 @@ import { documentReadiness, type RequiredField } from "../reporting/readiness";
 import { ReportReadiness } from "./ReportReadiness";
 import { ReportOutput } from "./ReportOutput";
 import { Method, ViewSettings } from "./Results";
-import { Totals, PositionTables } from "./EngineeringTables";
-import { Plot, SingleDirection } from "./ReportPlot";
+import { PositionTables } from "./EngineeringTables";
+import { ResultsPanel } from "./ux03gResults";
 import "./report.css";
 import { diagnosticAddress, diagnosticTarget, draft, editorPosition, sampleData, warning, type Success } from "./model";
 import "./style.css";
 import "./planner.css";
 
 import { IndexedTrialRepository, type LocalTrial, type TrialListing } from "../storage/indexedDb";
-import { restoreTrial } from "../storage/trial";
+import { captureTrial, restoreTrial } from "../storage/trial";
 import { LocalSession, type LocalSources } from "./localSession";
 import { LocalTrialList, SaveControls, LastTrial, LocalDialog, LeaveTrialDialog, type DeleteSelection } from "./LocalTrials";
 import { countEntered } from "../storage/trial";
@@ -54,6 +60,9 @@ import "./integration.css";
 type Issue = ReturnType<CoreIssue["diagnostic"]>;
 type Destination = { tab: TabId; focus?: string; report?: boolean };
 type Tool = "files" | "storage" | "catalogue" | "history";
+
+const unconfirmedResult = "Текущий расчёт не удалось подтвердить. Проверьте измерения и повторите расчёт.";
+const snapshotFailure = "Не удалось связать исходные данные и результаты для отчёта.";
 
 export function App() {
   const [initial] = useState(newForm);
@@ -92,6 +101,9 @@ export function App() {
       setProblem(revisionLimitMessage);
       return null;
     }
+    if (current) {
+      setCurrent(null); setStale(true); previewRef.current=null; setPreview(null);
+    }
     const next = installPlanning({ ...s, form, serial,
       manualForm: form.example ? (s.form.example ? s.manualForm : s.form) : undefined });
     changed();
@@ -124,10 +136,10 @@ export function App() {
   const historicalIds = useRef(new Set<string>());
   const [selected, select] = useState("p01"),
     nextId = useRef(6);
-  const [chartDirection, setChartDirection] = useState<Direction>("up");
   const [current, setCurrent] = useState<Success | null>(null);
   const [stale, setStale] = useState(false),
     [busy, setBusy] = useState(false);
+  const [imported, setImported] = useState("");
   const [inputState, setInputState] = useState("Ожидает проверки"),
     [issue, setIssue] = useState<Issue | null>(null),
     [problem, setProblem] = useState("");
@@ -136,7 +148,14 @@ export function App() {
   const [opening, setOpening] = useState(0);
   const [confirmAgain, setConfirmAgain] = useState<DeleteSelection | null>(null);
   const [leave, setLeave] = useState<{ proceed: (choice: "clean" | "saved" | "discard") => void } | null>(null);
-  const coordinateBuffer = useRef<string | null>(null);
+  const [edits, setEdits] = useState(() => new PlanEdits(initial.request.trialId));
+  const editVersion = useSyncExternalStore(edits.subscribe, edits.version);
+  const [refusedSwitch, setRefusedSwitch] = useState<{ owner:PlanEdits; version:number }>();
+  const pendingEdit = edits.reason(req,planning);
+  const switchWarning = refusedSwitch?.owner === edits && refusedSwitch.version === editVersion && pendingEdit
+    ? "Испытание остаётся открытым. " + pendingEdit : "";
+  const unavailable = useRef(false);
+  useLayoutEffect(() => { unavailable.current = busy || !!gate || !!leave; }, [busy,gate,leave]);
   const [operationBusy, setOperationBusy] = useState(false);
   const actionLock = useRef(false);
   const [database] = useState(() => new IndexedTrialRepository({ onVersionChange: () =>
@@ -150,6 +169,7 @@ export function App() {
   const pendingHistory = saved.state === "conflict" || leave ? local.pendingHistory() : undefined;
   const catalogue = useTrialCatalogue(database, tab === "T01" || tool === "catalogue", saved.savedAt);
   function changed() {
+    setImported("");
     local.changed({ request: active.current, record: recordRef.current, planning: planningRef.current });
   }
   const [positionBlock, setPositionBlock] = useState<PositionEditBlock | null>(null);
@@ -165,16 +185,15 @@ export function App() {
     else if (dialog.current?.open) dialog.current.close();
   }, [confirm]);
   useEffect(() => {
-    if (!gate && !saved.dirty && saved.state !== "saving") return;
+    if (!pendingEdit && !gate && !saved.dirty && saved.state !== "saving") return;
     const guard = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
-  }, [gate, saved.dirty, saved.state]);
+  }, [pendingEdit, gate, saved.dirty, saved.state]);
   function go(to: TabId, focus?: string, showingReport = false, trail: Destination[] = []) {
-    coordinateBuffer.current = null;
     destination.current = to;
     setTab(to);
     setReport(showingReport);
@@ -191,14 +210,25 @@ export function App() {
     active.current = r;
     setReq(r);
   }
+  function unfinished() {
+    return edits.reason(active.current,planningRef.current);
+  }
+  function stopSwitch() {
+    const reason = unfinished();
+    if (reason) setRefusedSwitch({ owner:edits, version:edits.version() });
+    return !!reason;
+  }
   function showTrial(sources: LocalSources, stored?: LocalTrial, file?: FileOpening) {
+    if (stopSwitch()) return;
+    setImported("");
     const request = sources.request;
+    setRefusedSwitch(undefined);
+    setEdits(new PlanEdits(request.trialId));
     install(request);
     storeRecord(sources.record);
     setShowReportErrors(false);
     installPlanning(sources.planning);
     setOpening(n => n + 1);
-    setChartDirection("up");
     setPositionBlock(null);
     setConfirm(null);
     select(request.inputs.positions[0]?.positionId ?? "");
@@ -241,7 +271,7 @@ export function App() {
     finally { actionLock.current = false; setOperationBusy(false); }
   }
   function beforeLeaving(proceed: (choice: "clean" | "saved" | "discard") => void) {
-    if (actionLock.current) return;
+    if (actionLock.current || stopSwitch()) return;
     const state = local.getSnapshot();
     if (state.dirty || state.state === "saving") setLeave({ proceed });
     else proceed("clean");
@@ -408,6 +438,7 @@ export function App() {
     const live = active.current, s = planningRef.current;
     // prepareApply hashed base.inputs. Every editor write replaces this immutable object.
     // No await between this identity/version check and committing the entire candidate.
+    if (edits.firstPosition !== undefined) return "blocked";
     if (!wanted() || !guardCurrent(live, s, base, op.guard)) return "conflict";
     if (teachingAxisMismatch(base.inputs.axis, plan, s.form.example)) return "blocked";
     if (op.state === "revision-limit") {
@@ -444,6 +475,7 @@ export function App() {
     }
   }
   function requestRemoval(positionId: string) {
+    if (edits.raw(positionId) !== undefined) return;
     const row = active.current?.inputs.positions.find(p => p.positionId === positionId);
     if (!row) return;
     if (hasEnteredObservations(row)) setPositionBlock({ positionId, reason: "remove" });
@@ -477,6 +509,8 @@ export function App() {
   }
   async function run() {
     if (!active.current || !recordRef.current) return;
+    const blocked = unfinished();
+    if (blocked) { go("T05"); return; }
     const reason = calculationBlock(liveContext());
     if (reason) { check(); setProblem(reason); return; }
     const submittedRecord = recordRef.current, submittedPlan = planningRef.current;
@@ -484,7 +518,8 @@ export function App() {
     const submitted = { ...active.current, runId: crypto.randomUUID(), missingReportFields: missingAtRun(review, recordRef.current) };
     function stillCurrent() {
       if (active.current !== submitted) return false;
-      if (submittedRecord === recordRef.current && submittedPlan === planningRef.current) return true;
+      if (submittedRecord === recordRef.current && submittedPlan === planningRef.current &&
+          edits.version() === editVersion) return true;
       setProblem("Во время расчёта изменились сведения. Повторите расчёт текущей редакции.");
       return false;
     }
@@ -496,6 +531,10 @@ export function App() {
     setProblem("");
     setCurrent(null);
     try {
+      if (submittedRecord.protocol?.entryMode === "achieved") {
+        await captureTrial(submitted,submittedRecord,submittedPlan);
+        if (!stillCurrent() || !projectionReady(submittedRecord,submitted.inputs,submittedPlan)) return;
+      }
       const r = await calculateAxis(submitted);
       if (!stillCurrent()) return;
       if (r.state === "research-computed") {
@@ -544,28 +583,38 @@ export function App() {
   const removeInput = req?.inputs.positions.find(row => row.positionId === removeTarget);
   const assessment = assessRecord(record, req.inputs, planning);
   const viewingOutput = tab === "T07";
-  const snapshot = preview && preview.record.recordRevision === record?.recordRevision &&
-    preview.runKey.runId === current?.key.runId && preview.runKey.inputDigest === current?.key.inputDigest ? preview : null;
+  // A pending plan or coordinate is not part of the immutable result.
+  const snapshot = !pendingEdit && !stale && preview && current &&
+    preview.record.trialId === req.trialId && preview.record.recordRevision === record.recordRevision &&
+    preview.runKey.trialId === req.trialId && preview.runKey.inputRevision === req.inputRevision &&
+    preview.runKey.runId === req.runId && preview.runKey.runId === current.key.runId &&
+    preview.runKey.inputDigest === current.key.inputDigest ? preview : null;
   useEffect(() => {
-    if (!viewingOutput || !current || snapshot) return;
+    if (!viewingOutput || !current || snapshot || pendingEdit || stale) return;
     let cancelled = false;
-    const live = () => !cancelled && active.current === req && recordRef.current === record && planningRef.current === planning;
+    const live = () => !cancelled && active.current === req && recordRef.current === record &&
+      planningRef.current === planning && edits.version() === editVersion;
     prepareReport(record, req, current, planningRef.current, live).then(next => {
       if (!live()) return;
-      if (next) { previewRef.current = next; setPreview(next); }
-      else setProblem("Текущий расчёт не удалось подтвердить. Проверьте измерения и повторите расчёт.");
+      if (next) {
+        previewRef.current = next;
+        setPreview(next);
+        setProblem(message => message === unconfirmedResult || message === snapshotFailure ? "" : message);
+      } else setProblem(unconfirmedResult);
     }).catch(() => {
-      if (live()) setProblem("Не удалось связать исходные данные и результаты для отчёта.");
+      if (live()) setProblem(snapshotFailure);
     });
     return () => { cancelled = true; };
-  }, [viewingOutput, req, record, planning, current, snapshot]);
+  }, [viewingOutput, req, record, planning, current, snapshot, pendingEdit, stale, edits, editVersion]);
 
   function liveContext(): FormContext {
     return { request: active.current, record: recordRef.current, planning: planningRef.current,
       current, stale, snapshot: previewRef.current, save: local.getSnapshot() };
   }
   const context = { request: req, record, planning, current, stale, snapshot, save: saved };
-  const view = buildFormView(context);
+  const form = buildFormView(pendingEdit ? { ...context, current: null, snapshot: null } : context);
+  const view = pendingEdit ? { ...form, statuses: { ...form.statuses,
+    calculation: { label: "Завершите правку плана", reasons: [pendingEdit] } } } : form;
   const stamp = { trialId: view.trialId, revision: view.revision };
   function dispatch(outcome: Outcome, command?: FormCommand) {
     if (outcome.state === "rejected") { setProblem(outcome.message); return; }
@@ -587,9 +636,9 @@ export function App() {
     const { next } = outcome;
     if (next.planning !== planningRef.current) installPlanning(next.planning);
     storeRecord(next.record);
-    if (next.request !== active.current) {
+    if (next.request !== active.current || !projectionReady(next.record,next.request.inputs,next.planning)) {
       install(next.request);
-      setStale(!!next.stale || busy);
+      setStale(!!next.stale || !!current || busy);
       setCurrent(null);
       setIssue(null);
       setBusy(false);
@@ -598,6 +647,7 @@ export function App() {
     changed();
   }
   function separate() {
+    if (stopSwitch()) return;
     const original = active.current;
     void operate(async () => {
       // Unlike general navigation, changing a measured object never offers discard.
@@ -651,25 +701,39 @@ export function App() {
     return [{ ...item, target }];
   });
   const basis = <Basis context={context} stamp={stamp} choose={s => dispatch(selectBasis(liveContext(), s))}/>;
+  const saveMeasurements = () => onAction({ type:"tool", name:"save" });
+  const workbook = <Workbook key={tab+opening} context={context} local={local} db={database}
+    exportOnly={tab==="T05"} save={saveMeasurements}
+    edits={edits} pendingEdit={pendingEdit}
+    blocked={() => unfinished() || (actionLock.current || unavailable.current ||
+      active.current !== req || recordRef.current !== record || planningRef.current !== planning
+      ? "Данные меняются. Дождитесь завершения операции и повторите сравнение." : "")}
+    installed={(trial,stored)=>{
+      const auto = local.getSnapshot().auto;
+      showTrial(restoreTrial(trial),stored,stored ? undefined :
+        { payload:{trial,runs:[],reports:[]}, generation:local.storageGeneration });
+      if (stored && auto) local.setAuto(true);
+      setStale(!!stored?.payload.runs.length);
+      setImported(stored ? "saved" :
+        "Открыта отдельная несохранённая копия. Сохраните её как новое испытание.");
+    }}/>;
   const editor = <Editor
         key={opening}
-        onCoordinateBuffer={id => { coordinateBuffer.current = id; }}
+        edits={edits}
         planOnly={tab === "T05"} lockedTargets={new Set(record.protocol?.coordinates.map(c => c.positionId))}
         goToPlan={() => go("T05", "propose")}
         planner={tab === "T05" && <div tabIndex={-1} data-ux-target="ends">
-          <Planner reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/>
+          <Planner edits={edits} reservedIds={usedIds.current} req={req} session={planning} change={changePlanForm} commit={commitPlan}/>
         </div>}
-        observations={view.entryMode === "achieved" ? <Coordinates context={context} selected={selected}
-          select={select} change={(direction, repeat, raw) => {
-            const row = req.inputs.positions.find(r => r.positionId === selected) ?? req.inputs.positions[0];
-            if (row) dispatch(applyReading(liveContext(), { ...stamp, entryMode: "achieved",
-              positionId: row.positionId, targetMm: row.targetMm, direction, repeat, raw, sourceUnit: "mm" }));
-          }}/> : view.entryMode ? undefined : <p className="panel">Выберите вид ввода для начала измерений.</p>}
-        onReading={(row, direction, repeat, raw) => {
-          const cell = row.observations[direction].find(o => o.repeat === repeat);
-          if (cell) dispatch(applyReading(liveContext(), { ...stamp, entryMode: "deviation",
-            positionId: row.positionId, targetMm: row.targetMm, direction, repeat, raw, sourceUnit: cell.sourceUnit }));
-        }}
+        observations={<Grid context={context} check={check} run={run} save={saveMeasurements} busy={busy}
+          migrate={() => dispatch(commitReadings(liveContext(),protocolOf(record),req.inputs))}
+          setValue={(i,direction,repeat,raw) => {
+            const row=req.inputs.positions[i], entryMode=view.entryMode;
+            const cell=row.observations[direction].find(o=>o.repeat===repeat);
+            if (entryMode && cell) dispatch(applyReading(liveContext(),{ ...stamp, entryMode,
+              positionId:row.positionId,targetMm:row.targetMm,direction,repeat,raw,
+              sourceUnit:entryMode==="achieved"?"mm":cell.sourceUnit }));
+          }}/>}
         inputs={req.inputs}
         mobile={mobile}
         selected={selected}
@@ -716,7 +780,7 @@ export function App() {
           <div>
             <dt>Вычисление</dt>
             <dd>
-              {busy
+              {pendingEdit ? "Завершите правку плана" : busy
                 ? "Выполняется"
                 : current
                   ? "Выполнено"
@@ -756,20 +820,29 @@ export function App() {
     <button onClick={() => setTool("history")}>История</button>
   </div>;
   const live = () => active.current === req && recordRef.current === record &&
-    planningRef.current === planning && previewRef.current === snapshot && !hasInvalidLabels(record);
+    planningRef.current === planning && previewRef.current === snapshot && edits.version() === editVersion &&
+    !unfinished() && !hasInvalidLabels(record);
   const results = <>
     <div className="section-title">
       <h1>{report ? "Расчётный отчёт" : "Оценка результатов"}</h1>
-      {current && <button className="primary" data-ux-target="report" onClick={() =>
+      {snapshot && <button className="primary" data-ux-target="report" onClick={() =>
         go("T07", report ? "report" : "download", !report)}>
         {report ? "К результатам" : "Перейти к отчёту"}
       </button>}
     </div>
     {controls}
-    {!current ? <section className="panel">
+    {pendingEdit ? <section className="panel">
+      <h2>Проверка плана не завершена</h2>
+      <button onClick={() => go("T05")}>К целевым позициям</button>
+    </section> : !current ? <section className="panel">
       <h2>Нет актуального результата</h2>
-      <p>Откройте измерения и запустите расчёт текущей редакции.</p>
-      <button onClick={() => go("T06")}>К измерениям</button>
+      {record.protocol?.entryMode === "achieved" && !planReady(record, req.inputs, planning) ? <>
+        <p>Проверьте и заново примите план на вкладке 5. Затем вернитесь к измерениям и пересчитайте результат.</p>
+        <button onClick={() => go("T05")}>К целевым позициям</button>
+      </> : <>
+        <p>Откройте измерения и запустите расчёт текущей редакции.</p>
+        <button onClick={() => go("T06")}>К измерениям</button>
+      </>}
     </section> : report ? <>
       {record.protocol && <p className="panel">Демонстрационный PDF содержит основные сведения.
         Для сохранения дополнительных полей скачайте полную резервную копию испытания.</p>}
@@ -800,15 +873,20 @@ export function App() {
         changeMetadata(record.trialId, { view, enabled })} />
       {snapshot && (
         <>
-          <Totals snapshot={snapshot} />
-          <Plot snapshot={snapshot} mode="both" selected={selected} select={select} />
-          <SingleDirection snapshot={snapshot} mode={chartDirection} setMode={setChartDirection} />
-          <PositionTables snapshot={snapshot} />
-          <Method snapshot={snapshot} />
+          <ResultsPanel snapshot={snapshot} selected={selected} select={select} />
+          <details className="panel">
+            <summary>Все позиции и методика</summary>
+            {snapshot.record.protocol?.entryMode === "achieved" && <p>
+              В таблицах приведены отклонения после преобразования. Достигнутые координаты в мм
+              доступны в разделе «Разбор расчёта» под заголовком «Исходная запись и дисперсия».
+            </p>}
+            <PositionTables snapshot={snapshot} />
+            <Method snapshot={snapshot} />
+          </details>
         </>
       )}
     </>}
-    {current && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
+    {current && !pendingEdit && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
     <details className="panel"><summary>Готовность и ограничения</summary><Readiness view={view}/></details>
   </>;
   const titles = { storage: "Сохранение и автосохранение", catalogue: "Мои испытания",
@@ -830,6 +908,8 @@ export function App() {
           extraTools={<button onClick={() => setTool("storage")}>{titles.storage}</button>}
           notice={<>
             <p className="demo-limit">{warning} <span className="revision">Редакция {req.inputRevision}</span></p>
+            {switchWarning && !tool && <p role="alert" className="error">{switchWarning}</p>}
+            {pendingEdit && !switchWarning && tab !== "T05" && tab !== "T06" && <p className="stale">{pendingEdit}</p>}
             {problem && <p role="alert" className="error">{problem}</p>}
             {saved.error && <p className="error" role="alert">{saved.error} <button onClick={() => setTool("storage")}>
               Проверить сохранение</button></p>}
@@ -837,7 +917,7 @@ export function App() {
           </>}
           slots={{
             T05: <>
-              <h1>Целевые позиции</h1>{basis}{controls}
+              <h1>Целевые позиции</h1>{basis}{controls}{workbook}
               <details className="panel"><summary>Основания принятого плана</summary>
                 <PlanRecordInfo plan={plan} status={assessment.planStatus}/>
                 {plan && String(planning.serial) !== plan.request.base.conditionsVersion &&
@@ -851,12 +931,15 @@ export function App() {
             </>,
             T06: <>
               <h1>Измерения</h1>{basis}{controls}
+              {imported && !saved.dirty && <p role="status">Измерения сохранены. Проверьте заполнение перед расчётом.</p>}
+              {imported && !saved.storageVersion && saved.dirty && <p role="status">{imported}</p>}
+              {workbook}
               {view.training && <details className="panel"><summary>Как проверить пример T06</summary>
                 <p>Пять позиций и 50 синтетических измерений. Рассчитайте ось и измените в p03 пятый повтор ↑
                   с 20 на 0. Сравните B и B̄ после пересчёта.</p></details>}
               <button onClick={() => go("T05")}>К целевым позициям</button>
               {editor}
-              {view.entryMode === "deviation" && diagnostics}
+              {view.entryMode && diagnostics}
               {current && <button onClick={() => go("T07")}>К результатам</button>}
             </>,
             T07: results,
@@ -873,7 +956,7 @@ export function App() {
           <p>История доступна для просмотра. Выдача отчёта возможна только для актуального расчёта.</p>
           <TrialHistory runs={saved.history.runs} reports={saved.history.reports} runDates={saved.runDates}/>
         </>}
-        {tool === "files" && <TrialExchange coordinateBuffer={() => coordinateBuffer.current} local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
+        {tool === "files" && <TrialExchange unfinished={unfinished} editVersion={edits.version} local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}
       saveCurrent={() => saveCurrent(false)} install={file => showTrial(restoreTrial(file.payload.trial), file.confirmed, file)}/>}
         {tool === "storage" && <SaveControls state={saved.state} auto={saved.auto} savedAt={saved.savedAt} message={saved.error}
       onCatalogue={() => setTool("catalogue")} autoAvailable={!!record.reportMeta.title?.trim()}
@@ -883,6 +966,7 @@ export function App() {
       hasHistory={saved.history.runs.length > 0 || !!pendingHistory?.runs}
       onLatest={() => openSaved(req.trialId)} onStay={() => {}}
       onFork={() => { void operate(async () => {
+        if (stopSwitch()) return;
         const meta = recordRef.current?.reportMeta;
         if (!meta) return;
         const name = await naming.request(meta);
@@ -890,9 +974,10 @@ export function App() {
         const copy = await local.fork(meta.title?.trim() ? undefined : name);
         if (copy) showTrial(restoreTrial(copy.payload.trial), copy);
       }); }}/>}
+        {switchWarning && <p className="error" role="alert">{switchWarning}</p>}
         {problem && <p className="error" role="alert">{problem}</p>}
       </LocalDialog>}
-      {gate && <EditDialog gate={gate} busy={operationBusy} error={problem || saved.error}
+      {gate && <EditDialog gate={gate} busy={operationBusy} error={switchWarning || problem || saved.error}
         cancel={() => setGate(null)} separate={separate}
         apply={raw => { setGate(null); dispatch(resolveEdit(gate, raw, liveContext())); }}/>}
       {leave && <LeaveTrialDialog busy={operationBusy || saved.state === "saving"} error={saved.error}

@@ -5,6 +5,7 @@ import type { PositionInput } from "../core/contracts";
 import { diagnosticAddress, directionText, directions, fieldId, travelEntry } from "./model";
 
 import { hasEnteredObservations } from "../planning/changes";
+import type { PlanEdits } from "./ux03gPlan/edits";
 import type { PositionEditBlock } from "./planModel";
 import { classify, inspectInputs, type Diagnostic, type Field } from "./inputValidation";
 
@@ -15,23 +16,26 @@ type CellProps<T extends string | null> = Omit<ComponentProps<"input">, "value" 
   status: Field;
   reveal: boolean;
   bufferCoordinate?: boolean;
-  onCoordinateBuffer?(id: string | null): void;
+  coordinateDraft?: { raw?: string; set(raw: string | null): void };
   setEditing: (id?: string) => void;
   value: T;
   onValueChange: (raw: T | string) => void;
   unitCaption?: string;
 };
 
-function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, onCoordinateBuffer, ...props }: CellProps<T>) {
+function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, coordinateDraft, ...props }: CellProps<T>) {
   const before = useRef(value);
-  const [buffer, setBuffer] = useState<string | null>(null);
+  const [standalone, setStandalone] = useState<string | null>(null);
+  const buffer = coordinateDraft ? coordinateDraft.raw ?? null : standalone;
+  const setBuffer = coordinateDraft?.set ?? setStandalone;
   const { id } = status;
   const { state, message } = bufferCoordinate && buffer !== null ? classify(buffer, "mm", true) : status;
 
   function finishCoordinate(commit = true) {
     if (bufferCoordinate && buffer !== null) {
+      if (commit && coordinateDraft && state !== "valid-numeric") return;
       if (commit && buffer !== value) onValueChange(buffer);
-      setBuffer(null); onCoordinateBuffer?.(null);
+      setBuffer(null);
     }
     setEditing(undefined);
   }
@@ -54,10 +58,12 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
         onBlur={(event) => {
           const next = event.relatedTarget;
           if (bufferCoordinate && buffer !== null && next instanceof Element && next.closest("[data-excel-action]")) return;
-          finishCoordinate(!(next instanceof Element && next.closest("[data-trial-action]")));
+          const trialAction = next instanceof Element && next.closest("[data-trial-action]");
+          if (coordinateDraft && trialAction) return;
+          finishCoordinate(!trialAction);
         }}
         onChange={(event) => {
-          if (bufferCoordinate) { setBuffer(event.currentTarget.value); onCoordinateBuffer?.(event.currentTarget.value !== value ? id : null); }
+          if (bufferCoordinate) setBuffer(event.currentTarget.value !== value ? event.currentTarget.value : null);
           else {
             setEditing(id);
             onValueChange(event.currentTarget.value);
@@ -67,7 +73,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
           if (event.key === "Escape") {
             event.preventDefault();
             setEditing(undefined);
-            if (bufferCoordinate) { setBuffer(null); onCoordinateBuffer?.(null); }
+            if (bufferCoordinate) { setBuffer(null); }
             else if (before.current !== value) onValueChange(before.current);
           } else {
             if (event.key === "Enter") {
@@ -112,7 +118,7 @@ interface Props {
   goToPlan?: () => void;
   onReading?: (row: PositionInput, direction: Direction, repeat: number, raw: string | null) => void;
   planner?: ReactNode;
-  onCoordinateBuffer?(id: string | null): void;
+  edits?: PlanEdits;
   bindMissingAxis?: (name: string) => void;
   inputs: AxisInputs;
   mobile: boolean;
@@ -132,7 +138,7 @@ interface Props {
   busy: boolean;
 }
 export function Editor({
-  planner, onCoordinateBuffer, planOnly, observations, lockedTargets, goToPlan, onReading,
+  planner, edits, planOnly, observations, lockedTargets, goToPlan, onReading,
   bindMissingAxis,
   inputs,
   mobile,
@@ -205,14 +211,17 @@ export function Editor({
   }
   function coordinate(row: PositionInput) {
     const id = fieldId(row.positionId, "targetMm");
-    const protectedTarget = hasEnteredObservations(row) || lockedTargets?.has(row.positionId) || historicalIds?.has(row.positionId);
+    const protectedTarget = edits?.raw(row.positionId) !== undefined || hasEnteredObservations(row) || lockedTargets?.has(row.positionId) || historicalIds?.has(row.positionId);
     return (
       <MeasurementCell
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
         status={fields.get(id)!}
         reveal={reviewed}
         setEditing={setEditing}
-        bufferCoordinate={protectedTarget} onCoordinateBuffer={onCoordinateBuffer}
+        bufferCoordinate={protectedTarget}
+        coordinateDraft={edits && protectedTarget ? {
+          raw: edits.raw(row.positionId), set: raw => edits.coordinate(row.positionId,raw),
+        } : undefined}
         aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : protectedTarget ? "coordinate-protection" : undefined}
         aria-label={row.positionId + " координата, мм"}
         value={row.targetMm}
@@ -329,13 +338,13 @@ export function Editor({
         )}
       </section>
       {planner}
-      {planOnly ? <section className="panel">
-        <h2 id="positions" tabIndex={-1} data-ux-target="targets">Цели вручную, мм</h2>
-        <p id="coordinate-protection">Измеренные цели защищены. Чтобы отменить ввод, нажмите Escape.</p>
+      {(planOnly || observations) && <details className="panel" open={planOnly || !rows.length || rows.some(row=>!row.targetMm.trim()) || !!positionBlock}>
+        <summary id={planOnly ? "positions" : "edit-targets"} tabIndex={0} data-ux-target="targets">Цели вручную, мм</summary>
+        <p id="coordinate-protection">Измеренные цели защищены. Enter завершает ввод числа, Escape отменяет правку этого поля. Незавершённый ввод остаётся в памяти до закрытия окна.</p>
         <div className="target-list">{visibleRows.map(row => <div key={row.positionId}>
           <b>{row.positionId}</b> {coordinate(row)}
-          <button onClick={() => remove(row.positionId)}>Удалить {row.positionId}</button>
-          {positionBlock?.positionId === row.positionId && <ProtectionNotice block={positionBlock}/>}
+          <button disabled={edits?.raw(row.positionId) !== undefined} onClick={() => remove(row.positionId)}>Удалить {row.positionId}</button>
+          {positionBlock?.positionId === row.positionId && <ProtectionNotice block={positionBlock} go={planOnly?undefined:goToPlan}/>}
         </div>)}</div>
         <div className="actions">
           {paged && <><button disabled={!firstVisible} onClick={() => select(rows[firstVisible - 1].positionId)}>Назад</button>
@@ -343,7 +352,8 @@ export function Editor({
               onClick={() => select(rows[firstVisible + desktopPageSize].positionId)}>Далее</button></>}
           <button onClick={add}>Добавить позицию</button>
         </div>
-      </section> : observations ?? <section className="panel">
+      </details>}
+      {!planOnly && (observations ?? <section className="panel">
         <div className="section-title">
           <h2 id="positions" tabIndex={-1}>Измеренные отклонения</h2>
         </div>
@@ -490,7 +500,7 @@ export function Editor({
             {busy ? "Выполняется расчёт…" : stale ? "Пересчитать" : "Рассчитать"}
           </button>
         </div>
-      </section>}
+      </section>)}
     </>
   );
 }

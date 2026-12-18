@@ -1,3 +1,4 @@
+import { projectionReady } from "./ux03gMeasurements/projection";
 import { hasInvalidLabels, supported } from "./ux03gData/schema";
 import type { AxisRequest, AxisResult } from "../core/axis";
 import { hasEnteredObservations } from "../planning/changes";
@@ -64,6 +65,7 @@ function failureText(f: Failure) {
 export class LocalSession {
   private view = blank();
   private contentVersion = 0;
+  get storageGeneration() { return this.generation; }
   get fileVersion() { return this.contentVersion; }
 
   filePreview() {
@@ -198,7 +200,8 @@ export class LocalSession {
   }
   completed(result: AxisResult) {
     const request = this.sources?.request;
-    if (!request || !this.sources || !supported(this.sources.record) || hasInvalidLabels(this.sources.record) ||
+    if (!request || !this.sources || !supported(this.sources.record) ||
+        !projectionReady(this.sources.record,request.inputs,this.sources.planning) || hasInvalidLabels(this.sources.record) ||
         result.key.trialId !== request.trialId || result.key.inputRevision !== request.inputRevision ||
         !result.key.inputDigest || this.runs.some(r => r.id === result.key.runId)) return false;
     const epoch = this.epoch;

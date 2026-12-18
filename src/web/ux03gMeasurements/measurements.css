@@ -1,0 +1,33 @@
+.g7 { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.g7 h2 { margin-top:0; }
+.g7 .g7-scroll { overflow:auto; max-width:100%; margin:1rem 0; border:1px solid #96b3c9; border-radius:8px; overscroll-behavior-x:contain; }
+.g7 .g7-scroll table { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; table-layout:auto; font-variant-numeric:tabular-nums; }
+.g7 .g7-scroll :is(td,th) { font-size:.9rem; text-align:center; border:0; border-right:1px solid #b5ccdf; border-bottom:1px solid #b5ccdf; padding:.38rem; }
+.g7 .g7-scroll th { background:#193954; color:#fff; font-weight:600; }
+.g7 .g7-grid tbody th, .g7 .g7-grid thead tr:first-child th:first-child { position:sticky; left:0; z-index:2; width:4.6rem; }
+.g7 .g7-grid thead tr:last-child th { background:#2d526e; }
+.g7 .g7-grid tbody td { padding:2px; background:#d2e9ff; }
+.g7 .g7-grid td:nth-child(odd), .g7 .g7-grid thead tr:last-child th:nth-child(even) { border-right:2px solid #6488a4; }
+.g7 .g7-grid td input { width:6.65rem; min-width:0; font-size:1rem; text-align:center; padding:.4rem .18rem; line-height:1.4; min-height:2.75rem; background:#d2e9ff; color:#103552; border:1px solid transparent; border-radius:4px; scroll-margin-inline:5rem .3rem; }
+.g7 .g7-grid td input:focus { outline:2px solid #00578c; outline-offset:-2px; background:white; }
+.g7 .g7-grid td input[aria-invalid=true] { border-color:#ac321e; background:#fff3ee; }
+.g7 .g7-grid td input:disabled { background:#eff4f8; }
+.g7 .g7-grid small { display:block; }
+.g7 .g7-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; }
+.g7 .g7-tools label { max-width:100%; min-width:0; }
+.g7 .g7-detail, .g7 .g7-summary { background:#edf5fa; padding:.7rem; color:#15344d; border-left:3px solid #17635f; margin:.7rem 0; }
+.g7 .g7-compare { max-height:35vh; }
+.g7 .g7-compare thead { position:sticky; top:0; }
+.g7 .g7-compare td { white-space:pre-wrap; min-width:4rem; max-width:14rem; }
+.g7 .g7-decisions { display:grid; gap:.65rem; min-width:0; margin:.8rem 0; padding:.85rem; border:1px solid #b5ccdf; border-radius:8px; }
+.g7 .g7-decisions label { display:flex; align-items:flex-start; gap:.65rem; line-height:1.45; }
+.g7 .g7-decisions :is(input,select,button), .g7 .g7-tools select { max-width:100%; min-width:0; }
+.g7 .g7-decisions :is([type=checkbox],[type=radio]) { flex:0 0 1.25rem; height:1.25rem; width:1.25rem; min-height:0; margin:.1rem 0; }
+.g7 .g7-decisions [type=file] { display:block; width:100%; }
+.g7 button { white-space:normal; max-width:100%; }
+@media (max-width:480px) {
+  .g7 .g7-grid td input { width:5.65rem; }
+  .g7 .g7-grid tbody th, .g7 .g7-grid thead tr:first-child th:first-child { width:3.7rem; padding-inline:.15rem; white-space:nowrap; font-size:.76rem; }
+  .g7 .g7-decisions { padding:.45rem; }
+  .g7 .g7-decisions label:has(select,input:not([type])) { flex-wrap:wrap; }
+}

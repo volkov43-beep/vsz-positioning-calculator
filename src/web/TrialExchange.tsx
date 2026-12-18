@@ -20,7 +20,8 @@ interface Props {
   database: IndexedTrialRepository;
   hasTrial: boolean;
   openingBlocked: boolean;
-  coordinateBuffer(): string | null;
+  unfinished(): string;
+  editVersion(): number;
   saveCurrent(): Promise<boolean | null>;
   install(opening: FileOpening): void;
 }
@@ -33,7 +34,7 @@ type Download =
 const needsCopy = (target: FileTarget | null) => target && ["different", "deleted", "unreadable"].includes(target.kind);
 const changed = "Редакция или история изменилась. Обновите предпросмотр перед скачиванием.";
 
-export function TrialExchange({ local, database, hasTrial, openingBlocked, coordinateBuffer, saveCurrent, install }: Props) {
+export function TrialExchange({ local, database, hasTrial, openingBlocked, unfinished, editVersion, saveCurrent, install }: Props) {
   const saved = useSyncExternalStore(local.subscribe, local.getSnapshot);
   const [exporting, setExporting] = useState<Download | null>(null);
   const [scope, setScope] = useState<ExportScope>("history");
@@ -47,6 +48,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
   const [message, setMessage] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   const job = useRef<AbortController | null>(null);
+  const openedAt = useRef(editVersion());
   const blocked = useRef(openingBlocked);
   blocked.current = openingBlocked;
   useEffect(() => () => job.current?.abort(), []);
@@ -97,10 +99,9 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
     }
   }
   function ready() {
-    const input = coordinateBuffer();
-    if (input) {
-      setError("Завершите ввод координаты клавишей Enter или отмените правку клавишей Escape.");
-      document.getElementById(input)?.focus();
+    const issue = unfinished();
+    if (issue || openedAt.current !== editVersion()) {
+      setError(issue || "Правки изменились. Закройте и заново откройте файлы испытания.");
       return false;
     }
     return !blocked.current;
@@ -111,7 +112,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
       version = local.fileVersion;
     if (kind !== "template" && !trial) return;
     if (kind === "template" && trial?.record.protocol?.entryMode === "achieved") {
-      setError("Шаблон Excel v1 предназначен для отклонений. Для достигнутых координат используйте полную резервную копию.");
+      setError("Шаблон Excel v1 предназначен для отклонений. Скачайте горизонтальный бланк на вкладке «Целевые позиции».");
       return;
     }
     const preview: Download = kind === "template" ? { kind, version, trial } : { kind, version, trial: trial! };
@@ -140,7 +141,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
   }
   function download(preview: Download, byPlan: boolean) {
     void operate(preview.kind === "json" ? "Формирование JSON…" : "Формирование книги Excel…", async (signal) => {
-      if (preview.version !== local.fileVersion) throw Error(changed);
+      if (!ready() || preview.version !== local.fileVersion) throw Error(changed);
       const source =
         preview.kind !== "template" || byPlan
           ? await local.fileSources(preview.kind !== "template" ? scope : "sources", preview.version)
@@ -181,6 +182,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
       const identity = result.action === "read" ? result.file : result.preview.identity;
       const target = identity ? await inspectFileTarget(database, identity) : null;
       signal.throwIfAborted();
+      if (!ready()) return;
       setCandidate({
         blob,
         version,
@@ -253,7 +255,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
       }
       if (!target && !["new", "offline"].includes(finalTarget.kind))
         throw Error("Не удалось проверить свободную запись для нового черновика. Повторите открытие.");
-      if (blocked.current || coordinateBuffer() || local.getSnapshot().state === "saving")
+      if (!ready() || local.getSnapshot().state === "saving")
         throw Error("Завершите текущую операцию и подтвердите открытие ещё раз.");
       if (local.getSnapshot().dirty && choice !== "discard") {
         setDecision(true);
@@ -311,7 +313,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
       aria-label="Работа с файлами исходных данных"
     >
       <h2>Работа с файлами исходных данных</h2>
-      <p>Подходит также ранее сохранённый файл испытания. Книги обрабатываются на этом устройстве.</p>
+      <p>Подходит также ранее сохранённый файл испытания. Книги обрабатываются на этом устройстве. Здесь доступен Excel v1. Для горизонтальных бланков откройте «Целевые позиции» или «Измерения».</p>
       <div className="local-actions">
         <button disabled={openingBlocked} onClick={() => exportPreview("template")}>
           Скачать шаблон Excel
