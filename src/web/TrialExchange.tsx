@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { trialFilename, type ExportScope, type VerifiedFile } from "../storage/exchange";
 import type { ExcelPreview } from "../excel/workbook";
-import type { StoredPayload } from "../storage/file";
+import { validatePayload, type StoredPayload } from "../storage/file";
 import type { IndexedTrialRepository, LocalTrial } from "../storage/indexedDb";
 import { separateCopy } from "../storage/repository";
 import type { LocalSession } from "./localSession";
@@ -111,6 +111,10 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, unfin
     const trial = exportSummary(local),
       version = local.fileVersion;
     if (kind !== "template" && !trial) return;
+    if (kind !== "template" && local.uncertainty) {
+      setError("JSON и Excel v1 не сохраняют бюджет U и историю. Скачайте полную резервную копию.");
+      return;
+    }
     if (kind === "template" && trial?.record.protocol?.entryMode === "achieved") {
       setError("Шаблон Excel v1 предназначен для отклонений. Скачайте горизонтальный бланк на вкладке «Целевые позиции».");
       return;
@@ -245,7 +249,13 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, unfin
         );
         if (result.action !== "prepare") throw Error("Не удалось подготовить исходники.");
         ({ payload, digest } = result);
-      } else ({ payload, digest } = source.file);
+      } else {
+        ({ payload, digest } = source.file);
+        // Structured clone from the worker removes Object.freeze. Rebuild trusted
+        // current evaluations from the raw trial in the receiving realm too.
+        if (payload.uncertainty) payload=await validatePayload(payload);
+        signal.throwIfAborted();
+      }
       signal.throwIfAborted();
       const finalTarget = await inspectFileTarget(database, { payload, digest });
       signal.throwIfAborted();

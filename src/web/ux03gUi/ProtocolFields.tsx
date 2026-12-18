@@ -5,6 +5,7 @@ import { focusTarget, Go, Readiness, tabs } from "./shared";
 export type ProtocolProps = UiProps & {
   /** Set by the owner after an attempted document action. Clear when replacing a trial. */
   attemptedTrialId?: string;
+  documentNote?: string;
 };
 
 const names: Record<GroupId, string> = {
@@ -195,7 +196,7 @@ export function ProtocolFields(ui: ProtocolProps) {
       <span className="g5-badge" data-status={!view.missing.length ? "confirmed" : "unknown"}
         role="status">Заполнено {4 - view.missing.length}/4 групп</span>
     </div>
-    <p className="g5-lead">Для расчёта сведения можно пропустить. Для PDF и печати заполните группы со звёздочкой.</p>
+    <p className="g5-lead">{ui.documentNote ?? "Для расчёта сведения можно пропустить. Для PDF и печати заполните группы со звёздочкой."}</p>
     <MissingFields {...ui} jump={jump} />
     {!!issues.length && <div className="g5-alert" aria-live="polite">
       <strong>Проверьте значения</strong>

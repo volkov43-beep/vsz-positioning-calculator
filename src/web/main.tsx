@@ -1,3 +1,5 @@
+import { useUncertainty, UHistory } from "./ux03gUncertainty/Integration";
+import { expired, legacyBasis, replayOwner } from "../storage/uncertainty";
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CalculatorShell, Readiness, focusTarget } from "./ux03gUi";
 import { applyFormCommand, applyReading, buildFormView, calculationBlock, canIssue, inputConflict,
@@ -56,6 +58,9 @@ import "./corporate.css";
 import "./trial-workflow.css";
 
 import "./integration.css";
+import { legacyUContext } from "../core/ux03gModes/legacy";
+import { download as saveModeFile } from "./ux03gModes/ModeExcel";
+import { ModeWorkspace } from "./ux03gModes/Workspace";
 
 type Issue = ReturnType<CoreIssue["diagnostic"]>;
 type Destination = { tab: TabId; focus?: string; report?: boolean };
@@ -65,6 +70,7 @@ const unconfirmedResult = "Текущий расчёт не удалось по�
 const snapshotFailure = "Не удалось связать исходные данные и результаты для отчёта.";
 
 export function App() {
+  const [extended,setExtended] = useState(false);
   const [initial] = useState(newForm);
   const destination = useRef<TabId>("T01");
   const [tab, setTab] = useState<TabId>("T01");
@@ -125,6 +131,7 @@ export function App() {
         }
         installPlanning({ ...session, serial, receipt: undefined });
       }
+      if (previous.basisRevision!==next.basisRevision) { setStale(!!current || stale); setCurrent(null); }
       storeRecord(next);
       changed();
       setProblem("");
@@ -256,6 +263,22 @@ export function App() {
     setGate(null);
     issueSource.current = "download";
     go(payload || request.origin.kind === "synthetic" ? "T06" : "T04");
+    // Earlier archives remain historical. Only a fully bound v2 current entry
+    // can reopen, after another replay against this opening and its local version.
+    const entry=payload?.uncertainty?.current;
+    const run=payload?.runs.at(-1);
+    if (entry && run && entry.context.runId===run.runId && payload) {
+      const version=local.fileVersion;
+      const live=()=>version===local.fileVersion && active.current===request && recordRef.current===sources.record &&
+        planningRef.current===sources.planning && local.uncertainty?.current===entry;
+      void replayOwner(payload.trial,run,live).then(data=>{
+        if (!live()) return;
+        install(data.request);
+        setCurrent(data.current);
+        previewRef.current=data.snapshot;
+        setPreview(data.snapshot);
+      }).catch(()=>{if (live()) setProblem("Не удалось подтвердить снимок. Проверьте историю и пересчитайте ось.");});
+    }
   }
   function resetActive() {
     showTrial(newForm());
@@ -582,7 +605,7 @@ export function App() {
   const removeTarget = confirm && typeof confirm === "object" ? confirm.positionId : null;
   const removeInput = req?.inputs.positions.find(row => row.positionId === removeTarget);
   const assessment = assessRecord(record, req.inputs, planning);
-  const viewingOutput = tab === "T07";
+  const viewingOutput = tab === "T07" || tab==="T04";
   // A pending plan or coordinate is not part of the immutable result.
   const snapshot = !pendingEdit && !stale && preview && current &&
     preview.record.trialId === req.trialId && preview.record.recordRevision === record.recordRevision &&
@@ -613,8 +636,33 @@ export function App() {
   }
   const context = { request: req, record, planning, current, stale, snapshot, save: saved };
   const form = buildFormView(pendingEdit ? { ...context, current: null, snapshot: null } : context);
+  const fileVersion=local.fileVersion;
+  const generation=local.storageGeneration;
+  const ledger=local.uncertainty;
+  const u=useUncertainty({
+    tab,snapshot:extended?null:snapshot,ledger,version:saved.storageVersion,
+    blocked:pendingEdit || (stale && !current ? "Измерения изменились. Пересчитайте ось на вкладке 6." : ""),
+    hold:saved.state==="conflict" ? "В другой вкладке изменилась запись." :
+      saved.state==="error" || saved.state==="unavailable" ? saved.error || "Сохранение не подтверждено." : "",
+    busy:busy || operationBusy || saved.state==="saving",go,cycle:record.conditions.fields.cycle??"",
+    save:()=>onAction({ type:"tool",name:"save" }),
+    live:()=>active.current===req && recordRef.current===record && planningRef.current===planning &&
+      edits.version()===editVersion && !unfinished() && previewRef.current===snapshot && !hasInvalidLabels(record) &&
+      local.fileVersion===fileVersion && local.storageGeneration===generation &&
+      local.getSnapshot().storageVersion===saved.storageVersion,
+    async fence(live) {
+      if (!saved.storageVersion) return;
+      const slot=await database.fileSlot(req.trialId);
+      if (!live() || !slot.ok || slot.value.generation!==generation || slot.value.head?.deleted ||
+        slot.value.head?.storageVersion!==saved.storageVersion)
+        throw Error("Изменилась сохранённая версия. Скачайте полную копию и откройте актуальное испытание.");
+    },
+    project:(proof,source,live)=>legacyBasis(context,proof,source,live),
+    commit:next=>{if (!local.editU(ledger,next)) setProblem(expired);}
+  });
+  const shown={...form,statuses:{...form.statuses,uncertainty:{label:u.label,reasons:[]}}};
   const view = pendingEdit ? { ...form, statuses: { ...form.statuses,
-    calculation: { label: "Завершите правку плана", reasons: [pendingEdit] } } } : form;
+    calculation: { label: "Завершите правку плана", reasons: [pendingEdit] } } } : shown;
   const stamp = { trialId: view.trialId, revision: view.revision };
   function dispatch(outcome: Outcome, command?: FormCommand) {
     if (outcome.state === "rejected") { setProblem(outcome.message); return; }
@@ -636,7 +684,8 @@ export function App() {
     const { next } = outcome;
     if (next.planning !== planningRef.current) installPlanning(next.planning);
     storeRecord(next.record);
-    if (next.request !== active.current || !projectionReady(next.record,next.request.inputs,next.planning)) {
+    if (outcome.effect==="correction" || outcome.effect==="conditions" ||
+        next.request !== active.current || !projectionReady(next.record,next.request.inputs,next.planning)) {
       install(next.request);
       setStale(!!next.stale || !!current || busy);
       setCurrent(null);
@@ -873,7 +922,8 @@ export function App() {
         changeMetadata(record.trialId, { view, enabled })} />
       {snapshot && (
         <>
-          <ResultsPanel snapshot={snapshot} selected={selected} select={select} />
+          <ResultsPanel snapshot={snapshot} selected={selected} select={select} uncertainty={u.label} />
+          {u.output}
           <details className="panel">
             <summary>Все позиции и методика</summary>
             {snapshot.record.protocol?.entryMode === "achieved" && <p>
@@ -882,13 +932,24 @@ export function App() {
             </p>}
             <PositionTables snapshot={snapshot} />
             <Method snapshot={snapshot} />
+            <button onClick={async () => {
+              try {
+                const data = await legacyUContext(context,live);
+                if (live()) saveModeFile("UContext-PR-B.json",new TextEncoder().encode(JSON.stringify(data,null,2)),"application/json");
+              } catch (error) {
+                if (live()) setProblem(error instanceof Error ? error.message : "Снимок недоступен.");
+              }
+            }}>Скачать расчётный снимок</button>
           </details>
         </>
       )}
     </>}
     {current && !pendingEdit && !snapshot && !problem && <p role="status">Подготовка результатов…</p>}
+    {!snapshot && !report && u.output}
+    {report && local.uncertainty && <p>Предварительный PDF прежнего формата не содержит бюджет U. Для переноса всех сведений скачайте полную копию.</p>}
     <details className="panel"><summary>Готовность и ограничения</summary><Readiness view={view}/></details>
   </>;
+  if (extended) return <ModeWorkspace back={() => {setExtended(false); go("T05");}}/>;
   const titles = { storage: "Сохранение и автосохранение", catalogue: "Мои испытания",
     files: "Файлы испытания", history: "История испытания" };
   return (
@@ -898,13 +959,13 @@ export function App() {
         <CalculatorShell key={opening} active={tab} view={view} focusId={focusId} onAction={onAction}
           attemptedTrialId={showReportErrors ? req.trialId : undefined} canReturn={!!back.length}
           supplement={tab === "T01" && last ? <LastTrial entry={last} busy={operationBusy}
-            onOpen={() => openSaved(last.trialId)}/> : tab === "T04" && additional.length > 0 ?
+            onOpen={() => openSaved(last.trialId)}/> : tab === "T04" ? <>{u.form}{additional.length > 0 &&
             <details className="g5-card g5-status">
               <summary>Что заполнить или уточнить дополнительно ({additional.length})</summary>
               <ul>{additional.map(item => <li key={item.key}><button className="g5-link" onClick={() => setFocus(item.target)}>
                 {item.label} — {item.reason}
               </button></li>)}</ul>
-            </details> : null}
+            </details>}</> : null}
           extraTools={<button onClick={() => setTool("storage")}>{titles.storage}</button>}
           notice={<>
             <p className="demo-limit">{warning} <span className="revision">Редакция {req.inputRevision}</span></p>
@@ -917,7 +978,14 @@ export function App() {
           </>}
           slots={{
             T05: <>
-              <h1>Целевые позиции</h1>{basis}{controls}{workbook}
+              <h1>Целевые позиции</h1>
+              <div className="g9 g9-entry">
+                <button data-mode="start" disabled={operationBusy || busy} onClick={() => {
+                  if (stopSwitch() || actionLock.current) return;
+                  setExtended(true);
+                }}>Расширенные профили</button>
+                <span>Редакции 2006 и 2016 · длинные и угловые оси. Откроется отдельное испытание.</span>
+              </div>{basis}{controls}{workbook}
               <details className="panel"><summary>Основания принятого плана</summary>
                 <PlanRecordInfo plan={plan} status={assessment.planStatus}/>
                 {plan && String(planning.serial) !== plan.request.base.conditionsVersion &&
@@ -954,6 +1022,7 @@ export function App() {
       onDelete={removeLocal} onClear={clearLocal} confirmAgain={confirmAgain} onConfirmAgainShown={() => setConfirmAgain(null)} onRefresh={() => { void catalogue.refresh(); }}/>}
         {tool === "history" && <>
           <p>История доступна для просмотра. Выдача отчёта возможна только для актуального расчёта.</p>
+          <UHistory ledger={local.uncertainty}/>
           <TrialHistory runs={saved.history.runs} reports={saved.history.reports} runDates={saved.runDates}/>
         </>}
         {tool === "files" && <TrialExchange unfinished={unfinished} editVersion={edits.version} local={local} database={database} hasTrial={!!req} openingBlocked={operationBusy || !!leave}

@@ -41,7 +41,7 @@ function Panel(props: PanelProps) {
       <span><b>Расчёт</b> · Выполнен</span>
       <span><b>Метод</b> · {s.assessment.applicability}</span>
       <span><b>Реквизиты</b> · {doc.filled}/4</span>
-      <span><b>Неопределённость</b> · Не оценена</span>
+      <span><b>Неопределённость</b> · {props.uncertainty??"Не оценена"}</span>
     </div>
     <div className="g8-row">
       <div className="g8-tabs" role="group" aria-label="Представление результатов">
@@ -91,9 +91,8 @@ function Panel(props: PanelProps) {
         </div>
         <div className="g8-card">
           <h3>Расширенная неопределённость</h3>
-          <strong className="g8-warning">U · Не оценена</strong>
-          <p>Бюджет неопределённости в этом профиле не рассчитывается. Для всех 12 показателей
-            значение U отсутствует. Границы ±2s описывают разброс подходов.</p>
+          <strong className="g8-warning">U · {props.uncertainty??"Не оценена"}</strong>
+          <p>Бюджет и оценка по показателям приведены ниже. Границы ±2s описывают разброс подходов.</p>
         </div>
       </div>}
       {screen !== 0 && <button type="button" className="g8-link" onClick={() => show(0)}>← К показателям</button>}

@@ -36,6 +36,7 @@ export async function acceptedPlanTemplate(value: StoredTrial) {
 }
 
 export async function exportWorkbook(payload: StoredPayload, scope: "sources" | "history") {
+  if (payload.uncertainty) throw Error("Excel v1 не хранит бюджет U. Скачайте полную резервную копию.");
   const selected = scope === "history" ? payload : { trial: payload.trial, runs: [], reports: [] };
   checkHistoryBudget(selected);
   const bytes = await serializeTrialFile(selected);

@@ -1,3 +1,4 @@
+import { preservesU } from "./uncertainty";
 import { projectionReady } from "../web/ux03gMeasurements/projection";
 import { changesBinding, readingsChanged, recorded } from "./protocol";
 import { supported } from "../web/ux03gData/schema";
@@ -251,6 +252,9 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
   }
   const previous = target?.payload;
   if (!previous) return conflict;
+  if (!preservesU(previous.uncertainty,next.uncertainty)) return invalid;
+  if (intent.kind!=="save" && intent.kind!=="append-run" &&
+      !equalWire(previous.uncertainty ?? null,next.uncertainty ?? null)) return invalid;
   const sameRuns = equalWire(previous.runs, next.runs);
   const sameReports = equalWire(previous.reports, next.reports);
   // A save can include many local edits since the previous confirmed version.
@@ -360,6 +364,7 @@ export function stateAfterWrite(
 }
 
 export interface TrialHistory {
+  uncertainty?: StoredPayload["uncertainty"];
   runs: StoredPayload["runs"];
   reports: StoredPayload["reports"];
 }

@@ -5,7 +5,7 @@ import { Q, zero } from "../../core/rational";
 import { displayNumber } from "../model";
 
 export type Row = ReportSnapshot["rows"][number];
-export type PanelProps = { snapshot: ReportSnapshot; selected: string; select: (id: string) => void };
+export type PanelProps = { uncertainty?:string; snapshot: ReportSnapshot; selected: string; select: (id: string) => void };
 export const arrow = { down: "↓", up: "↑", both: "↕" };
 export function order(s: ReportSnapshot): ("down" | "up")[] {
   return s.record.presentation.downFirst ? ["down", "up"] : ["up", "down"];

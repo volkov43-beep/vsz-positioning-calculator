@@ -1,3 +1,4 @@
+import { archiveU, withU, type ULedger } from "../storage/uncertainty";
 import { projectionReady } from "./ux03gMeasurements/projection";
 import { hasInvalidLabels, supported } from "./ux03gData/schema";
 import type { AxisRequest, AxisResult } from "../core/axis";
@@ -41,6 +42,7 @@ type Kind = "save" | "append-run" | "fix-report" | "record-issuance";
 interface RunEntry { id: string; ready: Promise<StoredRun>; value?: StoredRun }
 interface Step {
   kind: Kind;
+  uncertainty?: ULedger;
   sources: LocalSources;
   runs: RunEntry[];
   reports: StoredPayload["reports"];
@@ -79,7 +81,16 @@ export class LocalSession {
     const reports = scope === "history" ? this.reports : [];
     const runs = scope === "history" ? await Promise.all(this.runs.map(r => r.ready)) : [];
     if (version !== this.fileVersion) throw new Error("Во время подготовки появились новые данные. Обновите предпросмотр файла.");
-    return { sources, runs, reports };
+    return { sources, runs, reports, ...withU(this.ledger) };
+  }
+
+  private ledger?: ULedger;
+  get uncertainty() { return this.ledger; }
+  editU(expected:ULedger|undefined,next:ULedger) {
+    if (!this.sources || this.ledger!==expected) return false;
+    this.ledger=next;
+    this.enqueue("save");
+    return true;
   }
 
   private confirmedHistory = historyCounts([], []);
@@ -136,6 +147,7 @@ export class LocalSession {
     this.reports = [];
     this.steps = [];
     this.sources = null;
+    this.ledger = undefined;
     this.locked = null;
     this.generation = null;
     this.inFlight = null;
@@ -153,6 +165,7 @@ export class LocalSession {
   open(confirmed: LocalConfirmedTrial) {
     this.reset();
     this.generation = confirmed.generation;
+    this.ledger = confirmed.payload.uncertainty;
     this.sources = restoreTrial(confirmed.payload.trial);
     this.runs = confirmed.payload.runs.map(r => ({ id: r.runId, value: r, ready: Promise.resolve(r) }));
     this.reports = confirmed.payload.reports;
@@ -165,16 +178,17 @@ export class LocalSession {
     this.reset();
     this.sources = sources;
     this.generation = generation;
+    this.ledger = history.uncertainty;
     this.runs = history.runs.map(value => ({ id: value.runId, value, ready: Promise.resolve(value) }));
     this.reports = history.reports;
-    this.steps.push({ kind: "save", sources, runs: this.runs, reports: this.reports });
+    this.steps.push({ kind: "save", uncertainty:this.ledger, sources, runs: this.runs, reports: this.reports });
     this.publish({ ...blank(), state: "dirty", dirty: true, history: this.history() });
   }
 
   private enqueue(kind: Kind, proof?: ReportActionReceipt, preserveSource = false) {
     if (!this.sources) return;
     this.contentVersion++;
-    const step: Step = { kind, sources: this.sources, runs: this.runs, reports: this.reports, proof, preserveSource };
+    const step: Step = { kind, uncertainty:this.ledger, sources: this.sources, runs: this.runs, reports: this.reports, proof, preserveSource };
     const last = this.steps.at(-1);
     if (kind === "save" && last?.kind === "save" && !last.preserveSource && last !== this.locked) this.steps.pop();
     this.steps.push(step);
@@ -194,6 +208,7 @@ export class LocalSession {
         hasEnteredObservations(old) && !hasEnteredObservations(p);
     });
     const inputsChanged = sources.request.inputRevision !== this.sources.request.inputRevision;
+    this.ledger=archiveU(this.ledger);
     this.sources = { ...sources, entryStatus: inputsChanged ? "draft" : sources.entryStatus ?? this.sources.entryStatus };
     if (this.view.auto && !sources.record.reportMeta.title?.trim()) this.setAuto(false);
     this.enqueue("save", undefined, cleared);
@@ -206,6 +221,7 @@ export class LocalSession {
         !result.key.inputDigest || this.runs.some(r => r.id === result.key.runId)) return false;
     const epoch = this.epoch;
     const entry: RunEntry = { id: result.key.runId, ready: captureRun(result) };
+    this.ledger=archiveU(this.ledger);
     this.runs = [...this.runs, entry];
     this.view = { ...this.view, runDates: { ...this.view.runDates, [entry.id]: new Date().toISOString() } };
     entry.ready.then(value => {
@@ -245,7 +261,7 @@ export class LocalSession {
     const { request, record, planning, entryStatus } = step.sources;
     const [trial, runs] = await Promise.all([captureTrial(request, record, planning, entryStatus),
       Promise.all(step.runs.map(r => r.ready))]);
-    return { trial, runs, reports: step.reports };
+    return { trial, runs, reports: step.reports, ...withU(step.uncertainty) };
   }
 
   private failed(f: Failure) {

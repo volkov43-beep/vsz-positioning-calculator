@@ -1,0 +1,45 @@
+.u-lab {max-width:1270px;margin:auto;padding:0 30px 30px}
+.u-lab .u-brand {display:flex;align-items:center;gap:18px;padding:16px 0;border-bottom:1px solid #cbd8e5}
+.u-lab .u-brand strong {font-size:26px;letter-spacing:-1.5px;color:#c9291c;line-height:1;font-weight:800}
+.u-lab .u-brand span {padding-left:18px;border-left:1px solid #b5c5d6;font-weight:600}
+.u-lab .u-brand b {margin-left:auto;font-size:13px;color:#405c76}
+.u-lab .u-title {padding:25px 0 18px}
+.u-lab h1 {font-size:clamp(25px,3.3vw,38px);line-height:1.16;letter-spacing:-1px}
+.u-lab .u-title p {margin-top:8px;color:#4a637b}
+.u-lab .u-context,.u-lab .u-card {background:white;border:1px solid var(--line);border-radius:13px}
+.u-lab .u-context {display:grid;grid-template-columns:1.6fr .75fr 1fr .85fr 1.1fr;align-items:center;gap:14px;padding:15px 20px}
+.u-lab .u-context b,.u-lab .u-context small {display:block}
+.u-lab .u-context b {margin-top:6px;font-size:16px}
+.u-lab .u-context>div {border-left:1px solid var(--line);padding-left:16px}
+.u-lab .u-passport {font-size:13px;color:#3c5c79;border-top:0;margin-bottom:5px}
+.u-lab .u-passport p {padding-bottom:6px}
+.u-lab .u-layout {display:grid;grid-template-columns:minmax(0, .93fr) minmax(0,1.07fr);gap:20px;align-items:start}
+.u-lab .u-card {padding:22px}
+.u-lab .u-samples {background:#edf4fb;border-radius:9px;padding:14px;margin:16px 0}
+.u-lab .u-samples p {font-size:14px;margin:1px 0 10px}
+.u-lab .u-go {border-top:1px solid var(--line);padding-top:16px}
+.u-lab .u-go a {font-size:14px;color:var(--blue);margin-left:auto}
+.u-lab .u-message {margin:10px 0;font-size:14px;color:#3d556d}
+.u-lab .u-backup p,.u-lab .u-backup label {font-size:14px;margin:8px 0}
+.u-lab footer {color:#52667b;font-size:14px;padding:18px 0}
+@media(max-width:1000px) {
+ .u-lab {padding:0 16px 16px}
+ .u-lab .u-context {grid-template-columns:1fr 1fr 1fr 1fr}
+ .u-lab .u-context label {grid-column:1/-1}
+ .u-lab .u-card {padding:15px}
+}
+@media(max-width:860px) {
+ .u-lab .u-layout {grid-template-columns:1fr;gap:14px}
+ .u-lab .u-brand span {display:none}
+ .u-lab .u-context {grid-template-columns:1fr 1fr;padding:12px;gap:10px}
+ .u-lab .u-context>div {border:0;padding:0}
+ .u-lab .u-context b {font-size:14px;margin-top:1px}
+ .u-lab .u-title {padding:18px 0 14px}
+ .u-lab .u-title p {font-size:13px}
+}
+@media(max-width:430px) {
+ .u-lab {padding:0 9px 12px}
+ .u-lab .u-card {padding:12px}
+ .u-lab .u-samples {padding:10px}
+ .u-lab .u-go a {margin-left:0}
+}

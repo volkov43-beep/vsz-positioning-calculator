@@ -1,3 +1,4 @@
+import { wireU, reviewU, type ULedger } from "./uncertainty";
 import { supported } from "../web/ux03gData/schema";
 import type { AxisResult } from "../core/axis";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
@@ -8,6 +9,7 @@ import { readTrial, restoreTrial, type StoredTrial } from "./trial";
 import { fail, id, list, object } from "./validation";
 
 export interface StoredPayload {
+  uncertainty?: ULedger;
   trial: StoredTrial;
   runs: StoredRun[];
   reports: StoredReport[];
@@ -24,7 +26,7 @@ function linkInputs(digests: Map<number, string>, ref: { inputRevision: number; 
 
 /** The caller owns this tree exclusively during validation, including across async digests. */
 async function readPayload(value: unknown): Promise<StoredPayload> {
-  const p = object(value, "payload", ["trial", "runs", "reports"]);
+  const p = object(value, "payload", ["trial", "runs", "reports"], ["uncertainty"]);
   const trial = await readTrial(p.trial);
   const runs: StoredRun[] = [];
   const reports: StoredReport[] = [];
@@ -77,18 +79,20 @@ async function readPayload(value: unknown): Promise<StoredPayload> {
     reportIds.add(report.reportId);
     reports.push(report);
   }
+  if (Object.hasOwn(p,"uncertainty")) return {trial,runs,reports,uncertainty:await reviewU(p.uncertainty,{trial,runs})};
   return { trial, runs, reports };
 }
 
 /** Capture a plain, bounded wire candidate synchronously before the first await. */
 export function validatePayload(value: unknown): Promise<StoredPayload> {
-  return readPayload(JSON.parse(canonicalFileJson(value)));
+  return readPayload(JSON.parse(canonicalFileJson(wireU(value))));
 }
 
 /** Local extensions are never silently dropped or smuggled into a public v1 archive. */
 export function v1Limitations(payload: StoredPayload): string[] {
   const p = payload.trial.protocol;
   const reasons: string[] = [];
+  if (payload.uncertainty) reasons.push("бюджет U, его основания и история");
   if (p) {
     reasons.push("выбор редакции и вида ввода");
     if (p.imports) reasons.push("первичные книги и история импорта");
