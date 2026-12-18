@@ -1,3 +1,4 @@
+import { impactOf, supported, type Protocol } from "./ux03gData/schema";
 import type { AxisInputs, AxisRequest } from "../core/axis";
 import { canonicalSnapshot } from "../core/snapshot";
 import { hasEnteredObservations } from "../planning/changes";
@@ -11,6 +12,7 @@ export interface ViewOptions {
   downFirst: boolean; showObservations: boolean; showMeanBoth: boolean;
 }
 export interface TrialRecord {
+  protocol?: Protocol;
   trialId: string;
   recordRevision: string;
   createdAt: string;
@@ -59,10 +61,15 @@ export function updateRecord(record: TrialRecord, inputs: AxisInputs, change: Me
   if (!f) throw Error("Неизвестное поле записи.");
   const old = fieldValue(record, f);
   if (old === change.value) return record;
-  if (f.identity && inputs.positions.some(hasEnteredObservations) && (old.trim() || !change.sameObject))
+  const measured = inputs.positions.some(hasEnteredObservations) ||
+    record.protocol?.coordinates.some(c => c.raw !== "" && c.raw !== null);
+  const physical = impactOf(f) === "identity" || impactOf(f) === "correction";
+  const bound = old.trim() && !(f.kind === "fact" && old === "unknown");
+  if (measured && physical && (bound || !change.sameObject))
     throw Error("В испытании есть измерения. Идентичность станка, измерительной цепи и знак закреплены за этой записью. Для другого объекта начните новое испытание.");
   if (f.area === "conditions")
-    return revise({ ...record, conditions: { ...record.conditions, fields: { ...record.conditions.fields, [f.key]: change.value } } }, "engineering");
+    return revise({ ...record, conditions: { ...record.conditions, fields: { ...record.conditions.fields, [f.key]: change.value } } },
+      impactOf(f) === "uncertainty" ? "description" : "engineering");
   return revise({ ...record, [f.area]: { ...record[f.area], [f.key]: change.value } }, f.area === "reportMeta" || f.key === "machineNote" || f.key === "year" ? "description" : "engineering");
 }
 
@@ -159,7 +166,7 @@ export function missingAtRun(review: RecordAssessment, record: TrialRecord) {
 
 export function capturePreview(record: TrialRecord, request: AxisRequest, result: Success, planning: PlanSession) {
   const k = result.key;
-  if (record.trialId !== request.trialId || k.trialId !== request.trialId || k.inputRevision !== request.inputRevision ||
+  if (!supported(record) || record.trialId !== request.trialId || k.trialId !== request.trialId || k.inputRevision !== request.inputRevision ||
       k.runId !== request.runId || !k.inputDigest || canonicalSnapshot(request.origin) !== canonicalSnapshot(result.origin) || canonicalSnapshot(request.inputs) !== canonicalSnapshot(result.inputSnapshot))
     throw Error("Для предпросмотра нужен актуальный расчёт этого испытания.");
   return structuredClone({ reportId: crypto.randomUUID(), generatedAt: new Date().toISOString(),

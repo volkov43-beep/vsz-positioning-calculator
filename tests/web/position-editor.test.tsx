@@ -19,7 +19,8 @@ function click(label: string) {
   act(() => { button.focus(); button.click(); });
 }
 function field(id: string) {
-  const element = document.getElementById(id);
+  const element = id.startsWith("meta-") ? document.querySelector('[data-ux-target="' + id.slice(5) + '"]')
+    : document.getElementById(id);
   if (!(element instanceof HTMLInputElement)) throw Error("Missing input " + id);
   return element;
 }
@@ -35,14 +36,32 @@ function key(input: HTMLInputElement, value: string) {
 }
 function revision() { return document.querySelector(".revision")!.textContent; }
 
+function button(selector: string) {
+  const b = document.querySelector<HTMLButtonElement>(selector)!;
+  act(() => { b.focus(); b.click(); });
+}
+function tab(id: number) { button('[data-tab="T0' + id + '"]'); }
+function tool(label: string) {
+  button('[aria-label="Действия с испытанием"]');
+  click(label);
+}
+function choose(index: number, value: string) {
+  const select = document.querySelectorAll("select")[index];
+  act(() => { select.value = value; select.dispatchEvent(new Event("change", { bubbles: true })); });
+}
 function homeDiscardingUnsavedChanges() {
-  click("Начало");
+  tool("Новое испытание");
   if (document.querySelector("dialog.local-dialog[open]")) click("Отказаться от несохранённых правок");
 }
 
 beforeEach(() => {
   homeDiscardingUnsavedChanges();
-  click("Новый расчёт");
+  tab(6);
+  expect(revision()).toBe("Редакция 1");
+  choose(0, "2006");
+  expect(revision()).toBe("Редакция 2");
+  choose(1, "deviation");
+  expect(revision()).toBe("Редакция 3");
 });
 
 it("accepts direct target edits and confirms deletion of an empty position by ID", () => {
@@ -77,18 +96,18 @@ it.each(["-0,00100", "abc", "1e-", "0"])("rejects a move and removal through the
 it("commits equivalent spelling once on blur and discards an unfinished target on Escape", () => {
   const target = field("p03-targetMm"), observed = field("p03-raw-up-5");
   write(target,"40.0"); write(observed,"-0,00100");
-  expect(revision()).toBe("Редакция 3");
+  expect(revision()).toBe("Редакция 5");
   write(target,"4e"); key(target,"Escape");
-  expect(target.value).toBe("40.0"); expect(revision()).toBe("Редакция 3");
+  expect(target.value).toBe("40.0"); expect(revision()).toBe("Редакция 5");
   write(target,"40.00"); act(() => target.blur());
-  expect(revision()).toBe("Редакция 4"); expect(target.value).toBe("40.00");
+  expect(revision()).toBe("Редакция 6"); expect(target.value).toBe("40.00");
   expect(observed.value).toBe("-0,00100");
   act(() => { target.focus(); target.blur(); });
-  expect(revision()).toBe("Редакция 4");
+  expect(revision()).toBe("Редакция 6");
 });
 
 it("keeps all ten original records on a failed direct move of a T06 position", () => {
-  click("Начало"); click("Загрузить пример T06");
+  tool("Учебный пример"); click("Отказаться от несохранённых правок");
   const records = [...document.querySelectorAll<HTMLInputElement>('[id^="p03-raw-"]')];
   const before = records.map(input => input.value);
   const target = field("p03-targetMm");
@@ -137,15 +156,17 @@ it("requires explicit assignment of a missing axis and keeps it bound while obse
 
 it("retains report metadata through navigation and resets it for a new trial, including T06", () => {
   const old = revision();
+  tab(4);
   write(field("meta-title"),"Контроль оси");
   write(field("meta-serial"),"СИН-01");
   expect(revision()).toBe(old);
-  click("Начало"); click("Остаться в испытании");
-  click("Мои испытания"); click("Испытание");
+  tool("Новое испытание"); click("Остаться в испытании");
+  click("Мои испытания"); click("Закрыть");
   expect(field("meta-title").value).toBe("Контроль оси");
-  homeDiscardingUnsavedChanges(); click("Загрузить пример T06");
+  homeDiscardingUnsavedChanges(); tool("Учебный пример"); tab(4);
   expect(field("meta-title").value).toBe("");
   expect(field("meta-serial").value).toBe("");
   expect(field("meta-date").value).toBe("");
+  tab(6);
   expect(field("p03-raw-up-5").value).toBe("20");
 });

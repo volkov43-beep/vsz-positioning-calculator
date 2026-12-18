@@ -1,3 +1,4 @@
+import { supported } from "../web/ux03gData/schema";
 import { demoProfile } from "../core/contracts";
 import type { AxisRequest } from "../core/axis";
 import { snapshotDigest } from "../core/snapshot";
@@ -25,6 +26,7 @@ export function emptyTemplate() { return book("template", blankProjection()); }
 export async function acceptedPlanTemplate(value: StoredTrial) {
   // Own a validated snapshot. readTrial verifies the accepted request, actual coordinates, IDs and receipt.
   const trial = await readTrial(structuredClone(value));
+  if (!supported(trial)) fail("План", "Шаблон Excel v1 предназначен для отклонений профиля 2006.", "FILE_VERSION");
   if (!trial.planning.accepted) fail("План", "Сначала примените план или скачайте пустой шаблон.");
   const visible = blankProjection();
   for (const f of fieldsV1.filter(f => f.area === "axis" || f.area === "planning"))

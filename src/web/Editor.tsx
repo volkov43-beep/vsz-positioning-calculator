@@ -89,7 +89,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
   );
 }
 
-function ProtectionNotice({ block }: { block: PositionEditBlock }) {
+function ProtectionNotice({ block, go }: { block: PositionEditBlock; go?: () => void }) {
   return <div className="field-note protection-notice">
     <p role="alert" id="position-block-message"><strong>{block.positionId}.</strong>{" "}
       {block.reason === "remove"
@@ -99,13 +99,18 @@ function ProtectionNotice({ block }: { block: PositionEditBlock }) {
           : "Исходная координата сохранена. При введённых измерениях можно изменить только написание того же значения в мм. Проверьте изменение цели в планировщике."}
     </p>
     {block.reason !== "historical" &&
-      <button onClick={() => document.getElementById("plan-propose")?.focus()}>К планировщику позиций</button>}
+      <button onClick={go ?? (() => document.getElementById("plan-propose")?.focus())}>К планировщику позиций</button>}
   </div>;
 }
 
 const coordinateLabel = { empty: "нет", editing: "ввод", "valid-numeric": "есть", "invalid-format": "ошибка", "numeric-rejected": "отказ" };
 
 interface Props {
+  planOnly?: boolean;
+  observations?: ReactNode;
+  lockedTargets?: ReadonlySet<string>;
+  goToPlan?: () => void;
+  onReading?: (row: PositionInput, direction: Direction, repeat: number, raw: string | null) => void;
   planner?: ReactNode;
   onCoordinateBuffer?(id: string | null): void;
   bindMissingAxis?: (name: string) => void;
@@ -127,7 +132,7 @@ interface Props {
   busy: boolean;
 }
 export function Editor({
-  planner, onCoordinateBuffer,
+  planner, onCoordinateBuffer, planOnly, observations, lockedTargets, goToPlan, onReading,
   bindMissingAxis,
   inputs,
   mobile,
@@ -148,7 +153,7 @@ export function Editor({
 }: Props) {
   const rows = inputs.positions;
   const [unboundName, setUnboundName] = useState("");
-  const axisBound = rows.some(hasEnteredObservations);
+  const axisBound = rows.some(hasEnteredObservations) || !!lockedTargets?.size;
   const [editing, setEditing] = useState<string>();
   const [decimalKeys, setDecimalKeys] = useState(true);
   const [reviewed, setReviewed] = useState(false);
@@ -200,7 +205,7 @@ export function Editor({
   }
   function coordinate(row: PositionInput) {
     const id = fieldId(row.positionId, "targetMm");
-    const protectedTarget = hasEnteredObservations(row) || historicalIds?.has(row.positionId);
+    const protectedTarget = hasEnteredObservations(row) || lockedTargets?.has(row.positionId) || historicalIds?.has(row.positionId);
     return (
       <MeasurementCell
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
@@ -212,7 +217,7 @@ export function Editor({
         aria-label={row.positionId + " координата, мм"}
         value={row.targetMm}
         onKeyDown={e => {
-          if (paged && e.shiftKey && e.key === "Tab" && row === visibleRows[0])
+          if (!planOnly && paged && e.shiftKey && e.key === "Tab" && row === visibleRows[0])
             focusAcrossPage(e, firstVisible - 1, "raw");
         }}
         placeholder="мм"
@@ -265,7 +270,7 @@ export function Editor({
         value={obs.raw}
         placeholder="—"
         onKeyDown={(e) => move(e, row, d, repeat)}
-        onValueChange={(raw) =>
+        onValueChange={(raw) => onReading ? onReading(row, d, repeat, raw) :
           edit(row.positionId, (old) => ({
             ...old,
             observations: {
@@ -288,7 +293,7 @@ export function Editor({
           <label>
             <span>Ось <b className="required-mark" aria-hidden="true">*</b></span>
             <input
-              id="axis"
+              id="axis" data-ux-target="axis"
               aria-label="Ось"
               readOnly={axisBound && !!inputs.axis.name.trim()}
               aria-required="true"
@@ -306,7 +311,7 @@ export function Editor({
             <label>
               Полный ход, мм
               <input
-                id="fullTravelMm"
+                id="fullTravelMm" data-ux-target="travel"
                 aria-invalid={travel.state === "invalid" || travel.state === "nonpositive"}
                 aria-describedby={travel.hint ? "travel-purpose travel-hint" : "travel-purpose"}
                 value={inputs.axis.fullTravelMm ?? ""}
@@ -324,7 +329,21 @@ export function Editor({
         )}
       </section>
       {planner}
-      <section className="panel">
+      {planOnly ? <section className="panel">
+        <h2 id="positions" tabIndex={-1} data-ux-target="targets">Цели вручную, мм</h2>
+        <p id="coordinate-protection">Измеренные цели защищены. Чтобы отменить ввод, нажмите Escape.</p>
+        <div className="target-list">{visibleRows.map(row => <div key={row.positionId}>
+          <b>{row.positionId}</b> {coordinate(row)}
+          <button onClick={() => remove(row.positionId)}>Удалить {row.positionId}</button>
+          {positionBlock?.positionId === row.positionId && <ProtectionNotice block={positionBlock}/>}
+        </div>)}</div>
+        <div className="actions">
+          {paged && <><button disabled={!firstVisible} onClick={() => select(rows[firstVisible - 1].positionId)}>Назад</button>
+            <button disabled={firstVisible + desktopPageSize >= rows.length}
+              onClick={() => select(rows[firstVisible + desktopPageSize].positionId)}>Далее</button></>}
+          <button onClick={add}>Добавить позицию</button>
+        </div>
+      </section> : observations ?? <section className="panel">
         <div className="section-title">
           <h2 id="positions" tabIndex={-1}>Измеренные отклонения</h2>
         </div>
@@ -371,7 +390,7 @@ export function Editor({
             Удалить {p?.positionId ?? "позицию"}
           </button>
         </div>
-        {positionBlock?.reason === "remove" && <ProtectionNotice block={positionBlock} />}
+        {positionBlock?.reason === "remove" && <ProtectionNotice block={positionBlock} go={goToPlan} />}
         {problems.length > 0 && <div className="validation-tools">
           <button onClick={nextProblem}>К следующему незаполненному или ошибочному полю</button>
           {reviewed && <details>
@@ -403,7 +422,7 @@ export function Editor({
                 <span><span className="position-id">{p.positionId}</span> Координата, мм <b className="required-mark" aria-hidden="true">*</b></span>
                 {coordinate(p)}
               </label>
-              {positionBlock && coordinateNotice(p) && <ProtectionNotice block={positionBlock} />}
+              {positionBlock && coordinateNotice(p) && <ProtectionNotice block={positionBlock} go={goToPlan} />}
               {directions.map((d) => (
                 <fieldset key={d}>
                   <legend>{directionText[d]} · отклонения{hasMmObservations ? "" : ", мкм"} <b className="required-mark" aria-hidden="true">*</b></legend>
@@ -455,7 +474,7 @@ export function Editor({
                         repeats.map((repeat) => <td key={d + repeat}>{cell(row, d, repeat)}</td>),
                       )}
                     </tr>
-                    {positionBlock && coordinateNotice(row) && <tr><td colSpan={12}><ProtectionNotice block={positionBlock} /></td></tr>}
+                    {positionBlock && coordinateNotice(row) && <tr><td colSpan={12}><ProtectionNotice block={positionBlock} go={goToPlan} /></td></tr>}
                   </Fragment>
                 ))}
               </tbody>
@@ -471,7 +490,7 @@ export function Editor({
             {busy ? "Выполняется расчёт…" : stale ? "Пересчитать" : "Рассчитать"}
           </button>
         </div>
-      </section>
+      </section>}
     </>
   );
 }

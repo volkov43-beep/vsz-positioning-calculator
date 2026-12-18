@@ -59,7 +59,7 @@ def restored_editor(page):
     target = page.get_by_role("textbox", name=f"{position} координата, мм", exact=True)
     target.fill("300")
     page.get_by_role("button", name="Сохранить испытание", exact=True).click()
-    page.locator(".local-save-status[data-state=saved]").wait_for()
+    page.locator(".g5-context [role=status]", has_text="Сохранено").wait_for()
     result = persisted()
     assert result["revision"] == opened["revision"] + 1 and result["coords"] == opened["target"]
     assert [o["repeat"] for o in result["up"]] == [5, 4, 3, 2, 1]

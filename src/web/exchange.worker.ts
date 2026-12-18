@@ -1,5 +1,5 @@
-import { readExchangeFile, type ExportScope, type FileSources, type VerifiedFile } from "../storage/exchange";
-import { checkFileSize } from "../storage/json";
+import { describeFile, readRecovery, writeRecovery, writeExchangeFile, readExchangeFile, type ExportScope, type FileSources, type VerifiedFile } from "../storage/exchange";
+import { checkFileSize, parseJsonBytes } from "../storage/json";
 import { CoreIssue } from "../core/diagnostics";
 import { snapshotDigest } from "../core/snapshot";
 import { captureTrial } from "../storage/trial";
@@ -22,9 +22,10 @@ export type ExchangeCommand =
   | { action: "read"; file: File }
   | { action: "prepare"; file: File; decision: ImportDecision }
   | { action: "template"; source?: FileSources["sources"] }
+  | { action: "backup" | "json"; source: FileSources }
   | { action: "write"; source: FileSources; scope: ExportScope };
 export type ExchangeReply =
-  | { action: "read"; file: VerifiedFile }
+  | { action: "read"; recovery?: boolean; file: VerifiedFile }
   | { action: "preview"; preview: ExcelPreview }
   | { action: "prepare"; payload: StoredPayload; digest: string }
   | { action: "write"; blob: Blob }
@@ -36,18 +37,32 @@ async function process(command: ExchangeCommand): Promise<ExchangeReply> {
     const model = command.source ? await acceptedPlanTemplate(await capture(command.source)) : emptyTemplate();
     return { action: "write", blob: await writeWorkbook(model) };
   }
+  if (command.action === "backup" || command.action === "json") {
+    const { sources, runs, reports } = command.source;
+    const bytes = command.action === "backup"
+      ? await writeRecovery({ trial: await capture(sources), runs, reports })
+      : await writeExchangeFile(command.source);
+    if (command.action === "backup") await readRecovery(bytes);
+    else await readExchangeFile(bytes);
+    return { action: "write", blob: new Blob([new Uint8Array(bytes)], { type: "application/json" }) };
+  }
   if (command.action === "write") {
     const { sources, runs, reports } = command.source;
     const model = await exportWorkbook({ trial: await capture(sources), runs, reports }, command.scope);
     return { action: "write", blob: await writeWorkbook(model) };
   }
+  if (!("file" in command)) throw Error("Неизвестная команда.");
   const { file } = command;
   checkFileSize(file.size);
   if (!/\.(xlsx|json)$/i.test(file.name)) fail("Файл", "Выберите книгу XLSX или сохранённый файл испытания.");
   const signature = new Uint8Array(await file.slice(0, 4).arrayBuffer());
   if (![80, 75, 3, 4].every((byte, i) => signature[i] === byte)) {
     if (command.action !== "read") fail("Файл", "Формат изменился после предпросмотра.");
-    return { action: "read", file: await readExchangeFile(new Uint8Array(await file.arrayBuffer())) };
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const envelope = parseJsonBytes(bytes);
+    if (envelope && typeof envelope === "object" && "format" in envelope && envelope.format === "vsz-local-recovery")
+      return { action: "read", recovery: true, file: await describeFile(await readRecovery(bytes)) };
+    return { action: "read", file: await readExchangeFile(bytes) };
   }
   bound(file.size, limits.fileBytes, "XLSX");
   const workbook = await readWorkbook(new Uint8Array(await file.arrayBuffer()));

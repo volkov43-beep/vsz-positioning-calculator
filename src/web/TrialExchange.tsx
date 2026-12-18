@@ -24,12 +24,12 @@ interface Props {
   saveCurrent(): Promise<boolean | null>;
   install(opening: FileOpening): void;
 }
-type ImportSource = { type: "json"; file: VerifiedFile } | { type: "excel"; preview: ExcelPreview };
+type ImportSource = { type: "json"; recovery?: boolean; file: VerifiedFile } | { type: "excel"; preview: ExcelPreview };
 type Candidate = { blob: File; source: ImportSource; target: FileTarget | null; version: number };
 type ExportPreview = NonNullable<ReturnType<typeof exportSummary>>;
 type Download =
   | { kind: "template"; version: number; trial: ExportPreview | null }
-  | { kind: "trial"; version: number; trial: ExportPreview };
+  | { kind: "trial" | "json"; version: number; trial: ExportPreview };
 const needsCopy = (target: FileTarget | null) => target && ["different", "deleted", "unreadable"].includes(target.kind);
 const changed = "Редакция или история изменилась. Обновите предпросмотр перед скачиванием.";
 
@@ -70,7 +70,8 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
           scope === "history";
         setError(
           (fullLimit ? "Полное испытание превышает допустимый объём книги. Можно выбрать «Только исходные данные». " : "") +
-            detail +
+            detail + (e instanceof Error && e.message.startsWith("FILE_VERSION") && exporting
+              ? " Выберите «Скачать полную резервную копию» в разделе файлов." : "") +
             " Текущая работа остаётся открытой.",
         );
       }
@@ -108,7 +109,11 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
     if (job.current || !ready()) return;
     const trial = exportSummary(local),
       version = local.fileVersion;
-    if (kind === "trial" && !trial) return;
+    if (kind !== "template" && !trial) return;
+    if (kind === "template" && trial?.record.protocol?.entryMode === "achieved") {
+      setError("Шаблон Excel v1 предназначен для отклонений. Для достигнутых координат используйте полную резервную копию.");
+      return;
+    }
     const preview: Download = kind === "template" ? { kind, version, trial } : { kind, version, trial: trial! };
     setExporting(preview);
     setError("");
@@ -119,24 +124,39 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
     }
     if (kind === "template" && !trial?.planning.accepted && !refresh) download(preview, false);
   }
+  function backup() {
+    if (!ready()) return;
+    const version = local.fileVersion;
+    void operate("Проверка полной копии и истории…", async signal => {
+      const source = await local.fileSources("history", version);
+      const result = await processFile({ action: "backup", source }, signal);
+      signal.throwIfAborted();
+      if (result.action !== "write" || version !== local.fileVersion || !ready()) throw Error(changed);
+      const req = source.sources.request;
+      downloadTrial(result.blob, trialFilename(req.inputs.axis.name, req.inputRevision)
+        .replace(".vsz-trial.json", ".vsz-local-recovery.json"));
+      setMessage("Полная резервная копия одного испытания проверена и передана браузеру.");
+    });
+  }
   function download(preview: Download, byPlan: boolean) {
-    void operate("Формирование книги Excel…", async (signal) => {
+    void operate(preview.kind === "json" ? "Формирование JSON…" : "Формирование книги Excel…", async (signal) => {
       if (preview.version !== local.fileVersion) throw Error(changed);
       const source =
-        preview.kind === "trial" || byPlan
-          ? await local.fileSources(preview.kind === "trial" ? scope : "sources", preview.version)
+        preview.kind !== "template" || byPlan
+          ? await local.fileSources(preview.kind !== "template" ? scope : "sources", preview.version)
           : null;
       signal.throwIfAborted();
       const result = await processFile(
         preview.kind === "template"
           ? { action: "template", source: byPlan ? source?.sources : undefined }
-          : { action: "write", source: source!, scope },
+          : preview.kind === "json" ? { action: "json", source: source! } : { action: "write", source: source!, scope },
         signal,
       );
       signal.throwIfAborted();
-      if (result.action !== "write" || preview.version !== local.fileVersion || coordinateBuffer()) throw Error(changed);
+      if (result.action !== "write" || preview.version !== local.fileVersion || !ready()) throw Error(changed);
       const request = preview.trial?.request;
       const name =
+        preview.kind === "json" && request ? trialFilename(request.inputs.axis.name, request.inputRevision) :
         preview.kind === "trial" && request
           ? trialFilename(request.inputs.axis.name, request.inputRevision).replace(".vsz-trial.json", ".xlsx")
           : byPlan
@@ -144,7 +164,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
             : "VSZ_Шаблон_испытания.xlsx";
       downloadTrial(result.blob, name);
       setExporting(null);
-      setMessage("Книга Excel передана браузеру для скачивания.");
+      setMessage(preview.kind === "json" ? "Файл JSON передан браузеру." : "Книга Excel передана браузеру для скачивания.");
     });
   }
   function selectFile(blob: File) {
@@ -165,7 +185,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
         blob,
         version,
         target,
-        source: result.action === "read" ? { type: "json", file: result.file } : { type: "excel", preview: result.preview },
+        source: result.action === "read" ? { type: "json", recovery: result.recovery, file: result.file } : { type: "excel", preview: result.preview },
       });
     });
   }
@@ -239,7 +259,10 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
         setDecision(true);
         return;
       }
-      const copy = needsCopy(finalTarget);
+      // A recovery retains its original identifiers, plan and complete history. A
+      // divergent catalogue head cannot be overwritten by openFile (create-only CAS).
+      const recovery = source.type === "json" && source.recovery;
+      const copy = !recovery && needsCopy(finalTarget);
       if (copy)
         payload = separateCopy(payload, {
           trialId: crypto.randomUUID(),
@@ -319,13 +342,25 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
           }}
         />
       </div>
+      <div className="local-actions">
+        {hasTrial && <button disabled={openingBlocked || !!working} onClick={() => exportPreview("json")}>Скачать JSON v1</button>}
+        <button disabled={openingBlocked || !!working} onClick={() => { if (ready()) picker.current?.click(); }}>
+          Открыть JSON или восстановить копию
+        </button>
+      </div>
+      {hasTrial && <>
+        <h3>Резервная копия одного испытания</h3>
+        <p>Включает исходные данные, дополнительные поля, план и историю с выдачей отчётов.
+          Остальные испытания каталога в неё не входят. Файл может содержать персональные данные.</p>
+        <button disabled={openingBlocked || !!working} onClick={backup}>Скачать полную резервную копию</button>
+      </>}
       {!exporting && !selected && feedback}
       {exporting ? (
         <LocalDialog
-          title={exporting.kind === "trial" ? "Скачать испытание в Excel" : "Скачать шаблон Excel"}
+          title={exporting.kind === "json" ? "Скачать JSON v1" : exporting.kind === "trial" ? "Скачать испытание в Excel" : "Скачать шаблон Excel"}
           onCancel={cancel}
         >
-          {exporting.kind === "trial" ? (
+          {exporting.kind !== "template" ? (
             <ExportFacts
               file={exporting.trial}
               scope={scope}
@@ -368,7 +403,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
               </button>
             ) : (
               <button className="primary" disabled={!!working} onClick={() => download(exporting, !!plan && planned)}>
-                Скачать книгу
+                {exporting.kind === "json" ? "Скачать JSON" : "Скачать книгу"}
               </button>
             )}
           </div>
@@ -382,7 +417,7 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
             {candidate &&
               !decision &&
               (candidate.source.type === "json" && candidate.target ? (
-                <ImportFacts name={selected.name} file={candidate.source.file} target={candidate.target} />
+                <ImportFacts recovery={candidate.source.recovery} name={selected.name} file={candidate.source.file} target={candidate.target} />
               ) : (
                 preview && (
                   <>
@@ -418,8 +453,8 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
                     <button disabled={!!working} onClick={() => confirm("save")}>
                       Сохранить локально и продолжить
                     </button>
-                    <button disabled={!!working} onClick={() => exportPreview("trial")}>
-                      Скачать файл текущего испытания
+                    <button disabled={!!working} onClick={backup}>
+                      Скачать полную копию текущего испытания
                     </button>
                     <button className="local-destructive" disabled={!!working} onClick={() => confirm("discard")}>
                       Отказаться от несохранённых правок и истории, открыть файл
@@ -433,7 +468,8 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, coord
                     }
                     onClick={() => confirm("review")}
                   >
-                    {needsCopy(candidate.target)
+                    {candidate.source.type === "json" && candidate.source.recovery && needsCopy(candidate.target)
+                      ? "Восстановить с историей в памяти" : needsCopy(candidate.target)
                       ? "Открыть отдельную копию исходников"
                       : candidate.target?.kind === "same"
                         ? "Открыть существующую запись"

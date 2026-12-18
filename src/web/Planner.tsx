@@ -85,7 +85,7 @@ export function Planner({ req, session, change, commit, reservedIds = new Set<st
       if (!wanted()) return;
       if (state === "applied" || state === "conditions" || state === "already") {
         beforeExample.current = null;
-        dismiss(state === "applied" ? "План применён. Можно вводить измеренные отклонения." : state === "conditions" ?
+        dismiss(state === "applied" ? "План применён. Перейдите к измерениям." : state === "conditions" ?
           "Условия плана обновлены. Числовые входы и редакция сохранены." : "Этот план уже применён.");
         requestAnimationFrame(() => document.getElementById("positions")?.focus());
       } else setMessage(state === "protected" ? protectionMessage : "Применение остановлено. Проверьте актуальные данные и предложение.");
@@ -109,7 +109,7 @@ export function Planner({ req, session, change, commit, reservedIds = new Set<st
       <p className="stale">Выбрано меньше позиций, чем рекомендует проектное правило для этого хода.</p>}
     <p className="hint">{paramsEntered ? "Исходные параметры введены. Проверьте предложение." : "Для предложения нужны паспортные данные, участок и обе крайние цели."}</p>
     <div className="actions plan-actions">
-      <button id="plan-propose" className="primary" disabled={pending} onClick={() => inspect("generate")}>Предложить координаты</button>
+      <button id="plan-propose" data-ux-target="propose" className="primary" disabled={pending} onClick={() => inspect("generate")}>Предложить координаты</button>
       <button disabled={pending} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
       <button className="plan-link" disabled={pending} onClick={() => inspect("example")}>Учебный план 40–960 мм</button>
       {form.example && <button className="plan-link" onClick={() => { if (!settings(beforeExample.current ?? session.manualForm ?? emptyPlanForm())) return;

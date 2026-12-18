@@ -21,10 +21,10 @@ export function ReportOutput({
 }: {
   snapshot: ReportSnapshot;
   isLive: () => boolean;
-  validate: () => Promise<boolean>;
+  validate: (issue?: boolean) => Promise<boolean>;
   fixed?: boolean;
   showErrors: boolean;
-  onIncomplete: () => void;
+  onIncomplete: (source?: string) => void;
   edit: (field: RequiredField) => void;
   onFix?: (snapshot: ReportSnapshot) => void;
   onIssue?: (snapshot: ReportSnapshot, action: Issuance["action"]) => void;
@@ -78,7 +78,7 @@ export function ReportOutput({
     const live = () => attached.current && isLive();
     if (busy) return;
     if (action !== "fix" && !ready) {
-      onIncomplete();
+      onIncomplete(action);
       requestAnimationFrame(() => feedback.current?.scrollIntoView({ block: "nearest" }));
       return;
     }
@@ -86,7 +86,7 @@ export function ReportOutput({
     try {
       await gate.current(
         snapshot, action === "fix" ? "fix" : "issue",
-        validate,
+        () => validate(action !== "fix"),
         live,
         async () => {
           if (action === "print" || action === "fix" || action === "open") return null;
@@ -159,13 +159,13 @@ export function ReportOutput({
         <style>{`@page vsz-report { @bottom-center { content: "${snapshot.reportId}"; font: 8pt sans-serif; } }`}</style>}
       <div className="paper-controls">
         <div className="actions" aria-label="Действия с отчётом">
-          <button className="primary" onClick={() => act("download")} disabled={busy}>
+          <button className="primary" data-ux-target="download" onClick={() => act("download")} disabled={busy}>
             Скачать отчёт PDF
           </button>
-          <button onClick={() => act("preview")} disabled={busy}>
+          <button data-ux-target="preview" onClick={() => act("preview")} disabled={busy}>
             Предпросмотр PDF
           </button>
-          <button onClick={() => act("print")} disabled={busy}>
+          <button data-ux-target="print" onClick={() => act("print")} disabled={busy}>
             Распечатать отчёт
           </button>
           {onFix && <button onClick={() => act("fix")} disabled={busy || fixed}>
@@ -177,7 +177,7 @@ export function ReportOutput({
             {firstMissing && <>
               <strong>Заполните обязательные поля</strong>
               <ul>{missing.map(group => <li key={group.field}>
-                {group.label}{group.status === "invalid" && " — проверьте дату"}
+                <button onClick={() => edit(group.field)}>{group.label}{group.status === "invalid" && " — проверьте дату"}</button>
               </li>)}</ul>
             </>}
           </div>

@@ -17,10 +17,10 @@ export function exportSummary(local: LocalSession) {
 function Fact({ name, children }: { name: string; children: ReactNode }) {
   return <div><dt>{name}</dt><dd>{children}</dd></div>;
 }
-function FileDiagnostics({ id, revision, filename }: { id: string; revision: string; filename?: string }) {
+function FileDiagnostics({ id, revision, filename, recovery }: { recovery?: boolean; id: string; revision: string; filename?: string }) {
   return <details><summary>Служебные сведения файла</summary><dl className="local-facts">
     {filename && <Fact name="Имя файла">{filename}</Fact>}
-    <Fact name="Формат">vsz-trial 1.0 · UTF-8</Fact>
+    <Fact name="Формат">{recovery ? "vsz-local-recovery" : "vsz-trial"} 1.0 · UTF-8</Fact>
     <Fact name="trialId"><code>{id}</code></Fact>
     <Fact name="recordRevision"><code>{revision}</code></Fact>
   </dl></details>;
@@ -49,12 +49,12 @@ export function ExportFacts({ file, scope, saveState, choose, disabled }: {
       <Fact name="История испытания">Расчётов {file.runCount}, отчётов {file.reportCount}</Fact>
       <Fact name="Происхождение">{originText(request.origin)}</Fact>
     </dl>
-    <p>{scope === "history" ? "Прежние отчёты сохраняют реквизиты, указанные при их выдаче." : "В книгу войдут исходные данные. История останется в открытом испытании."}</p>
+    <p>{scope === "history" ? "Прежние отчёты сохраняют реквизиты, указанные при их выдаче." : "В файл войдут исходные данные. История останется в открытом испытании."}</p>
     <p>Файл содержит введённые измерения и реквизиты. Передавайте его только тем, кому разрешён доступ к этим данным.</p>
   </>;
 }
 
-export function ImportFacts({ file, name, target }: { file: VerifiedFile; name: string; target: FileTarget }) {
+export function ImportFacts({ file, name, target, recovery }: { recovery?: boolean; file: VerifiedFile; name: string; target: FileTarget }) {
   const { trial, runs, reports } = file.payload;
   return <>
     <p><b>{name.replace(/(?:\.vsz-trial)?\.json$/i, "") || "Файл испытания"}</b></p>
@@ -70,15 +70,19 @@ export function ImportFacts({ file, name, target }: { file: VerifiedFile; name: 
       <Fact name="Происхождение">{originText(trial.origin)}</Fact>
       <Fact name="Применимость">{file.applicability}</Fact>
     </dl>
-    <FileDiagnostics id={trial.trialId} revision={trial.recordRevision} filename={name}/>
+    <FileDiagnostics recovery={recovery} id={trial.trialId} revision={trial.recordRevision} filename={name}/>
     {file.reasons.length > 0 && <details><summary>Ограничения испытания</summary><ul>{file.reasons.map(r => <li key={r}>{r}</li>)}</ul></details>}
     <p>Демонстрационный режим. Импортированная история доступна для просмотра. Для текущего отчёта потребуется новый расчёт.</p>
-    <TargetFacts target={target} revision={trial.recordRevision}/>
+    {recovery && <p>Полная копия одного испытания · vsz-local-recovery 1.0.
+      Дополнительных полей — {Object.keys(trial.protocol?.fields ?? {}).length},
+      строк — {Object.values(trial.protocol?.rows ?? {}).flat().length},
+      достигнутых координат — {trial.protocol?.coordinates.length ?? 0}.</p>}
+    <TargetFacts recovery={recovery} target={target} revision={trial.recordRevision}/>
     {runs.length > 0 && <TrialHistory runs={runs} reports={reports}/>}
   </>;
 }
 
-export function TargetFacts({target,revision}: {target: FileTarget; revision?: string}) {
+export function TargetFacts({target,revision,recovery}: {recovery?: boolean; target: FileTarget; revision?: string}) {
   return <>
     {target.kind === "new" && <p>В каталоге пока нет этого испытания. Запись откроется в памяти. Для её хранения в этом браузере выберите «Сохранить испытание».</p>}
     {target.kind === "same" && <p>В каталоге есть идентичные исходники и история. Откроется существующая запись.</p>}
@@ -90,7 +94,9 @@ export function TargetFacts({target,revision}: {target: FileTarget; revision?: s
     {target.kind === "offline" && <p className="file-conflict">Локальное хранилище недоступно. Открытие возможно в памяти. Для сохранения правок скачайте файл испытания.</p>}
     {target.kind === "unreadable" && <p className="file-conflict">Не удалось проверить локальную запись. Существующая запись останется в каталоге.</p>}
     {(target.kind === "different" || target.kind === "deleted" || target.kind === "unreadable") &&
-      <p>В отдельную копию войдут измерения, реквизиты и рабочие параметры. У копии будет своя история расчётов. Принятый план, его квитанция и прежняя история доступны в исходном файле.</p>}
+      (recovery ? <p>Копия со всей историей откроется в памяти. Запись каталога не изменится.
+        Чтобы сохранить обе истории, храните файлы отдельно или восстановите копию в отдельном профиле браузера.</p> :
+      <p>В отдельную копию войдут измерения, реквизиты и рабочие параметры. У копии будет своя история расчётов. Принятый план, его квитанция и прежняя история доступны в исходном файле.</p>)}
   </>;
 }
 
