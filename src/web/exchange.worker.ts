@@ -1,3 +1,4 @@
+import { withU } from "../storage/uncertainty";
 import { template, type Context, type Preview, type Selection } from "../excel/horizontal";
 import { inspect, stage, type Decision } from "./ux03gMeasurements/transfer";
 import type { StoredTrial } from "../storage/trial";
@@ -58,7 +59,7 @@ async function process(command: ExchangeCommand): Promise<ExchangeReply> {
   if (command.action === "backup" || command.action === "json") {
     const { sources, runs, reports } = command.source;
     const bytes = command.action === "backup"
-      ? await writeRecovery({ trial: await capture(sources), runs, reports })
+      ? await writeRecovery({ trial: await capture(sources), runs, reports, ...withU(command.source.uncertainty) })
       : await writeExchangeFile(command.source);
     if (command.action === "backup") await readRecovery(bytes);
     else await readExchangeFile(bytes);
@@ -66,7 +67,7 @@ async function process(command: ExchangeCommand): Promise<ExchangeReply> {
   }
   if (command.action === "write") {
     const { sources, runs, reports } = command.source;
-    const model = await exportWorkbook({ trial: await capture(sources), runs, reports }, command.scope);
+    const model = await exportWorkbook({ trial: await capture(sources), runs, reports, ...withU(command.source.uncertainty) }, command.scope);
     return { action: "write", blob: await writeWorkbook(model) };
   }
   if (!("file" in command)) throw Error("Неизвестная команда.");

@@ -1,3 +1,4 @@
+import { wireU } from "./uncertainty";
 import { projectionReady } from "../web/ux03gMeasurements/projection";
 import { supported } from "../web/ux03gData/schema";
 import { rememberPositionIds } from "./positionHistory";
@@ -5,7 +6,7 @@ import { countEntered } from "./trial";
 import { checkAxisInputs } from "../core/axis";
 import { digestCanonical } from "../core/snapshot";
 import { validatePayload, type StoredPayload } from "./file";
-import { FILE_LIMITS, parseJsonBytes } from "./json";
+import { canonicalFileJson, FILE_LIMITS, parseJsonBytes } from "./json";
 import { decideClear, decideWrite, type CatalogueStamp, type ClearReceipt, type ClearRequest,
   type CommitReceipt, type ConfirmedTrial, type PreparedWrite, type ReadCurrentReport, type ReadVersion,
   type StorageFailure, type StorageKey, type StoredHead, type TrialRepository } from "./repository";
@@ -348,7 +349,8 @@ export class IndexedTrialRepository implements TrialRepository {
       const source = intent.kind === "copy" ? await this.confirmed(db, intent.source.trialId, intent.source.storageVersion) : null;
       const candidate: StoredPayload | null = op.payloadJson === null ? null : JSON.parse(op.payloadJson);
       const summary = candidate && listing(candidate);
-      const digest = op.payloadJson === null ? null : await digestCanonical(op.payloadJson);
+      const payloadJson=candidate?.uncertainty ? canonicalFileJson(wireU(candidate)) : op.payloadJson;
+      const digest = payloadJson === null ? null : await digestCanonical(payloadJson);
       const times = Object.fromEntries((candidate?.runs ?? []).flatMap(r => {
         const at = previous && Object.hasOwn(previous.runDates,r.runId) ? previous.runDates[r.runId] :
           Object.hasOwn(dates,r.runId) ? dates[r.runId] : undefined;
@@ -383,7 +385,7 @@ export class IndexedTrialRepository implements TrialRepository {
           tx.objectStore("checkpoints").delete(range);
           heads.put({ ...ref, deleted: true });
         } else {
-          const body: LocalSnapshot = { ...ref, savedAt, payloadJson: op.payloadJson!, digest: digest!, runDates: times };
+          const body: LocalSnapshot = { ...ref, savedAt, payloadJson: payloadJson!, digest: digest!, runDates: times };
           snapshots.put(body);
           heads.put({ ...ref, savedAt, ...summary, deleted: false });
           if (intent.kind === "checkpoint") tx.objectStore("checkpoints").put({ ...body, operationId: intent.operationId });

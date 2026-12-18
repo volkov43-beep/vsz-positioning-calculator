@@ -8,7 +8,7 @@ import { series } from "./series";
 export { algorithmVersion, demoProfile };
 export type { Attempt, Observation, Position, PositionInput, Request, Series } from "./contracts";
 
-function exactPosition(up: Series<Expr>, down: Series<Expr>, positionId: string): Position<Expr> {
+export function exactPosition(up: Series<Expr>, down: Series<Expr>, positionId: string): Position<Expr> {
   const meanBoth = up.mean.add(down.mean).scale(new Q(1n, 2n));
   const reversal = up.mean.sub(down.mean);
   const crossCandidate = up.twoSd.add(down.twoSd).add(new Expr(reversal.base.abs()));
@@ -28,7 +28,7 @@ function seriesFrom(traces: Record<Direction, Trace[]>, source: "b" | "d", pid: 
   return exactPosition(series(traces.up.map(t => t[source])), series(traces.down.map(t => t[source])), pid);
 }
 
-function present(exact: Position<Expr>, positionId: string, source?: Position<Expr>): Position<number> {
+export function present(exact: Position<Expr>, positionId: string, source?: Position<Expr>): Position<number> {
   function output(value: Expr, address: Address, decimalValue?: Expr) {
     if (value.isZero() && decimalValue && !decimalValue.isZero())
       throw new CoreIssue("representation", "derived-nonzero-to-zero",

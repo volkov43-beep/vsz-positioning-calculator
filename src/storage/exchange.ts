@@ -1,3 +1,4 @@
+import { wireU } from "./uncertainty";
 import { calculateAxis, type AxisInputs } from "../core/axis";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
 import { maxPositions } from "../planning/types";
@@ -11,7 +12,7 @@ import { fail, object } from "./validation";
 import { encodeJsonBytes, fileContentDigest, parseJsonBytes } from "./json";
 
 export type ExportScope = "sources" | "history";
-export type FileSources = Pick<StoredPayload, "runs" | "reports"> & { sources: LocalSources };
+export type FileSources = Pick<StoredPayload, "runs" | "reports" | "uncertainty"> & { sources: LocalSources };
 
 function checkMatrixSize(inputs: AxisInputs, path: string) {
   if (inputs.positions.length > maxPositions)
@@ -44,21 +45,25 @@ async function verifiedCopy(value: unknown) {
 }
 
 export async function writeRecovery(value: StoredPayload) {
-  const content = { ...backup, payload: await verifiedCopy(value) };
+  const payload=await verifiedCopy(value);
+  const content = { ...backup, formatVersion:payload.uncertainty?"2.0":"1.0", payload:wireU(payload) };
   return encodeJsonBytes({ ...content, integrity: { algorithm: "SHA-256", digest: await fileContentDigest(content) } });
 }
 
 export async function readRecovery(bytes: Uint8Array) {
   const r = object(parseJsonBytes(bytes), "$", ["format","formatVersion","payload","integrity"]);
-  if (r.format !== backup.format || r.formatVersion !== backup.formatVersion)
+  if (r.format !== backup.format || (r.formatVersion !== backup.formatVersion && r.formatVersion !== "2.0"))
     fail("$.formatVersion","Неизвестная версия локальной резервной копии.","FILE_VERSION");
   const check = object(r.integrity, "$.integrity", ["algorithm","digest"]);
-  if (check.algorithm !== "SHA-256" || check.digest !== await fileContentDigest({ ...backup, payload: r.payload }))
+  if (check.algorithm !== "SHA-256" || check.digest !== await fileContentDigest({ ...backup, formatVersion:r.formatVersion, payload: r.payload }))
     fail("$.integrity","Не совпадает контрольная сумма резервной копии.","FILE_INTEGRITY");
-  return verifiedCopy(r.payload);
+  const payload=await verifiedCopy(r.payload);
+  if ((r.formatVersion==="2.0")!==!!payload.uncertainty) fail("formatVersion","Состав бюджета не соответствует версии копии.");
+  return payload;
 }
 
-export async function writeExchangeFile({ sources, runs, reports }: FileSources) {
+export async function writeExchangeFile({ sources, runs, reports, uncertainty }: FileSources) {
+  if (uncertainty) fail("U","Используйте полную резервную копию с историей U.","FILE_VERSION");
   const { request, record, planning, entryStatus } = sources;
   checkMatrixSize(request.inputs, "trial.inputs.positions");
   const payload = { trial: await captureTrial(request, record, planning, entryStatus), runs, reports };
@@ -79,7 +84,7 @@ export async function describeFile(payload: StoredPayload) {
   const form = inspectInputs(trial.inputs);
   const { record } = restoreTrial(trial);
   const assessment = assessRecord(record, trial.inputs, trial.planning);
-  return { payload, digest: await snapshotDigest(payload),
+  return { payload, digest: await snapshotDigest(wireU(payload)),
     counts: { entered: countEntered(trial.inputs), valid: form.counts.valid, coordinates: form.coordinates },
     applicability: assessment.applicability, reasons: assessment.reasons };
 }

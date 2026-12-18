@@ -1,3 +1,4 @@
+import { archiveU, withU } from "../../storage/uncertainty";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Confirmation, Preview, Selection } from "../../excel/horizontal";
 import type { IndexedTrialRepository, LocalTrial } from "../../storage/indexedDb";
@@ -162,7 +163,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
         if (!live()) throw Error(stale);
         installed(trial); return;
       }
-      const payload = { ...head.payload,trial };
+      const payload = { ...head.payload,trial, ...withU(archiveU(head.payload.uncertainty)) };
       const op=await prepareWrite({ kind:"save", trialId:trial.trialId, operationId:crypto.randomUUID(),
         expectedStorageVersion:storage, generation, candidate:payload });
       if (!live()) throw Error(stale);
@@ -182,6 +183,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
   const sources = p.imports ?? [];
   return <section data-excel-action="" className="panel g7">
     <h2>{exportOnly?"Бланк измерений Excel":"Загрузка горизонтальной книги"}</h2>
+    <p>Книга передаёт измерения. Для переноса бюджета U и истории скачайте полную резервную копию.</p>
     {!ready ? <p>Выберите профиль 2006 и вид ввода. На вкладке 5 проверьте ось, систему координат и направление, затем примените план.</p> :
       <p>{request.inputs.axis.name} · {request.inputs.positions.length} поз. · ↓ затем ↑ · 5 подходов ·
         {mode==="achieved"?" достигнутые позиции, мм":" отклонения, мкм"}. {exportOnly?"Измерения останутся пустыми.":"Перед переносом проверьте сравнение."}</p>}

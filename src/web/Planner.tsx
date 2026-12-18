@@ -72,7 +72,7 @@ export function Planner({ req, session, change, commit, edits: owner, reservedId
   function cancel() {
     if (form.example && edits.priorExample && !change(edits.priorExample)) return;
     dismiss("Предложение отменено. Матрица измерений сохранена.");
-    requestAnimationFrame(() => focusPlanField("plan-propose"));
+    focusPlanField("plan-propose");
   }
 
   async function inspect(mode: Mode, confirmed = false) {
