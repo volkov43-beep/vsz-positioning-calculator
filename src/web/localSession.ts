@@ -1,3 +1,4 @@
+import { hasInvalidLabels, supported } from "./ux03gData/schema";
 import type { AxisRequest, AxisResult } from "../core/axis";
 import { hasEnteredObservations } from "../planning/changes";
 import type { ReportSnapshot } from "../reporting/snapshot";
@@ -197,7 +198,8 @@ export class LocalSession {
   }
   completed(result: AxisResult) {
     const request = this.sources?.request;
-    if (!request || result.key.trialId !== request.trialId || result.key.inputRevision !== request.inputRevision ||
+    if (!request || !this.sources || !supported(this.sources.record) || hasInvalidLabels(this.sources.record) ||
+        result.key.trialId !== request.trialId || result.key.inputRevision !== request.inputRevision ||
         !result.key.inputDigest || this.runs.some(r => r.id === result.key.runId)) return false;
     const epoch = this.epoch;
     const entry: RunEntry = { id: result.key.runId, ready: captureRun(result) };
@@ -211,7 +213,7 @@ export class LocalSession {
     return true;
   }
   fix(preview: ReportSnapshot) {
-    if (!this.sources || this.sources.record.recordRevision !== preview.record.recordRevision ||
+    if (!this.sources || hasInvalidLabels(this.sources.record) || this.sources.record.recordRevision !== preview.record.recordRevision ||
         this.runs.at(-1)?.id !== preview.runKey.runId || this.readCurrentReport() !== preview) return false;
     if (this.reports.some(r => r.reportId === preview.reportId)) return true;
     const proof = captureReportAction(preview, this.readCurrentReport);
@@ -272,6 +274,10 @@ export class LocalSession {
         const create = this.view.storageVersion === null;
         // Capture the queue boundary before awaiting. Changes arriving later form the next save.
         const step = this.locked ?? this.steps.at(-1)!;
+        // Check every pending boundary, including edits made during an earlier write.
+        // An unfinished label must remain replaceable by the next keystroke.
+        if (hasInvalidLabels(step.sources.record))
+          return this.failed({ code: "SAVE_FAILED", message: "Укажите собственное название дополнительного поля." });
         this.locked = step;
         if (!this.generation) {
           const list = await this.db.list();

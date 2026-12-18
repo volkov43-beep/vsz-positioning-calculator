@@ -1,3 +1,4 @@
+import { supported } from "../web/ux03gData/schema";
 import type { AxisResult } from "../core/axis";
 import { canonicalSnapshot, snapshotDigest } from "../core/snapshot";
 import { canonicalFileJson, encodeJsonBytes, fileContentDigest, parseJsonBytes } from "./json";
@@ -38,6 +39,8 @@ async function readPayload(value: unknown): Promise<StoredPayload> {
     if (byRun.has(run.runId)) fail("runs[].runId", "Повторяется идентификатор попытки.");
     if (run.inputRevision > trial.inputRevision || canonicalSnapshot(run.origin) !== origin)
       fail("runs[]", "Попытка относится к другой линии испытания.");
+    if (run.inputRevision === trial.inputRevision && !supported(trial))
+      fail("runs[].inputRevision", "Нет действующего профиля отклонений для этой попытки.");
     linkInputs(digests, run, "runs[].inputDigest");
     runs.push(run);
     byRun.set(run.runId, run);
@@ -82,9 +85,30 @@ export function validatePayload(value: unknown): Promise<StoredPayload> {
   return readPayload(JSON.parse(canonicalFileJson(value)));
 }
 
+/** Local extensions are never silently dropped or smuggled into a public v1 archive. */
+export function v1Limitations(payload: StoredPayload): string[] {
+  const p = payload.trial.protocol;
+  const reasons: string[] = [];
+  if (p) {
+    reasons.push("выбор редакции и вида ввода");
+    if (p.coordinates.length) reasons.push("достигнутые координаты");
+    reasons.push(...Object.keys(p.fields), ...Object.keys(p.rows));
+  }
+  if (payload.reports.some(r => r.reportSnapshot.record.protocol)) reasons.push("дополнения в снимках истории");
+  return reasons;
+}
+
+function requireV1(payload: StoredPayload) {
+  const reasons = v1Limitations(payload);
+  if (reasons.length) fail("payload", "JSON и Excel v1 не передают следующие данные — " + reasons.join(", ") +
+    ". Сохраните полную запись локально.", "FILE_VERSION");
+}
+
 /** Produce bytes only. File picking, disk writes and delivery belong to the presentation layer. */
 export async function serializeTrialFile(value: StoredPayload): Promise<Uint8Array> {
-  const content = { format, formatVersion, payload: await validatePayload(value) };
+  const payload = await validatePayload(value);
+  requireV1(payload);
+  const content = { format, formatVersion, payload };
   const digest = await fileContentDigest(content);
   return encodeJsonBytes({ ...content, integrity: { algorithm: "SHA-256", digest } });
 }
@@ -99,7 +123,9 @@ export async function deserializeTrialFile(bytes: Uint8Array): Promise<StoredPay
     fail("$.integrity", "Ожидается SHA-256 в виде 64 строчных шестнадцатеричных цифр.");
   if (await fileContentDigest({ format, formatVersion, payload: root.payload }) !== check.digest)
     fail("$.integrity.digest", "Контрольная сумма файла расходится с содержимым.", "FILE_INTEGRITY");
-  return readPayload(root.payload);
+  const payload = await readPayload(root.payload);
+  requireV1(payload);
+  return payload;
 }
 
 /** Restore an editable draft. Even an internally consistent historical result requires a fresh calculation. */

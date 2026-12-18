@@ -1,3 +1,4 @@
+import { checkBindings, readProtocol } from "./protocol";
 import { nextRevision } from "../planning/revision";
 import type { AxisInputs, AxisRequest } from "../core/axis";
 import { demoProfile, type Observation } from "../core/contracts";
@@ -127,7 +128,7 @@ function fieldValues(v: unknown, area: Area, path: string): Record<string, strin
 }
 
 export function readRecord(value: unknown, path = "record"): TrialRecord {
-  const r = object(value, path, recordKeys);
+  const r = object(value, path, recordKeys, ["protocol"]);
   const cond = object(r.conditions, path + ".conditions", ["fields", "temperatures"]);
   const seen = new Set<string>();
   const temperatures = list(cond.temperatures, path + ".conditions.temperatures").map((t, i) => {
@@ -156,6 +157,7 @@ export function readRecord(value: unknown, path = "record"): TrialRecord {
     ]);
   if (p.displayStep !== null) fail(at + ".displayStep", "Шаг отображения текущего профиля должен быть null.");
   return {
+    ...(Object.hasOwn(r,"protocol") && { protocol: readProtocol(r.protocol, path+".protocol") }),
     trialId: id(r.trialId, path + ".trialId"),
     recordRevision: id(r.recordRevision, path + ".recordRevision"),
     createdAt: readInstant(r.createdAt, path + ".createdAt"),
@@ -238,8 +240,9 @@ export async function readTrial(value: unknown): Promise<StoredTrial> {
     "inputRevision",
     "origin",
     "planning",
-  ]);
-  const record = readRecord(Object.fromEntries(recordKeys.map((k) => [k, r[k]])), "trial");
+  ], ["protocol"]);
+  const keys = Object.hasOwn(r,"protocol") ? [...recordKeys,"protocol"] : recordKeys;
+  const record = readRecord(Object.fromEntries(keys.map((k) => [k, r[k]])), "trial");
   const trial: StoredTrial = {
     ...record,
     entryStatus: oneOf(r.entryStatus, "trial.entryStatus", ["draft", "submitted"] as const),
@@ -248,6 +251,7 @@ export async function readTrial(value: unknown): Promise<StoredTrial> {
     origin: readOrigin(r.origin, "trial.origin"),
     planning: await readPlanSession(r.planning, "trial.planning"),
   };
+  checkBindings(trial, trial.inputs, "trial.protocol");
   await checkPlan(trial);
   return trial;
 }

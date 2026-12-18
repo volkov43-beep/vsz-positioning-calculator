@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ВСЗ · Стенд интерфейса · Синтетические данные</title>
+    <style>
+      body { margin: 0; background: #eff4fa; }
+      .g5-slot :is(button, input) {
+        font: inherit; color: inherit; border: 1px solid #7489a5; background: white;
+        border-radius: .3rem; padding: .5rem; box-sizing: border-box; max-width: 100%;
+        min-width: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere;
+      }
+      .g5-slot button:hover { background: #eef4fb; }
+      .g5-slot h1 { margin: 0; font-size: clamp(1.32rem, 3vw, 1.8rem); }
+      .g5-slot h2 { margin: 0; font-size: 1.18rem; }
+      .g5-slot .g5-alert button { border: none; background: transparent; text-align: left; padding: 0; }
+      .g5-slot .g5-alert { padding-inline: .65rem; }
+      .g5-slot .g5-readiness :is(dl,dd) { margin: 0; }
+    </style>
+  </head>
+  <body><div id="root"></div><script type="module" src="./stand.tsx"></script></body>
+</html>

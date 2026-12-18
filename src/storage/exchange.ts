@@ -4,10 +4,11 @@ import { maxPositions } from "../planning/types";
 import { inspectInputs } from "../web/inputValidation";
 import type { LocalSources } from "../web/localSession";
 import { assessRecord } from "../web/reportRecord";
-import { deserializeTrialFile, serializeTrialFile, type StoredPayload } from "./file";
+import { deserializeTrialFile, serializeTrialFile, validatePayload, type StoredPayload } from "./file";
 import { captureRun } from "./runs";
 import { captureTrial, countEntered, restoreTrial } from "./trial";
-import { fail } from "./validation";
+import { fail, object } from "./validation";
+import { encodeJsonBytes, fileContentDigest, parseJsonBytes } from "./json";
 
 export type ExportScope = "sources" | "history";
 export type FileSources = Pick<StoredPayload, "runs" | "reports"> & { sources: LocalSources };
@@ -33,6 +34,30 @@ async function verifyHistory(payload: StoredPayload) {
   }
 }
 
+// Isolated local recovery only. This envelope never enters the public JSON or Excel v1 readers.
+const backup = { format: "vsz-local-recovery", formatVersion: "1.0" } as const;
+async function verifiedCopy(value: unknown) {
+  const payload = await validatePayload(value);
+  checkMatrices(payload);
+  await verifyHistory(payload);
+  return payload;
+}
+
+export async function writeRecovery(value: StoredPayload) {
+  const content = { ...backup, payload: await verifiedCopy(value) };
+  return encodeJsonBytes({ ...content, integrity: { algorithm: "SHA-256", digest: await fileContentDigest(content) } });
+}
+
+export async function readRecovery(bytes: Uint8Array) {
+  const r = object(parseJsonBytes(bytes), "$", ["format","formatVersion","payload","integrity"]);
+  if (r.format !== backup.format || r.formatVersion !== backup.formatVersion)
+    fail("$.formatVersion","Неизвестная версия локальной резервной копии.","FILE_VERSION");
+  const check = object(r.integrity, "$.integrity", ["algorithm","digest"]);
+  if (check.algorithm !== "SHA-256" || check.digest !== await fileContentDigest({ ...backup, payload: r.payload }))
+    fail("$.integrity","Не совпадает контрольная сумма резервной копии.","FILE_INTEGRITY");
+  return verifiedCopy(r.payload);
+}
+
 export async function writeExchangeFile({ sources, runs, reports }: FileSources) {
   const { request, record, planning, entryStatus } = sources;
   checkMatrixSize(request.inputs, "trial.inputs.positions");
@@ -46,6 +71,10 @@ export async function readExchangeFile(bytes: Uint8Array) {
   const payload = await deserializeTrialFile(bytes);
   checkMatrices(payload);
   await verifyHistory(payload);
+  return describeFile(payload);
+}
+
+export async function describeFile(payload: StoredPayload) {
   const { trial } = payload;
   const form = inspectInputs(trial.inputs);
   const { record } = restoreTrial(trial);

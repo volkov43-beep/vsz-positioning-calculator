@@ -1,3 +1,4 @@
+import { supported } from "../web/ux03gData/schema";
 import { rememberPositionIds } from "./positionHistory";
 import { countEntered } from "./trial";
 import { checkAxisInputs } from "../core/axis";
@@ -135,7 +136,9 @@ function listing(payload: StoredPayload) {
     title: reportMeta.title ?? "", notes: reportMeta.notes ?? "", machine: machine.model ?? "",
     serial: machine.serial ?? "", inventory: machine.inventory ?? "",
     axis: inputs.axis.name, measuredOn: reportMeta.date || "", synthetic: origin.kind === "synthetic",
-    positionCount: inputs.positions.length, enteredCount: countEntered(inputs), ready: checkAxisInputs(inputs).valid,
+    positionCount: inputs.positions.length,
+    enteredCount: countEntered(inputs) + (payload.trial.protocol?.coordinates.filter(c => c.raw !== null && c.raw !== "").length ?? 0),
+    ready: supported(payload.trial) && checkAxisInputs(inputs).valid,
     runCount: payload.runs.length, reportCount: payload.reports.length,
   };
 }

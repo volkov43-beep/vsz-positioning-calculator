@@ -1,7 +1,8 @@
+import { changesBinding, readingsChanged, recorded } from "./protocol";
+import { supported } from "../web/ux03gData/schema";
 import { canonicalSnapshot, digestCanonical } from "../core/snapshot";
 import type { ReportSnapshot } from "../reporting/snapshot";
-import { hasEnteredObservations } from "../planning/changes";
-import { blockedPositionEdit } from "../web/planModel";
+import { inputConflict } from "../web/ux03gData/bindings";
 import { fields } from "../web/reportFields";
 import { fieldValue } from "../web/reportRecord";
 import { rememberPositionIds } from "./positionHistory";
@@ -263,10 +264,12 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
       return invalid;
     const historicalIds = new Set(view.historicalPositionIds);
     rememberPositionIds(historicalIds, previous, "history");
-    if (blockedPositionEdit(before.inputs, after.inputs, historicalIds)) return invalid;
-    if (before.inputs.positions.some(hasEnteredObservations)) {
-      if ((before.inputs.axis.name.trim() && before.inputs.axis.name !== after.inputs.axis.name) ||
-          !equalWire(before.planning.frame, after.planning.frame)) return invalid;
+    if (inputConflict(before, before.inputs, oldPlan.frame, after.inputs, newPlan.frame, historicalIds)) return invalid;
+    if (before.protocol && !after.protocol && (Object.keys(before.protocol.fields).length ||
+        Object.keys(before.protocol.rows).length || before.protocol.coordinates.length)) return invalid;
+    if (after.inputRevision === before.inputRevision && readingsChanged(before,after)) return invalid;
+    if (recorded(before,before.inputs)) {
+      if (changesBinding(before,after)) return invalid;
       for (const f of fields) {
         if (!f.identity) continue;
         const old = fieldValue(before, f);
@@ -286,7 +289,7 @@ export function decideWrite(op: PreparedWrite, view: TransactionView): WriteDeci
   if (!equalWire(previous.trial, next.trial)) return invalid;
   if (intent.kind === "checkpoint") return sameRuns && sameReports ? apply : invalid;
   if (intent.kind === "append-run") {
-    return sameReports && next.runs.length === previous.runs.length + 1 &&
+    return supported(next.trial) && sameReports && next.runs.length === previous.runs.length + 1 &&
       next.runs[next.runs.length - 1].inputRevision === next.trial.inputRevision &&
       equalWire(previous.runs, next.runs.slice(0, -1)) ? apply : invalid;
   }
