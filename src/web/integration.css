@@ -11,7 +11,7 @@ main.integrated { width: 100%; max-width: none; padding: 0; margin: 0; }
 .local-dialog .file-exchange { padding: .5rem; }
 .local-dialog > label { display: grid; gap: .5rem; }
 @media print {
-  body:has(.report-output) :is(.g5-top, .g5-menu, .g5-panel > :not(.g5-slot), .g5-slot > :not(.trial-report-view)) { display: none !important; }
+  body:has(.report-output) :is(.g5-top, .g5-menu, .g5-panel > :not(.g5-slot), .g5-slot > :not(.trial-report-view, :has(.report-output))) { display: none !important; }
   body:has(.report-output) :is(.g5,.g5-panel,.g5-slot,.trial-report-view) {
     display: block; padding: 0; margin: 0; min-height: 0; max-width: none; background: white; font: inherit;
   }
@@ -32,3 +32,35 @@ main.integrated { width: 100%; max-width: none; padding: 0; margin: 0; }
   .g5-slot > h1 { font-size: 1.3rem; }
   .g5-slot .actions { margin-block: 0; }
 }
+
+/* UX-06.5: use the shell heading only once and isolate the record dialog. */
+.vsz06-shell.bridge-records { display:block; min-height:0; background:transparent; }
+.vsz06-shell .s6-stack:has(> .g5-slot :is(.m-head,.v6-kicker)) > div:first-child:has(> .s6-kicker) { display:none }
+.vsz06-shell .demo-limit { color:#52606e; font-size:12px; margin:0; line-height:1.38 }
+.vsz06-shell .g5-slot { min-width:0; grid-template-columns:minmax(0,1fr) }
+.vsz06-shell .g9-entry {flex-wrap:wrap}
+.vsz06-shell .g9-entry button { flex-shrink:0 }
+.vsz06-shell .g9-drawer {max-width:100%}
+.vsz06-shell .g9-actions {flex-wrap:wrap}
+.vsz06-shell .s6-external, .vsz06-shell .g9 { min-width:0; max-width:100% }
+
+@media print {
+  .integrated:has(.report-output) :is(.vsz06-shell,.s6-body,.g5-panel,.g5-slot,.vsz06-results,[data-area="document"]):has(.report-output) {
+    display:block!important; padding:0!important; margin:0!important; border:0!important;
+    min-height:0; max-width:none; background:white;
+  }
+  .integrated .vsz06-results:has(.report-output) > :not(:has(.report-output)),
+  .integrated [data-area="document"]:has(.report-output) > :not(:has(.report-output),.report-output) {display:none!important}
+}
+.vsz06-shell .demo-limit .revision {
+  display:inline-block; margin:.15rem 0; white-space:nowrap; padding:.12rem .38rem;
+  font-size:.75rem; vertical-align:baseline; line-height:1.4;
+}
+.integrated .vsz06-shell .g9-entry {
+  border:1px solid #d4deea; background:#fff; color:#293549; padding:.8rem;
+}
+.integrated .vsz06-shell .g9-entry button {
+  background:white; color:#ae2319; border:1px solid #cf392e; border-radius:.45rem;
+  font-size:.875rem; font-weight:600;
+}
+.integrated .vsz06-shell .g9-entry button:hover {background:#fff4f2}

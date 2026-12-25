@@ -80,7 +80,14 @@ it("accepts direct target edits and confirms deletion of an empty position by ID
 
 it.each(["-0,00100", "abc", "1e-", "0"])("rejects a move and removal through the live editor with source %j", raw => {
   const target = field("p03-targetMm"), observed = field("p03-raw-down-4");
-  write(target,"250"); write(observed,raw);
+  write(target,"250");
+  expect(observed.disabled).toBe(true);
+  expect(revision()).toBe("Редакция 3");
+  key(target,"Enter");
+  expect(observed.disabled).toBe(false);
+  expect(revision()).toBe("Редакция 4");
+  write(observed,raw);
+  expect(revision()).toBe("Редакция 5");
   const saved = revision();
   write(target,"3e"); expect(target.value).toBe("3e"); expect(revision()).toBe(saved);
   write(target,"300"); key(target,"Enter");
@@ -95,7 +102,7 @@ it.each(["-0,00100", "abc", "1e-", "0"])("rejects a move and removal through the
 
 it("commits equivalent spelling once on blur and discards an unfinished target on Escape", () => {
   const target = field("p03-targetMm"), observed = field("p03-raw-up-5");
-  write(target,"40.0"); write(observed,"-0,00100");
+  write(target,"40.0"); act(() => target.blur()); expect(revision()).toBe("Редакция 4"); write(observed,"-0,00100");
   expect(revision()).toBe("Редакция 5");
   write(target,"4e"); key(target,"Escape");
   expect(target.value).toBe("40.0"); expect(revision()).toBe("Редакция 5");
@@ -118,7 +125,7 @@ it("keeps all ten original records on a failed direct move of a T06 position", (
 
 it("rechecks the named row at confirmation if its source data has changed", () => {
   const target = field("p03-targetMm"), entered = field("p03-raw-up-1");
-  write(target, "250"); click("Удалить p03");
+  write(target, "250"); key(target,"Enter"); click("Удалить p03");
   expect(document.querySelector("dialog[open]")).toBeTruthy();
   // Exercise a stale confirmation independently of the browser's modal focus lock.
   write(entered, "0");
@@ -132,7 +139,7 @@ it("rechecks the named row at confirmation if its source data has changed", () =
 
 it("keeps ordinary format validation and address navigation on unmeasured coordinates", () => {
   const target = field("p02-targetMm");
-  write(target, "abc"); click("Проверить");
+  write(target, "abc"); act(() => target.blur()); click("Проверить ввод");
   expect(target.getAttribute("aria-invalid")).toBe("true");
   write(target, "-2,500e2"); act(() => target.blur());
   expect(target.value).toBe("-2,500e2");
@@ -140,17 +147,21 @@ it("keeps ordinary format validation and address navigation on unmeasured coordi
 });
 
 it("requires explicit assignment of a missing axis and keeps it bound while observations exist", () => {
+  tab(5); write(field("axis"), ""); tab(6);
   const axis = field("axis");
-  write(axis, "");
+  const target=field("p03-targetMm"); write(target,"250"); key(target,"Enter");
   write(field("p03-raw-up-1"), "abc");
   const old = revision();
   write(axis, "Z");
   expect(revision()).toBe(old);
   click("Связать измерения с этой осью");
-  expect(axis.readOnly).toBe(true);
-  expect(axis.value).toBe("Z");
-  write(axis, "Y");
+  tab(5);
+  const bound = field("axis");
+  expect(bound.readOnly).toBe(true);
+  expect(bound.value).toBe("Z");
+  write(bound, "Y");
   expect(field("axis").value).toBe("Z");
+  tab(6);
   expect(field("p03-raw-up-1").value).toBe("abc");
 });
 
@@ -161,7 +172,7 @@ it("retains report metadata through navigation and resets it for a new trial, in
   write(field("meta-serial"),"СИН-01");
   expect(revision()).toBe(old);
   tool("Новое испытание"); click("Остаться в испытании");
-  click("Мои испытания"); click("Закрыть");
+  tool("Мои испытания"); click("Закрыть");
   expect(field("meta-title").value).toBe("Контроль оси");
   homeDiscardingUnsavedChanges(); tool("Учебный пример"); tab(4);
   expect(field("meta-title").value).toBe("");

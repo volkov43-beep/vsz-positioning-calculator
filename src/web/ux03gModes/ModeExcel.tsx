@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { blockedBy, type Port } from "../ux06/measure/contract";
+import { useLayoutEffect, useRef, useState } from "react";
 import { canonicalSnapshot } from "../../core/snapshot";
 import { inspectModeBook, writeModeBook } from "../../excel/horizontal/modes";
 import { limits } from "../../excel/schema";
@@ -17,34 +18,50 @@ export function download(name: string, bytes: Uint8Array, mime: string) {
 }
 type Review = Awaited<ReturnType<typeof inspectModeBook>> & {bytes: Uint8Array; version:string};
 type Props = {
+  port?:Port;
   trial: ModeTrial;
   version: string | null;
   dirty: boolean;
   busy: boolean;
   perform: (fn:(live:()=>boolean)=>Promise<void>)=>void;
+  commit?: (trial:ModeTrial,key:string,live:()=>boolean)=>Promise<string>;
   installed: (next:ModeTrial,version:string)=>void;
   notify: (message:string)=>void;
 };
 
-export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Props) {
+export function ModeExcel({port,trial,version,dirty,busy,perform,commit,installed,notify}:Props) {
   const [review, setReview] = useState<Review>();
   const [strategy,choose] = useState<ImportStrategy>("preserve");
   const [identity,confirmIdentity] = useState(false);
   const [scope,confirmScope] = useState(false);
   const problem = !version || dirty ? "Сначала сохраните принятую редакцию плана и ввод." :
     trial.plan.blockers[0] || firstProblem(trial,true)?.message;
+  const generation = useRef(0);
+  const token = JSON.stringify([port?.key,port?.stamp,version,dirty,trial.planDigest,trial.recordRevision]);
+  useLayoutEffect(()=>{
+    if (!port) return;
+    setReview(undefined); confirmIdentity(false); confirmScope(false);
+    return ()=>{ generation.current++; };
+  },[port?token:null]);
+  const blank = blockedBy(port,"blank"), compareBlock = blockedBy(port,"compare");
+  const applyBlock = compareBlock || blockedBy(port,"applyImport");
+  const occupied = busy || !!port?.busy;
   const delta = review && mergeBook(trial,review.rows,review.source,strategy);
   const indices = new Map(trial.plan.positions.map((p,i)=>[p.positionId,i]));
-  function guarded(fn:(key:string, live:()=>boolean)=>Promise<void>) {
-    perform(async live=>{
+  function guarded(stop:string, fn:(key:string, live:()=>boolean)=>Promise<void>) {
+    const start = generation.current;
+    if (port && (occupied || stop)) return;
+    perform(async ownerLive=>{
+      const live = ()=>ownerLive() && (!port || start===generation.current);
+      if (!live()) return;
       if (problem || !version) throw Error(problem || "Сначала сохраните план.");
       validateRowsForExchange(trial.plan,trial.rows);
       await checkVersion(trial.trialId,version,live);
-      await fn(version,live);
+      if (live()) await fn(version,live);
     });
   }
   function issue() {
-    guarded(async (key,live)=>{
+    guarded(blank,async (key,live)=>{
       const data = await writeModeBook(trial,trial.rows);
       await checkVersion(trial.trialId,key,live);
       if (live()) download("VSZ-"+trial.plan.profileId+"-r"+trial.inputRevision+".xlsx",data,
@@ -53,7 +70,7 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
   }
   function compare(file:File) {
     setReview(undefined); confirmIdentity(false); confirmScope(false); choose("preserve");
-    guarded(async (key,live)=>{
+    guarded(compareBlock,async (key,live)=>{
       if (file.size>limits.fileBytes) throw Error("Книга превышает 24 МиБ.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       const inspected = await inspectModeBook(trial,bytes);
@@ -62,7 +79,8 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
     });
   }
   function apply() {
-    guarded(async (key,live)=>{
+    if (port) { setReview(undefined); confirmIdentity(false); confirmScope(false); }
+    guarded(applyBlock,async (key,live)=>{
       if (!review || !identity || !scope || review.version!==key) throw Error("Повторите сравнение и подтверждение.");
       const fresh = await inspectModeBook(trial,review.bytes);
       if (canonicalSnapshot(fresh)!==canonicalSnapshot({rows:review.rows,source:review.source}))
@@ -71,7 +89,7 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
       if (!next.changed) throw Error("По выбранному правилу новых данных нет.");
       await checkVersion(trial.trialId,key,live);
       validateRowsForExchange(trial.plan,next.trial.rows);
-      const saved = await saveMode(next.trial,key,live);
+      const saved = await (commit??saveMode)(next.trial,key,live);
       if (live()) {
         setReview(undefined);
         installed(next.trial,saved);
@@ -83,10 +101,12 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
     <h2>Горизонтальная книга Excel</h2>
     <p>Используйте книгу этого испытания и редакции. Пустые поля сохраняют прежний ввод.</p>
     {problem && <p className="g9-alert">{problem}</p>}
-    <p>Бланк передаёт измерения. Для переноса бюджета U и истории скачайте полную копию JSON.</p>
+    {port && <p>{trial.plan.spec.axisName} · {trial.plan.positions.length} поз. · {trial.plan.n} подх. · {trial.plan.profileId} · {trial.plan.spec.entry==="achieved"?"Координаты":"Отклонения"}, {unitText[trial.plan.spec.sourceUnit]} · редакция {trial.recordRevision}.
+      {" "}{trial.rows.some(r=>[...r.down,...r.up].some(v=>v.trim()))?"Выгрузка содержит введённые значения.":"Выгрузка без показаний."}</p>}
+    <p>{port?"Книга":"Бланк"} передаёт измерения. Для переноса бюджета U и истории скачайте полную копию JSON.</p>
     <div className="g9-actions">
-      <button data-mode="export" disabled={!!problem || busy} onClick={issue}>Скачать XLSX</button>
-      <label>Сравнить XLSX <input type="file" data-mode="xlsx" accept=".xlsx" disabled={!!problem || busy}
+      <button className={port?"m-download":undefined} data-mode="export" disabled={!!problem || occupied || !!blank} onClick={issue}>Скачать XLSX</button>
+      <label>Сравнить XLSX <input type="file" data-mode="xlsx" accept=".xlsx" disabled={!!problem || occupied || !!compareBlock}
         onChange={e=>{ const f=e.target.files?.[0]; e.target.value=""; if (f) compare(f); }}/></label>
     </div>
     {review && delta && <div className="g9-review">
@@ -102,7 +122,7 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
         </table></div>
       </details>
       <label>Правило переноса <select disabled={busy} data-mode="strategy" value={strategy} onChange={e=>{
-        choose(e.target.value as ImportStrategy); confirmScope(false);
+        choose(e.target.value as ImportStrategy); confirmScope(false); if (port) confirmIdentity(false);
       }}>
         <option value="preserve">Только пропуски</option>
         <option value="replace">Заменить расхождения и заполнить пропуски</option>
@@ -113,7 +133,7 @@ export function ModeExcel({trial,version,dirty,busy,perform,installed,notify}:Pr
         disabled={busy} onChange={e=>confirmScope(e.target.checked)}/>Подтверждаю перенос {delta.changed} значений по выбранному правилу</label>
       <div className="g9-actions">
         <button disabled={busy} onClick={()=>setReview(undefined)}>Отменить сравнение</button>
-        <button className="primary" data-mode="commit" disabled={busy || !delta.changed || !identity || !scope || !!problem}
+        <button className="primary" data-mode="commit" disabled={occupied || !!applyBlock || !delta.changed || !identity || !scope || !!problem}
           onClick={apply}>Перенести и сохранить</button>
       </div>
     </div>}

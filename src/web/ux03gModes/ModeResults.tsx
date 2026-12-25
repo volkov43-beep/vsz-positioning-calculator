@@ -410,3 +410,6 @@ export function ModeResults(props: Props) {
     return <p role="alert">Состав измерений изменился. Проверьте план и повторите расчёт.</p>;
   return <Results {...props} key={plan.profileId + "/" + plan.n + "/" + rows.length} />;
 }
+
+// Reuse the PR-C projection and worked examples in the isolated results view.
+export { Formula as ModeFormula, Observations as ModeObservations, seriesFor };
