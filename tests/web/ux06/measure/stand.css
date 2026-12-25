@@ -1,0 +1,23 @@
+.stand {display:grid;grid-template-columns:238px minmax(0,1fr);min-height:100vh;background:#f8f8f9;color:#1b2430;font:14px/1.5 Arial,sans-serif}
+body:has(.stand) {padding:0;margin:0;display:block;max-width:none}
+.stand aside {background:#c9281d;color:#fff;min-width:0}
+.stand aside>div {display:flex;align-items:center;gap:10px;padding:20px 16px;color:#1b2430;background:white;font:bold 12px/1.4 Arial,sans-serif}
+.stand aside img {width:62px;height:62px}
+.stand aside h2 {font-size:15px;line-height:1.5;padding:17px 24px;color:white}
+.stand nav {background:transparent;border:none;display:flex;flex-direction:column;gap:5px;padding:14px}
+.stand nav button {font:inherit;text-align:left;background:none;border:0;color:white;padding:12px;border-radius:7px}
+.stand nav button[aria-current] {background:white;color:#b72319;font-weight:bold}
+.stand nav button:disabled {opacity:.82}
+.stand main {min-width:0;max-width:100%;width:100%;margin:0;padding:0 32px 24px;border-top:3px solid #c9281d}
+.stand .stand-top {display:flex;justify-content:space-between;gap:12px;background:white;border-bottom:1px solid #d7dee7;padding:17px 32px;margin:0 -32px 24px;font-weight:bold}
+.stand [data-message],.stand footer {margin:15px 0;font-size:13px;overflow-wrap:anywhere;color:#41516b}
+@media(max-width:1024px){
+  .stand {display:block}
+  .stand aside>div {padding:7px 16px;font-size:11px}
+  .stand aside img {width:43px;height:43px}
+  .stand aside h2,.stand nav button:nth-child(-n+4){display:none}
+  .stand nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px}
+  .stand nav button {min-width:0;font-size:12px;padding:6px;overflow-wrap:anywhere}
+  .stand main {padding:0 10px 18px}
+  .stand .stand-top {margin:0 -10px 16px;padding:10px;font-size:12px}
+}

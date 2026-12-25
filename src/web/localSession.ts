@@ -65,6 +65,8 @@ function failureText(f: Failure) {
 /** One editable document per session. UI source objects are immutable: editing a raw value replaces
  * the inputs. A keystroke only replaces references; capture/hash happens at a save boundary. */
 export class LocalSession {
+  guard?:{ allowed:()=>boolean; token:()=>string };
+  recheck() { this.stopTimer(); if (this.steps.length) this.schedule(); }
   private view = blank();
   private contentVersion = 0;
   get storageGeneration() { return this.generation; }
@@ -134,9 +136,12 @@ export class LocalSession {
   private stopTimer() { clearTimeout(this.timer); this.timer = undefined; }
   private schedule() {
     this.stopTimer();
-    if (!this.view.auto || this.view.state === "conflict" || this.view.state === "error" ||
+    if (this.guard && !this.guard.allowed() || !this.view.auto || this.view.state === "conflict" || this.view.state === "error" ||
         this.view.state === "unavailable" || this.inFlight) return;
-    this.timer = setTimeout(() => { void this.flush(false); }, this.delay);
+    const ticket=this.guard?.token();
+    this.timer=setTimeout(()=>{
+      if (this.view.auto && ticket===this.guard?.token()) void this.flush(false);
+    },this.delay);
   }
   private reset() {
     this.contentVersion++;
@@ -273,7 +278,7 @@ export class LocalSession {
   save() { return this.flush(true); }
   private flush(manual: boolean): Promise<boolean> {
     this.stopTimer();
-    if (this.forking) return Promise.resolve(false);
+    if (this.forking || this.guard && !this.guard.allowed()) return Promise.resolve(false);
     if (this.inFlight) this.manualDrain ||= manual;
     if (this.inFlight) return this.inFlight;
     if (!this.sources) return Promise.resolve(false);
@@ -290,6 +295,9 @@ export class LocalSession {
   private async drain(epoch: number) {
     try {
       while (this.steps.length && epoch === this.epoch) {
+        const ticket=this.guard?.token();
+        const valid=()=>epoch===this.epoch && (!this.guard || (this.guard.allowed() && this.guard.token()===ticket && (this.manualDrain || this.view.auto)));
+        if (!valid()) {this.publish({state:"dirty",dirty:true}); return false;}
         const create = this.view.storageVersion === null;
         // Capture the queue boundary before awaiting. Changes arriving later form the next save.
         const step = this.locked ?? this.steps.at(-1)!;
@@ -322,9 +330,12 @@ export class LocalSession {
         }
         if (epoch !== this.epoch) return false;
         const op = step.prepared;
-        const reply = await this.db.commit(op, this.readCurrentReport, this.view.runDates);
+        if (!valid()) {this.locked=null;this.publish({state:"dirty",dirty:true});return false;}
+        const reply = await this.db.commit(op, this.readCurrentReport, this.view.runDates,valid);
         if (epoch !== this.epoch) return false;
         if (!reply.ok) {
+          if (this.guard && reply.code!=="SAVE_CONFLICT") this.locked=null;
+          if (!valid()) { this.publish({state:"dirty",dirty:true}); return false; }
           if (reply.code === "SAVE_CONFLICT") {
             const head = await this.db.readHead(op.intent.trialId);
             if (epoch !== this.epoch) return false;
@@ -347,12 +358,12 @@ export class LocalSession {
         const dirty = this.steps.length > 0;
         // A title cleared during an acknowledged write needs a fresh naming decision.
         const nameCleared = step.sources.record.reportMeta.title?.trim() && !this.sources?.record.reportMeta.title?.trim();
-        const keepSaving = !nameCleared && (this.view.auto || this.manualDrain);
+        const keepSaving = valid() && !nameCleared && (this.view.auto || this.manualDrain);
         this.publish({ state: dirty ? (keepSaving ? "saving" : "dirty") : "saved", dirty, savedAt: reply.value.savedAt,
           storageVersion: reply.value.storageVersion, error: "" });
         if (dirty && !keepSaving) return false;
       }
-      return epoch === this.epoch && !this.steps.length;
+      return epoch === this.epoch && !this.steps.length && (!this.guard || this.guard.allowed());
     } catch (e) {
       if (epoch !== this.epoch) return false;
       return this.failed({ code: "SAVE_FAILED", message: e instanceof Error ? e.message : undefined });
@@ -364,6 +375,7 @@ export class LocalSession {
     const sources = this.sources, epoch = this.epoch;
     if (!sources || this.inFlight) return Promise.resolve(null);
     this.stopTimer();
+    const stamp=this.guard?.token();
     const last = this.steps.at(-1), priorState = this.view.state;
     this.forking = Promise.resolve().then(async () => {
       try {
@@ -380,7 +392,8 @@ export class LocalSession {
           this.forkWork = { sources, last, payload, op };
         }
         const work = this.forkWork;
-        const saved = await this.db.commit(work.op);
+        const saved = await this.db.commit(work.op,undefined,undefined,()=>epoch===this.epoch &&
+          (!this.guard || this.guard.allowed() && stamp===this.guard.token() && work.sources===this.sources));
         if (epoch !== this.epoch) return null;
         if (!saved.ok) { this.failed(saved); return null; }
         this.forkWork = null;

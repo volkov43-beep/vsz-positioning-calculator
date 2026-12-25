@@ -1,3 +1,7 @@
+import { useState } from "react";
+import type { Port } from "../ux06/measure/contract";
+import { list } from "../../planning/ux03gModes/profile";
+import { quantity } from "../../core/ux03gModes/decimal";
 import type { Edition, ModeKind, ModePlan, ModeSpec, Unit } from "../../core/ux03gModes/types";
 import { defaults, preliminary } from "../../planning/ux03gModes";
 
@@ -14,14 +18,24 @@ const editions = {"2006":"ГОСТ 27843-2006","2016":"ГОСТ ISO 230-2-2016"}
 export const directionText = {both:"Оба направления",down:"Только ↓",up:"Только ↑"};
 export const cycleText = {standard:"Стандартный",stepped:"Ступенчатый · приложение B, 2016",other:"Иной цикл"};
 type Props = {
+  port?:Port;
   spec: ModeSpec;
   change: (spec: ModeSpec) => void;
   review: () => void;
   draft: boolean;
 };
-export function ModePlanForm({spec:s, change, review, draft}:Props) {
+export function ModePlanForm({port,spec:s, change, review, draft}:Props) {
   const angular = s.kind.startsWith("rotary");
   const target = angular ? "deg" : "mm";
+  const [sortError,warn] = useState("");
+  function sortTargets() {
+    try {
+      const rows=list(s.targets,"Цели").map(text=>({text,value:quantity(text.replace(/^\*/, "").trim(),target)}));
+      rows.sort((a,b)=>a.value.cmp(b.value));
+      change({...s,targets:rows.map(r=>r.text).join("\n")});
+      warn("");
+    } catch(e) { warn(e instanceof Error?e.message:"Проверьте формат целей."); }
+  }
   const errorUnit = angular ? "arcsec" : "um";
   const u = unitText[target];
   const input = (key:keyof ModeSpec, label:string, type="text", hint?:string) =>
@@ -30,13 +44,16 @@ export function ModePlanForm({spec:s, change, review, draft}:Props) {
       {hint && <small>{hint}</small>}</label>;
   const area = (key:keyof ModeSpec,label:string,hint?:string) =>
     <label className="g9-span">{label}<textarea rows={3} data-field={key} value={String(s[key])}
-      onChange={e => change({...s,[key]:e.target.value})}/>{hint && <small>{hint}</small>}</label>;
+      onChange={e => { if (key==="targets") warn(""); change({...s,[key]:e.target.value}); }}/>{hint && <small>{hint}</small>}</label>;
   const choose = (key:keyof ModeSpec,label:string,options:Record<string,string>) =>
     <label>{label}<select data-field={key} value={String(s[key])} onChange={e => {
       const v = e.target.value;
       if (key === "kind") {
-        if (!draft || window.confirm("Загрузить начальные параметры выбранного профиля? Текущая заготовка плана будет заменена."))
+        if (port && v===s.kind) return;
+        if (!draft || window.confirm("Загрузить начальные параметры выбранного профиля? Текущая заготовка плана будет заменена.")) {
+          warn("");
           change(defaults(v as ModeKind,s.edition));
+        }
       } else if (key === "edition") {
         change({...s,edition:v as Edition});
       } else if (key === "entry") {
@@ -89,6 +106,8 @@ export function ModePlanForm({spec:s, change, review, draft}:Props) {
         {choose("choice","Выбор целей",{free:"Свободный",fixed:"Вынужденный"})}
         {s.choice==="fixed" && input("constraint","Основание ограничения")}
         {area("targets","Ручные цели, "+u,"По одной в строке или через точку с запятой. Оставьте пустым для генерации.")}
+        {port && <div><button disabled={!s.targets.trim()} onClick={sortTargets}>По возрастанию</button>
+          {sortError && <p role="alert">{sortError}</p>}</div>}
         {angular && choose("principal","Основные углы",{required:"Обязательны",possible:"По возможности",limited:"Ограничена достижимость"})}
         {angular && input("principalReason","Достижимость основных углов")}
         {s.kind==="linear-long" && area("segments","Внутренние границы сегментов, мм","По одной в строке. Если сегментов нет, укажите «нет». В ручном списке ставьте * перед дополнительной целью сегмента.")}
@@ -128,16 +147,19 @@ export function ModePlanForm({spec:s, change, review, draft}:Props) {
         {input("decisionDate","Дата решения","date")}
       </div>
     </details>
-    <div className="g9-actions"><button className="primary" data-mode="review" onClick={review}>Предложить и проверить план</button></div>
+    {port && <p>После принятия плана паспорт и геометрия закрепляются. Для изменения создайте отдельное испытание.</p>}
+    <div className="g9-actions"><button className={port && draft?"":"primary"} disabled={port?.busy} data-mode="review" onClick={review}>Предложить и проверить план</button></div>
   </>;
 }
-export function PlanSummary({plan,expanded=false}:{plan:ModePlan;expanded?:boolean}) {
+export function PlanSummary({port,plan,expanded=false}:{port?:Port;plan:ModePlan;expanded?:boolean}) {
   const u = unitText[plan.targetUnit], s = plan.spec;
   return <section className="g9-card">
     <h2>{s.axisName} · {plan.positions.length} целей · {directionText[s.directions]}</h2>
     <p>{editions[s.edition]} · {cycleText[s.cycle]} · подходов на направление {plan.n}</p>
     <p>Полный ход {s.unlimited ? "не ограничен" : plan.fullTravel+u}. Диапазон {plan.rangeStart}…{plan.rangeEnd}{u}.
       Цель в {u}, результат в {unitText[plan.deviationUnit]}.</p>
+    {port && <><p>{kinds[s.kind]} · {s.frame} · плюс {s.positive} · {s.entry==="achieved"?"Координаты":"Отклонения"}, {unitText[s.sourceUnit]}.</p>
+      <p>Источник хода — {s.travelSource||"не указан"}. Программа — {s.conditions||"не указана"}.</p></>}
     {plan.blockers.length>0 && <div className="g9-alert"><strong>Только хранение исходных данных</strong>
       {plan.blockers.map((x,i)=><p key={i}>{x}</p>)}</div>}
     {!!plan.warnings.length && <details><summary>Методика не подтверждена · замечаний {plan.warnings.length}</summary>

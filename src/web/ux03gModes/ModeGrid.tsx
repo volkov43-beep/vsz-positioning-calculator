@@ -1,3 +1,5 @@
+import { Matrix } from "../ux06/measure/Matrix";
+import type { Port, Cell } from "../ux06/measure/contract";
 import { useState } from "react";
 import { pair } from "../../excel/horizontal/plan";
 import { validateCell } from "../../core/ux03gModes/math";
@@ -23,13 +25,14 @@ export function firstProblem(trial:ModeTrial,allowEmpty=false) {
 }
 
 type Props = {
+  port?:Port; selection?:Cell|null;
   trial: ModeTrial;
   edit: (i:number,d:Side,j:number,v:string) => void;
   save: () => void;
   calculate: () => void;
   notify: (message:string) => void;
 };
-export function ModeGrid({trial,edit,save,calculate,notify}:Props) {
+export function ModeGrid({port,selection,trial,edit,save,calculate,notify}:Props) {
   const [page,setPage] = useState(0);
   const [checked,setChecked] = useState(false);
   const {rows,plan} = trial;
@@ -49,6 +52,21 @@ export function ModeGrid({trial,edit,save,calculate,notify}:Props) {
     else notify("Все адреса заполнены. Численная проверка выполняется при расчёте.");
   }
   const unit = unitText[spec.sourceUnit];
+  if (port) {
+    const cells=Array.from({length:n},(_,j)=>plan.positions.flatMap(({positionId,target},index)=>
+      sides.map(direction=>{
+        const raw=rows[index][direction][j], at=address(index,direction,j);
+        return {positionId,direction,repeat:j+1,index,target,unit,raw,id:"g9-"+at,address:at,problem:cellProblem(trial,index,raw)};
+      }))).flat();
+    return <Matrix port={port} selection={selection} cells={cells} sides={sides.length} repeats={n}
+      targetUnit={unitText[plan.targetUnit]} heading={(spec.entry==="achieved"?"Достигнутые координаты":"Отклонения")+", "+unit}
+      detail={<><p>Ось {spec.axisName} · {spec.edition} · {spec.frame} · плюс {spec.positive} · {plan.rangeStart}…{plan.rangeEnd} {unitText[plan.targetUnit]}
+        {" · "}{sides.map(d=>arrow[d]+" "+n).join(" · ")}</p>
+        {plan.axisKind==="rotary" && <p>Вводите развёрнутый угол в {unit} или со всеми знаками ° ′ ″. Проверьте номер оборота.</p>}</>}
+      blocked={plan.blockers.join(" ")} change={(c,v)=>edit(c.index,c.direction,c.repeat-1,v??"")}
+      check={message=>notify(message??"Все адреса заполнены. Численная проверка при расчёте.")}
+      save={save} run={calculate}/>;
+  }
   return <section className="g9-card">
     <h2>{spec.entry==="achieved" ? "Достигнутые координаты" : "Отклонения"}, {unit}</h2>
     <p>Заполнено <strong data-mode="count">{count} из {n*rows.length*sides.length}</strong>.

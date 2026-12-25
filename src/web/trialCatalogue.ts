@@ -57,7 +57,7 @@ export function useTrialCatalogue(repo: IndexedTrialRepository, visible: boolean
     const trialId = crypto.randomUUID();
     const candidate = separateCopy(saved.payload, {
       trialId, recordRevision: crypto.randomUUID(), createdAt: new Date().toISOString(),
-    }, meta.title?.trim() ? undefined : name);
+    });
     const op = await prepareWrite({ kind: "copy", generation: currentGeneration, trialId,
       expectedStorageVersion: null, operationId: crypto.randomUUID(), source: {
         trialId: entry.trialId, storageVersion: entry.storageVersion,

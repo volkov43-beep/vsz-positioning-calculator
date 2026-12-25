@@ -211,3 +211,5 @@ export function Chart({ snapshot: s, row, select, compact, expand, explain, repe
     </details>}
   </div>;
 }
+
+export { shapes, ticks, tick };

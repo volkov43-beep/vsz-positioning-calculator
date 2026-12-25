@@ -1,3 +1,5 @@
+import { Matrix } from "../ux06/measure/Matrix";
+import type { Port, Cell } from "../ux06/measure/contract";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { convert, directions, pair, arrow } from "../../excel/horizontal/plan";
 import { fieldId } from "../model";
@@ -7,16 +9,17 @@ import "./measurements.css";
 
 const repeats = [1,2,3,4,5];
 interface Props {
+  port?:Port; selection?:Cell|null;
   context: FormContext;
   setValue(index:number,direction:"up"|"down",repeat:number,raw:string|null): void;
-  check(): void;
+  check(message?:string): void;
   run(): void;
   save(): void;
   migrate(): void;
   busy: boolean;
 }
 
-export function Grid({ context, setValue, check, run, save, migrate, busy }: Props) {
+export function Grid({ port, selection, context, setValue, check, run, save, migrate, busy }: Props) {
   const { record, request:{inputs}, planning } = context;
   const p = protocolOf(record), mode = p.entryMode;
   const achieved = mode === "achieved", rows = inputs.positions;
@@ -76,6 +79,16 @@ export function Grid({ context, setValue, check, run, save, migrate, busy }: Pro
     if (calculate && !problems.length) run();
     else check();
   }
+  if (port) return <Matrix port={port} selection={selection} repeats={5} sides={2} targetUnit="мм"
+    heading={achieved?"Достигнутые координаты, мм":mixed && cells.every(c=>c.unit==="мм")?"Отклонения, мм":
+      mixed?"Отклонения · единицы у полей":"Отклонения, мкм"}
+    detail={<><p>Ось {inputs.axis.name} · {planning.frame?.system || "Система не указана"} · плюс {planning.frame?.positiveDirection || "не указан"} · 5+5</p>
+      {achieved && ready && !p.projection && p.coordinates.length>0 &&
+        <button onClick={migrate}>Проверить и преобразовать сохранённые координаты</button>}</>}
+    cells={cells.map(c=>({...c,positionId:rows[c.index].positionId,target:c.targetMm,locked:!c.targetMm.trim() || achieved && !ready}))}
+    blocked={achieved && !ready?"Для достигнутых координат примите актуальный план на вкладке 5.":undefined}
+    target={c=>visit(cells.findIndex(v=>v.id===c.id))}
+    change={(c,raw)=>setValue(c.index,c.direction,c.repeat,raw)} save={save} run={run} check={check}/>;
   return <section className="panel g7">
     <h2 id="positions" tabIndex={-1}>{achieved?"Достигнутые позиции, мм":mixed?"Отклонения · единицы у полей":"Отклонения, мкм"}</h2>
     <p>Синие поля для ввода. Пустая ячейка означает пропуск. Ноль и отрицательные числа допустимы.</p>

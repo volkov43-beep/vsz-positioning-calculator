@@ -1,3 +1,4 @@
+import { blockedBy, type Port } from "../ux06/measure/contract";
 import { archiveU, withU } from "../../storage/uncertainty";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Confirmation, Preview, Selection } from "../../excel/horizontal";
@@ -14,6 +15,7 @@ import { planReady } from "./projection";
 import { contextFor, sameSource, selectionFor, type Decision } from "./transfer";
 
 type Props = {
+  port?:Port;
   context: FormContext; local: LocalSession; db: IndexedTrialRepository; exportOnly: boolean;
   edits: PlanEdits; pendingEdit: string;
   blocked(): string; save(): void; installed(trial: StoredTrial, stored?: LocalTrial): void;
@@ -87,7 +89,7 @@ function Agreement({ review, context, busy, apply }: {
   </>;
 }
 
-export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,save,installed}:Props) {
+export function Workbook({port,context,local,db,exportOnly,edits,pendingEdit,blocked,save,installed}:Props) {
   const [open,show] = useState(false), [working,work] = useState(false);
   const [issue,error] = useState(""), [notice,tell] = useState("");
   const [legacy,old] = useState(false), [axis,setAxis] = useState("");
@@ -97,16 +99,22 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
   const job = useRef<AbortController|null>(null);
   useLayoutEffect(()=>()=>job.current?.abort(),[]);
   const comparedAt = useRef<string | undefined>(undefined);
-  const stamp = () => JSON.stringify([edits.version(), local.fileVersion,
+  const latest = useRef(port);
+  useLayoutEffect(()=>{latest.current=port;},[port]);
+  const stamp = (snapshot=latest.current) => JSON.stringify([snapshot?.key,snapshot?.stamp,edits.version(), local.fileVersion,
     local.storageGeneration, local.getSnapshot().storageVersion]);
-  const revision = stamp();
+  const revision = stamp(port);
+  const operation = exportOnly?"blank":"compare";
+  const stop = (applying=false) => blocked() || (port && edits.reason(context.request,context.planning)) ||
+    blockedBy(latest.current,operation) || (applying?blockedBy(latest.current,"applyImport"):"");
+  const denied = !!port && (port.busy || !!pendingEdit || !!edits.reason(context.request,context.planning) || !!blockedBy(port,operation));
   useLayoutEffect(() => {
     tell("");
     if (comparedAt.current && comparedAt.current !== revision) {
       comparedAt.current = undefined;
       display(undefined);
       error("После сравнения данные изменились. Завершите правки и сравните книгу заново.");
-    } else error("");
+    } else if (!port || !open) error("");
   }, [revision]);
   const { record, request, planning } = context;
   const p = protocolOf(record), mode = p.entryMode;
@@ -117,7 +125,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
   function close() { if (!job.current) { reset(); show(false); pick(undefined); accept(false); old(false); setOrigin(undefined); setAxis(""); } }
   async function process(decision?:Decision) {
     if (job.current) return;
-    const reason = blocked();
+    const reason = stop(!!decision);
     const started = stamp();
     if (!mode || !ready || dirty || reason || started !== revision || (decision && comparedAt.current !== started)) {
       reset();
@@ -126,7 +134,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
     const controller = new AbortController();
     job.current=controller; work(true); error(""); tell("");
     const version=local.fileVersion, generation=local.storageGeneration, storage=local.getSnapshot().storageVersion;
-    const live = () => !controller.signal.aborted && !blocked() && stamp()===started &&
+    const live = () => !controller.signal.aborted && !stop(!!decision) && stamp()===started &&
       local.getSnapshot().state==="saved" && version===local.fileVersion &&
       generation===local.storageGeneration && storage===local.getSnapshot().storageVersion && !local.getSnapshot().dirty;
     try {
@@ -147,7 +155,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
         const result=await processFile({ action:"blank",context:ctx,mode },controller.signal);
         await verify();
         if (result.action!=="write" || !live()) throw Error(stale);
-        downloadTrial(result.blob,"VSZ_"+mode+".xlsx"); tell("Пустой бланк передан браузеру. Заполните синие поля и вернитесь на вкладку 6.");
+        downloadTrial(result.blob,port?"измерения.xlsx":"VSZ_"+mode+".xlsx"); tell("Пустой бланк передан браузеру. Заполните синие поля и вернитесь на вкладку 6.");
         return;
       }
       if (!file || legacy && !legacyReady) throw Error("Выберите книгу и подтвердите её формат.");
@@ -174,7 +182,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
     } catch(e) {
       if (!controller.signal.aborted) {
         comparedAt.current=undefined;
-        error(blocked() || (stamp()!==started ? stale : e instanceof Error ? e.message : "Не удалось проверить книгу."));
+        error(stop(!!decision) || (stamp()!==started ? stale : e instanceof Error ? e.message : "Не удалось проверить книгу."));
         display(undefined);
       }
     } finally { job.current=null; work(false); }
@@ -183,13 +191,16 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
   const sources = p.imports ?? [];
   return <section data-excel-action="" className="panel g7">
     <h2>{exportOnly?"Бланк измерений Excel":"Загрузка горизонтальной книги"}</h2>
-    <p>Книга передаёт измерения. Для переноса бюджета U и истории скачайте полную резервную копию.</p>
+    {port && exportOnly ?
+      <details className="m-book-note"><summary>Что входит в бланк</summary>
+        <p>Книга передаёт только измерения. Для бюджета U и истории нужна полная резервная копия.</p>
+      </details> : <p>Книга передаёт измерения. Для переноса бюджета U и истории скачайте полную резервную копию.</p>}
     {!ready ? <p>Выберите профиль 2006 и вид ввода. На вкладке 5 проверьте ось, систему координат и направление, затем примените план.</p> :
       <p>{request.inputs.axis.name} · {request.inputs.positions.length} поз. · ↓ затем ↑ · 5 подходов ·
         {mode==="achieved"?" достигнутые позиции, мм":" отклонения, мкм"}. {exportOnly?"Измерения останутся пустыми.":"Перед переносом проверьте сравнение."}</p>}
-    {ready && dirty && <p>Сначала <button onClick={save}>сохраните текущую редакцию</button>. Скачанный ранее бланк можно использовать повторно при том же плане.</p>}
+    {ready && dirty && <p>Сначала {port && exportOnly ? "сохраните текущую редакцию" : <button disabled={port?.busy || !!blockedBy(port,"save")} onClick={save}>сохраните текущую редакцию</button>}. Скачанный ранее бланк можно использовать повторно при том же плане.</p>}
     {pendingEdit && !issue && <p className="stale">{pendingEdit}</p>}
-    <button disabled={!ready || dirty || working} onClick={()=>{
+    <button className={port && exportOnly?"m-download":undefined} disabled={!ready || dirty || working || denied} onClick={()=>{
       if (exportOnly) return void process();
       const reason = blocked();
       if (reason) { error(reason); return; }
@@ -203,7 +214,7 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
     {open && <LocalDialog title="Загрузить измерения" busy={working} onCancel={close}>
       <div className="g7">
         <p>Вид ввода — {mode==="achieved"?"достигнутые позиции, мм":"отклонения, мкм"}. Для полного обмена v1 откройте «Файлы испытания».</p>
-        <fieldset disabled={working} className="g7-decisions">
+        <fieldset disabled={working || denied} className="g7-decisions">
           <label><input type="checkbox" checked={legacy} onChange={e=>{ old(e.target.checked); accept(false); reset(); }}/>Старая книга без паспорта</label>
           {legacy && <>
             <label>Ось книги<input value={axis} onChange={e=>{setAxis(e.target.value); accept(false);reset();}}/></label>
@@ -217,9 +228,9 @@ export function Workbook({context,local,db,exportOnly,edits,pendingEdit,blocked,
           <button disabled={!file || legacy && !legacyReady} onClick={()=>void process()}>{review?"Сравнить повторно":"Сравнить с испытанием"}</button>
         </fieldset>
         {working && <p role="status">Проверяем книгу и редакцию…</p>}{bad}
-        {review?.state==="rejected" && <><p className="error">Перенос остановлен. Скачайте новый бланк на вкладке 5 или откройте соответствующее испытание.</p>
+        {review?.state==="rejected" && <><p className="error" role={port?"alert":undefined}>Перенос остановлен. Скачайте новый бланк на вкладке 5 или откройте соответствующее испытание.</p>
           <ul>{review.errors.map((e,i)=><li key={i}>{e.at} · {e.code} · Ожидается {e.expected}. Получено {e.actual}. {e.fix}</li>)}</ul></>}
-        {review?.state==="preview" && <Agreement key={serial} review={review} context={context} busy={working} apply={d=>void process(d)}/>}
+        {review?.state==="preview" && <Agreement key={serial} review={review} context={context} busy={working || denied || !!blockedBy(port,"applyImport")} apply={d=>void process(d)}/>}
         <button disabled={working} onClick={close}>Отмена</button>
       </div>
     </LocalDialog>}

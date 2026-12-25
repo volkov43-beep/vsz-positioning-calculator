@@ -7,9 +7,12 @@ import { PlanPreview } from "./PlanPreview";
 import { Accepted, Illustration, Targets } from "./ux03gPlan/Overview";
 import { blankRow, countValue, manualRows, matchingPlan, orderByTarget, outdated, reopen, unsupported } from "./ux03gPlan/review";
 
+import type { Port } from "./ux06/measure/contract";
+import { Teaching } from "./ux06/measure/Teaching";
 import { PlanEdits } from "./ux03gPlan/edits";
 
 interface Props {
+  port?: Port;
   edits?: PlanEdits;
   reservedIds?: ReadonlySet<string>;
   req: AxisRequest;
@@ -19,7 +22,7 @@ interface Props {
 }
 type Mode = "generate" | "manual" | "example" | "matrix" | "check" | "restore";
 
-export function Planner({ req, session, change, commit, edits: owner, reservedIds = new Set<string>() }: Props) {
+export function Planner({ port, req, session, change, commit, edits: owner, reservedIds = new Set<string>() }: Props) {
   const [standalone] = useState(() => new PlanEdits(req.trialId));
   const edits = owner ?? standalone;
   useSyncExternalStore(edits.subscribe, edits.version, edits.version);
@@ -158,16 +161,12 @@ export function Planner({ req, session, change, commit, edits: owner, reservedId
     finally { if (wanted()) { edits.interrupt(); setPending(false); } }
   }
 
-  return <section className="panel planner" aria-labelledby="planner-title">
-    <div className="section-title"><h2 id="planner-title">План целевых позиций</h2>
-      <span className="g6-status" role="status">{state}</span></div>
-    {message && <p id="plan-message" className="plan-message" tabIndex={-1} role="status">{message}</p>}
-    {accepted && !preview && <Accepted plan={accepted} current={current} edit={() => inspect("restore")}/>}
-    {form.example && <p className="stale">Учебный план для оси X с ходом 1 000 мм. Достижимость на станке не подтверждена.
-      <button className="plan-link" onClick={() => {
-        if (!settings(session.manualForm ?? emptyPlanForm())) return;
-        dismiss("Открыты параметры текущего испытания.");
-      }}>К параметрам испытания</button></p>}
+  const planActions = <div className="actions plan-actions">
+          <button id="plan-propose" data-ux-target="propose" className={port && (preview || current) ? "" : "primary"} disabled={pending || !!restriction} onClick={() => inspect("generate")}>Предложить координаты</button>
+          <button disabled={pending || !!restriction} onClick={() => inspect("manual")}>Ввести вручную</button>
+          <button disabled={pending || !!restriction} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
+        </div>;
+  const settingsBlock = <>
     <div className="g6-layout">
       <div className="g6-card"><PlanSettings form={form} change={settings} minimum={minimum} invalid={errors}/></div>
       <div className="g6-card plan-recommend">
@@ -192,18 +191,45 @@ export function Planner({ req, session, change, commit, edits: owner, reservedId
           <p>На каждый метр полного хода L нужно 5 целей, всего не менее 5. Для L в мм берём большее из 5 и 5 × L / 1000 с округлением вверх.</p>
           <p>При 2 000 мм минимум равен 10. Вариант с 11 позициями даёт 110 наблюдений. Проверяйте также охват участка и подход к краям.</p>
         </details>
-        <div className="actions plan-actions">
-          <button id="plan-propose" data-ux-target="propose" className="primary" disabled={pending || !!restriction} onClick={() => inspect("generate")}>Предложить координаты</button>
-          <button disabled={pending || !!restriction} onClick={() => inspect("manual")}>Ввести вручную</button>
-          <button disabled={pending || !!restriction} onClick={() => inspect("matrix")}>Проверить план из матрицы</button>
-        </div>
+        {!port && planActions}
         <p className="hint">Предложение остаётся в памяти при переходе между разделами. До смены испытания примените или отмените его. Закрытие окна удалит неприменённые правки.</p>
         <button className="plan-link" disabled={pending || !!restriction} onClick={() => inspect("example")}>Учебный план 40–960 мм</button>
-        <Illustration/>
+        {port ? <Teaching/> : <Illustration/>}
       </div>
     </div>
     <p className="g6-note">Подбор геометрии · демо 2006, линейная ось до 2 000 мм включительно. Редакция 2016 только для справки.
       Для угловых осей и другого цикла нужна отдельная методика. Сохранение геометрии не подтверждает применимость методики.</p>
+  </>;
+  return <section className="panel planner" aria-labelledby="planner-title">
+    <div className="section-title"><h2 id="planner-title">План целевых позиций</h2>
+      <span className="g6-status" role="status">{state}</span></div>
+    {message && <p id="plan-message" className="plan-message" tabIndex={-1} role="status">{message}</p>}
+    {accepted && !preview && (port && current ? <div className="m-overview">
+      <div className="section-title">
+        <h3 id="plan-accepted" tabIndex={-1}>Ось {pass.name} · {accepted.count} поз. × 5 подходов × 2 направления</h3>
+        <button className="m-link" onClick={()=>inspect("restore")}>Изменить план</button>
+      </div>
+      <p>{pass.frame?.system || "Система не указана"} · плюс {pass.frame?.positiveDirection || "не указан"} · участок {form.start}…{form.end} мм ·
+        {" "}{accepted.count*10} отсчётов</p>
+      <Targets plan={accepted}/>
+      <p className="hint">{accepted.request.grid?"Показаны цели по сетке станка.":"Сетка станка не подтверждена."}
+        {" "}Принятие плана не подтверждает применимость методики.</p>
+    </div> : <Accepted plan={accepted} current={current} edit={() => inspect("restore")}/>)}
+    {form.example && <p className="stale">Учебный план для оси X с ходом 1 000 мм. Достижимость на станке не подтверждена.
+      <button className="plan-link" onClick={() => {
+        if (!settings(session.manualForm ?? emptyPlanForm())) return;
+        dismiss("Открыты параметры текущего испытания.");
+      }}>К параметрам испытания</button></p>}
+    {port && current && !preview && <div className="m-targets" tabIndex={0} role="region" aria-label="Принятые позиции в миллиметрах">
+      {accepted?.positions.map((r,i)=><span key={r.positionId}><small>№ {i+1}</small>{r.executableMm??r.rawMm}</span>)}
+    </div>}
+    {port ? <>
+      {planActions}
+      <details className="m-fold m-engineering" open={!current || !!errors.size || !!restriction}>
+        <summary>Настройки плана, сетка и реверс</summary>
+        {settingsBlock}
+      </details>
+    </> : settingsBlock}
     {replacement && <div className="stale" role="alert">Заменить отредактированное предложение? Действующая матрица останется прежней.
       <div className="actions"><button id="plan-keep" onClick={() => setReplacement(undefined)}>Оставить правки</button>
         <button onClick={() => inspect(replacement,true)}>Заменить предложение</button></div></div>}

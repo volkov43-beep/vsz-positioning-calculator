@@ -203,7 +203,6 @@ export function TrialExchange({ local, database, hasTrial, openingBlocked, unfin
     void operate(choice === "save" ? "Сохранение текущего испытания…" : "Проверка редакций…", async (signal) => {
       let version = candidate.version;
       if (version === local.fileVersion && choice === "save") {
-        if (!local.filePreview()?.record.reportMeta.title?.trim()) version++;
         const success = await saveCurrent();
         signal.throwIfAborted();
         if (success === null) {

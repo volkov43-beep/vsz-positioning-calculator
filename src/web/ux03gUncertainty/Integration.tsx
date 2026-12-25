@@ -120,6 +120,8 @@ export function useUncertainty(host:Host) {
   const reason=blocked || conflict || ready?.reason || (snapshot?"Проверяем расчётный снимок…":"Сначала выполните расчёт оси на вкладке 6.");
   const busy=working || host.busy;
   function jump(to:TabId,field:string) {
+    if (field==="result") {host.go(to,"uncertainty");return;}
+    if (to==="T04") {host.go(to,"u/"+field);return;}
     focus.current=field;
     host.go(to);
   }

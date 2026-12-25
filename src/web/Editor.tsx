@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import type { Port } from "./ux06/measure/contract";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import type { AxisInputs } from "../core/axis";
 import type { Address, Direction } from "../core/diagnostics";
 import type { PositionInput } from "../core/contracts";
@@ -15,6 +16,7 @@ const repeats = [1, 2, 3, 4, 5] as const;
 type CellProps<T extends string | null> = Omit<ComponentProps<"input">, "value" | "onChange" | "onFocus"> & {
   status: Field;
   reveal: boolean;
+  anchored?:boolean;
   bufferCoordinate?: boolean;
   coordinateDraft?: { raw?: string; set(raw: string | null): void };
   setEditing: (id?: string) => void;
@@ -23,7 +25,7 @@ type CellProps<T extends string | null> = Omit<ComponentProps<"input">, "value" 
   unitCaption?: string;
 };
 
-function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, bufferCoordinate = false, coordinateDraft, ...props }: CellProps<T>) {
+function MeasurementCell<T extends string | null>({ status, reveal, setEditing, value, onValueChange, onKeyDown, unitCaption, anchored, bufferCoordinate = false, coordinateDraft, ...props }: CellProps<T>) {
   const before = useRef(value);
   const [standalone, setStandalone] = useState<string | null>(null);
   const buffer = coordinateDraft ? coordinateDraft.raw ?? null : standalone;
@@ -84,7 +86,7 @@ function MeasurementCell<T extends string | null>({ status, reveal, setEditing, 
           }
         }}
       />
-      {bufferCoordinate && <small className="protected-label">Цель закреплена</small>}
+      {(anchored ?? bufferCoordinate) && <small className="protected-label">Цель закреплена</small>}
       {unitCaption && <span className="source-unit" aria-hidden="true">{unitCaption}</span>}
       {note && <small id={id + "-note"} className="cell-note">
         {state !== "editing" && <span aria-hidden="true">⚠ </span>}
@@ -112,6 +114,7 @@ function ProtectionNotice({ block, go }: { block: PositionEditBlock; go?: () => 
 const coordinateLabel = { empty: "нет", editing: "ввод", "valid-numeric": "есть", "invalid-format": "ошибка", "numeric-rejected": "отказ" };
 
 interface Props {
+  port?:Port;
   planOnly?: boolean;
   observations?: ReactNode;
   lockedTargets?: ReadonlySet<string>;
@@ -138,7 +141,7 @@ interface Props {
   busy: boolean;
 }
 export function Editor({
-  planner, edits, planOnly, observations, lockedTargets, goToPlan, onReading,
+  port, planner, edits, planOnly, observations, lockedTargets, goToPlan, onReading,
   bindMissingAxis,
   inputs,
   mobile,
@@ -159,6 +162,12 @@ export function Editor({
 }: Props) {
   const rows = inputs.positions;
   const [unboundName, setUnboundName] = useState("");
+  const targetSection = useRef<HTMLDetailsElement>(null);
+  const pendingPosition = port && edits?.firstPosition;
+  useLayoutEffect(() => {
+    // Reveal unfinished edits on return, but keep the cursor visible after Escape.
+    if (pendingPosition !== undefined && targetSection.current) targetSection.current.open = true;
+  }, [pendingPosition]);
   const axisBound = rows.some(hasEnteredObservations) || !!lockedTargets?.size;
   const [editing, setEditing] = useState<string>();
   const [decimalKeys, setDecimalKeys] = useState(true);
@@ -211,15 +220,17 @@ export function Editor({
   }
   function coordinate(row: PositionInput) {
     const id = fieldId(row.positionId, "targetMm");
-    const protectedTarget = edits?.raw(row.positionId) !== undefined || hasEnteredObservations(row) || lockedTargets?.has(row.positionId) || historicalIds?.has(row.positionId);
+    const protectedTarget = !port && edits?.raw(row.positionId) !== undefined || hasEnteredObservations(row) || lockedTargets?.has(row.positionId) || historicalIds?.has(row.positionId);
     return (
       <MeasurementCell
         inputMode={mobile && decimalKeys ? "decimal" : "text"}
         status={fields.get(id)!}
         reveal={reviewed}
         setEditing={setEditing}
-        bufferCoordinate={protectedTarget}
-        coordinateDraft={edits && protectedTarget ? {
+        data-ux-target={port?"target/"+row.positionId:undefined}
+        anchored={protectedTarget}
+        bufferCoordinate={protectedTarget || !!(port && edits)}
+        coordinateDraft={edits && (protectedTarget || !!port) ? {
           raw: edits.raw(row.positionId), set: raw => edits.coordinate(row.positionId,raw),
         } : undefined}
         aria-describedby={coordinateNotice(row) ? "position-block-message coordinate-protection" : protectedTarget ? "coordinate-protection" : undefined}
@@ -291,9 +302,7 @@ export function Editor({
       />
     );
   }
-  return (
-    <>
-      <section className="panel params">
+  const axisSettings = <section className="panel params">
         <div className="section-title">
           <h2>Параметры оси</h2>
           <span>Линейная ось</span>
@@ -336,11 +345,25 @@ export function Editor({
             Предварительный расчёт доступен при полном наборе наблюдений.
           </p>
         )}
-      </section>
+      </section>;
+  const foldAxis = port && planOnly;
+  const axisProblem = !inputs.axis.name.trim() || travel.state==="invalid" || travel.state==="nonpositive";
+  return (
+    <>
+      {foldAxis ? <details className="panel m-fold" open={port.plan!=="saved" || axisProblem}>
+        <summary>Параметры оси · {inputs.axis.name || "укажите ось"} · {inputs.axis.fullTravelMm || "—"} мм</summary>
+        {axisSettings}
+      </details> : (!port || !inputs.axis.name.trim()) && axisSettings}
       {planner}
-      {(planOnly || observations) && <details className="panel" open={planOnly || !rows.length || rows.some(row=>!row.targetMm.trim()) || !!positionBlock}>
+      {(planOnly || observations) && <details className="panel" ref={targetSection} open={!!(planOnly && (!port || port.plan!=="saved")) ||
+        !rows.length || rows.some(row=>!row.targetMm.trim()) || !!positionBlock}>
         <summary id={planOnly ? "positions" : "edit-targets"} tabIndex={0} data-ux-target="targets">Цели вручную, мм</summary>
         <p id="coordinate-protection">Измеренные цели защищены. Enter завершает ввод числа, Escape отменяет правку этого поля. Незавершённый ввод остаётся в памяти до закрытия окна.</p>
+        {port && edits?.firstPosition!==undefined && <button className="m-link" onClick={()=>{
+          const id=edits.firstPosition!;
+          select(id);
+          requestAnimationFrame(()=>document.getElementById(fieldId(id,"targetMm"))?.focus());
+        }}>Вернуться к правке · {edits.firstPosition}</button>}
         <div className="target-list">{visibleRows.map(row => <div key={row.positionId}>
           <b>{row.positionId}</b> {coordinate(row)}
           <button disabled={edits?.raw(row.positionId) !== undefined} onClick={() => remove(row.positionId)}>Удалить {row.positionId}</button>
